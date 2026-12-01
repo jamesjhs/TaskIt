@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.24.3** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.25.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A cross-platform task management application with a Node.js/TypeScript server, web frontend, and Android app.
 
@@ -37,7 +37,7 @@ A cross-platform task management application with a Node.js/TypeScript server, w
 - Self-service account deletion (GDPR right to erasure)
 - Admin panel: stats dashboard, SMTP configuration, user management with last-seen ordering, locked accounts, user reports, feedback management
 - **Database encryption** — full SQLite file encryption at rest via SQLCipher (set `DB_ENCRYPTION_KEY` env var)
-- **Gamification Engine** — opt-in XP system, overall level progression, XP breakdown by skill, dynamic titles, personal achievements, streak tracking, and freeze mechanic (see below)
+- **Gamification Engine** — XP enabled by default with a Profile opt-out, overall level progression, XP breakdown by skill, dynamic titles, personal achievements, streak tracking, and freeze mechanic (see below)
 - **Admin-tunable collectible drop sensitivity** — admins can adjust how often XP gains roll for collectible loot drops; default sensitivity is `2.0`, doubling the previous acquisition rate while preserving the 75% maximum drop chance cap
 - **Game development** — game modules, wrapper, styles, assets, and creator guide live in `server/games`. Add the game entry script and its runtime dependencies, then select it in Admin; no manifest or companion registration file is required; start with [the game development guide](server/games/public/arcade-game-guide.html). Deploy `server/games` alongside `server/dist` and `public`.
 - **Admin-managed Arcade games** — arcade games are registered through Admin > Gamify > Arcade Games, loaded dynamically from compatible JavaScript modules, and documented for contributors in `/arcade-game-guide.html`
@@ -49,7 +49,7 @@ A cross-platform task management application with a Node.js/TypeScript server, w
 
 ## Gamification Engine
 
-TaskIt! includes a fully opt-in gamification system that rewards consistent productivity. It activates per-user and never affects the core task management experience for those who prefer it off.
+TaskIt! includes optional gamification that starts enabled and rewards consistent productivity. A one-time note with the first reward explains how to disable it from Profile. Turning it off preserves progress and stops new XP and drops.
 
 ### XP & Overall Level
 
@@ -133,6 +133,17 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v1.25.1
+
+- **Password login by default** — magic links remain available; users can disable or re-enable email two-factor authentication from Profile by confirming their current password.
+- **Gamification starts enabled** — the first XP gain or collectible drop shows a one-time note explaining the Profile opt-out. Disabling gamification stops new XP and drops while preserving progress.
+- **Task card status menu** — status badges sit at the top-right and offer Not started, Started, and Complete. Open menus remain above neighbouring cards, including on narrow screens.
+- **Completion and copying** — a separate Complete task? popup offers Complete task, Copy to new task, and Cancel. Copy completes the original through the normal reward and recurrence routine, then opens a fresh draft with its name and unchecked subtasks.
+- **Tasks page improvements** — compact drawers, matching + add buttons for sporadic tasks and goals, a Create task empty state, and a Clear filters link that resets filters and closes the panel.
+- **Collection ownership fixes** — kept items activate immediately; stale or failed inventory reads no longer make owned items appear locked.
+- **Dependency maintenance** — audited and patched runtime dependencies, retained encrypted SQLite via `better-sqlite3-multiple-ciphers`, and aligned package requirements and CI with Node.js 26.
+- **Guides and release metadata** — updated the user guides, technical reference, package and lockfile versions, and public asset cache keys to 1.25.1.
 
 ### v1.24.3
 
@@ -498,7 +509,7 @@ See previous changelog entries below.
 
 ### v1.1.0
 
-- Gamification engine — opt-in XP system, unified overall levels, XP breakdown by skill, dynamic titles, achievements, streak tracking, and freeze mechanic.
+- Gamification engine — XP enabled by default with a Profile opt-out, unified overall levels, XP breakdown by skill, dynamic titles, achievements, streak tracking, and freeze mechanic.
 - Per-task notification preferences grid (email + popup × 7-day / 1-day / on-day).
 - ICS calendar feed (private token-based URL).
 - Task fast-forward, defer, recurrence.

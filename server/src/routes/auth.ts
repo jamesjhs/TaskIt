@@ -96,6 +96,8 @@ interface UserRow {
   failed_logins: number;
   locked_until: number | null;
   email_verified: number;
+  two_factor_enabled: number;
+  token_version: number | null;
   locale: string;
 }
 
@@ -169,11 +171,11 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
   // Insert with email_verified = 0; magic link will flip this to 1
   db.prepare(
     `INSERT INTO users
-      (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?)`
+      (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1)`
   ).run(id, username.trim(), normalizedEmail, passwordHash, now, role, userLocale, crypto.randomUUID());
 
-  // Award sign-up XP (banked immediately; visible once gamification is enabled)
+  // Award sign-up XP; the first login explains the Profile opt-out alongside rewards.
   try {
     awardEventXp(id, 'signup');
   } catch (xpErr) {
@@ -197,7 +199,7 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
 });
 
 // POST /api/auth/login
-// Validates credentials, then sends a one-time OTP for 2FA.
+// Validates credentials, then sends an OTP when the user has 2FA enabled.
 router.post('/login', async (req: Request, res: Response): Promise<void> => {
   const { email, password } = req.body;
 
@@ -247,6 +249,16 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
   // Credentials valid — reset failed-login counter
   db.prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?').run(user.id);
+  if (user.two_factor_enabled === 0) {
+    const { token, expiresAt } = signAuthToken(user, WEB_SESSION_MS);
+    res.json({
+      token,
+      expiresAt,
+      expiresInSeconds: Math.floor(WEB_SESSION_MS / 1000),
+      user: { id: user.id, username: user.username, email: user.email, role: user.role, locale: user.locale },
+    });
+    return;
+  }
   console.debug('[auth/login] Credentials valid for user:', user.id, '— generating OTP');
 
   // Generate a 6-digit OTP for 2FA.

@@ -267,9 +267,7 @@ export function getXpEventValue(key: string): number {
 
 /**
  * Awards XP for a named event (e.g. 'signup', 'create_task') to the user's
- * "Activity" skill.  Unlike awardTaskXp, this does NOT require gamification
- * to be enabled — XP accumulates from day one so users have something waiting
- * for them when they do opt in.
+ * "Activity" skill. Respects the user's gamification setting, including opt-outs.
  *
  * Returns the updated skill row, or null if the event value is 0 / disabled.
  */
@@ -277,6 +275,9 @@ export function awardEventXp(
   userId: string,
   eventKey: string,
 ): { skill_name: string; xp: number; level: number; drop: LootDropResult | null } | null {
+  const user = db.prepare('SELECT gamification_enabled FROM users WHERE id = ?').get(userId) as
+    { gamification_enabled: number } | undefined;
+  if (!user?.gamification_enabled) return null;
   const xpAmount = getXpEventValue(eventKey);
   if (xpAmount <= 0) return null;
 
@@ -565,6 +566,7 @@ export function checkAndGrantAchievements(userId: string): string[] {
 
 export interface GamificationProfile {
   enabled: boolean;
+  noticeSeen: boolean;
   title: string | null;
   totalXp: number;
   level: number;
@@ -585,9 +587,10 @@ export interface GamificationProfile {
 
 export function getGamificationProfile(userId: string): GamificationProfile {
   const user = db.prepare(
-    'SELECT gamification_enabled, freeze_credits, arcade_tokens, daily_play_minutes, arcade_pseudonym FROM users WHERE id = ?'
+    'SELECT gamification_enabled, gamification_notice_seen, freeze_credits, arcade_tokens, daily_play_minutes, arcade_pseudonym FROM users WHERE id = ?'
   ).get(userId) as {
     gamification_enabled: number;
+    gamification_notice_seen: number;
     freeze_credits: number;
     arcade_tokens: number;
     daily_play_minutes: number;
@@ -623,6 +626,7 @@ export function getGamificationProfile(userId: string): GamificationProfile {
 
   return {
     enabled,
+    noticeSeen: !!user?.gamification_notice_seen,
     title: enabled ? computeDynamicTitle(userId) : null,
     totalXp,
     level,

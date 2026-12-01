@@ -250,7 +250,7 @@
     {
       "file": "public/index.html",
       "kind": "html-render-sink",
-      "line": "grid.innerHTML = '<div class=\"loading\"><div style=\"font-size:3rem;margin-bottom:12px\">\\ud83d\\udccb</div><p>No tasks found. Create your first task!</p></div>';",
+      "line": "grid.innerHTML = '<div class=\"loading\"><div style=\"font-size:3rem;margin-bottom:12px\">\\ud83d\\udccb</div><p>You have no tasks!</p><button type=\"button\" id=\"emptyCreateTaskBtn\" class=\"btn btn-primary\" style=\"display:flex;margin:12px auto 0\">Create task</button></div>';",
       "count": 1,
       "examples": [
         4025
@@ -1475,7 +1475,7 @@
     {
       "file": "public/index.html",
       "kind": "inline-event-handler",
-      "line": "<button onclick=\"openNewGoalModal()\" class=\"btn btn-outline btn-sm\" style=\"margin-left:auto\">+ Add Goal</button>",
+      "line": "<button onclick=\"openNewGoalModal()\" class=\"btn goals-add-btn btn-sm\" style=\"margin-left:auto\" aria-label=\"Add goal\">+ add</button>",
       "count": 1,
       "examples": [
         1179
@@ -2555,7 +2555,7 @@
     {
       "file": "public/index.html",
       "kind": "inline-event-handler",
-      "line": "html += `<button class=\"task-far-future-toggle\" onclick=\"toggleFarFuture()\">Tasks due more than two weeks from now (${count}) ${arrow}</button>`;",
+      "line": "html += `<button class=\"task-far-future-toggle\" onclick=\"toggleFarFuture()\">${arrow} Tasks due more than two weeks from now (${count})</button>`;",
       "count": 1,
       "examples": [
         4034

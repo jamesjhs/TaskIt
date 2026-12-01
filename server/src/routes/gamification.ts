@@ -76,6 +76,12 @@ router.get('/profile', (req: Request, res: Response): void => {
   res.json(profile);
 });
 
+// Remember the first-reward explanation across logins and devices.
+router.post('/notice-seen', (req: Request, res: Response): void => {
+  db.prepare('UPDATE users SET gamification_notice_seen = 1 WHERE id = ?').run(req.user!.id);
+  res.json({ message: 'Gamification note recorded' });
+});
+
 /**
  * PATCH /api/gamification/opt-in
  * Toggle (or explicitly set) gamification_enabled for the current user.

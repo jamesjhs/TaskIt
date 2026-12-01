@@ -435,6 +435,8 @@ addCol('users', 'locked_until', 'INTEGER');
 addCol('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');
 // email_verified defaults to 1 so existing users stay accessible; new registrations set it to 0 explicitly
 addCol('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 1');
+// Email two-factor authentication stays enabled until the user opts out.
+addCol('users', 'two_factor_enabled', 'INTEGER NOT NULL DEFAULT 1');
 // locale defaults to en-GB (British English) for all users including existing accounts
 addCol('users', 'locale', "TEXT NOT NULL DEFAULT 'en-GB'");
 addCol('users', 'last_active_at', 'INTEGER');
@@ -461,8 +463,17 @@ addCol('tasks', 'notify_popup_onday', 'INTEGER NOT NULL DEFAULT 0');
 addCol('magic_tokens', 'purpose', "TEXT NOT NULL DEFAULT 'login'");
 // Count failed OTP submissions per session so a leaked sessionId cannot be brute-forced for the full token lifetime.
 addCol('otp_tokens', 'failed_attempts', 'INTEGER NOT NULL DEFAULT 0');
-// Gamification opt-in flag on user profiles (off by default)
-addCol('users', 'gamification_enabled', 'INTEGER NOT NULL DEFAULT 0');
+// New accounts start with gamification enabled; Profile can disable it.
+addCol('users', 'gamification_enabled', 'INTEGER NOT NULL DEFAULT 1');
+addCol('users', 'gamification_notice_seen', 'INTEGER NOT NULL DEFAULT 0');
+// Switch existing installations to the new default once. Later opt-outs survive restarts.
+db.transaction(() => {
+  const migrated = db.prepare("SELECT 1 FROM site_settings WHERE key = 'gamification_default_enabled_v1'").get();
+  if (!migrated) {
+    db.prepare('UPDATE users SET gamification_enabled = 1').run();
+    db.prepare("INSERT INTO site_settings (key, value) VALUES ('gamification_default_enabled_v1', '1')").run();
+  }
+})();
 // Gamification Step 1 bugfix: reliable completion timestamp and actor
 // completed_at / completed_by are set when status → 'complete', cleared on revert
 addCol('tasks', 'completed_at', 'INTEGER');

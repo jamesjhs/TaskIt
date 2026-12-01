@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.24.3**
+**Version 1.25.1**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -316,7 +316,9 @@ When `NODE_ENV=production`, `server/src/config.ts` performs a startup readiness 
 | `locale` | TEXT NOT NULL DEFAULT `'en-GB'` | BCP-47 tag for date/time formatting (migration) |
 | `last_active_at` | INTEGER | Updated at most once/day by authMiddleware (migration) |
 | `ics_token` | TEXT | 64-char hex secret for the ICS calendar feed (migration) |
-| `gamification_enabled` | INTEGER NOT NULL DEFAULT 0 | Opt-in gamification flag (migration) |
+| `gamification_enabled` | INTEGER NOT NULL DEFAULT 1 | Enabled initially; user can disable from Profile. Existing installations migrate once to enabled. |
+| `gamification_notice_seen` | INTEGER NOT NULL DEFAULT 0 | Remembers the first-reward opt-out note across devices |
+| `two_factor_enabled` | INTEGER NOT NULL DEFAULT 1 | Controls the email OTP step of password login |
 | `freeze_credits` | INTEGER NOT NULL DEFAULT 0 | Streak-freeze currency (migration) |
 | `friend_key` | TEXT | CamelCase two-word pair e.g. `BraveOcean` (migration) |
 | `arcade_tokens` | INTEGER NOT NULL DEFAULT 0 | Arcade Token balance — spendable to play mini-games (migration) |
@@ -711,7 +713,9 @@ These `ALTER TABLE … ADD COLUMN` statements run on every server start but only
 | `users` | `locale` | `TEXT NOT NULL DEFAULT 'en-GB'` |
 | `users` | `last_active_at` | `INTEGER` |
 | `users` | `ics_token` | `TEXT` |
-| `users` | `gamification_enabled` | `INTEGER NOT NULL DEFAULT 0` |
+| `users` | `gamification_enabled` | `INTEGER NOT NULL DEFAULT 1` (new databases; registration explicitly sets 1 on upgraded databases) |
+| `users` | `gamification_notice_seen` | `INTEGER NOT NULL DEFAULT 0` |
+| `users` | `two_factor_enabled` | `INTEGER NOT NULL DEFAULT 1` |
 | `users` | `freeze_credits` | `INTEGER NOT NULL DEFAULT 0` |
 | `users` | `friend_key` | `TEXT` |
 | `users` | `arcade_tokens` | `INTEGER NOT NULL DEFAULT 0` |
@@ -887,6 +891,8 @@ Attached to `req.user` by `authMiddleware`.
 | `POST` | `/api/task-types` | JWT | authed | Create task type |
 | `DELETE` | `/api/task-types/:id` | JWT | authed | Delete task type |
 | `PATCH` | `/api/users/me/locale` | JWT | authed | Update locale |
+| `GET` | `/api/users/me/two-factor` | JWT | authed | Read email two-factor preference |
+| `PATCH` | `/api/users/me/two-factor` | JWT | authed | Change email two-factor preference; requires current password |
 | `GET` | `/api/users/me/notification-preferences` | JWT | authed | Get default reminder flags plus preferred local push time/timezone |
 | `PATCH` | `/api/users/me/notification-preferences` | JWT | authed | Update default reminder flags plus preferred local push time/timezone |
 | `PATCH` | `/api/users/me/password` | JWT | authed | Change password |
@@ -902,6 +908,7 @@ Attached to `req.user` by `authMiddleware`.
 | `POST` | `/api/users/me/ics-token/rotate` | JWT | authed | Rotate ICS token |
 | `GET` | `/api/gamification/profile` | JWT | authed | Full gamification profile |
 | `PATCH` | `/api/gamification/opt-in` | JWT | authed | Enable/disable gamification |
+| `POST` | `/api/gamification/notice-seen` | JWT | authed | Persist first-reward note acknowledgement |
 | `GET` | `/api/gamification/achievements` | JWT | authed | Achievements catalogue with unlock status |
 | `GET` | `/api/gamification/streaks` | JWT | authed | All recurring task streaks |
 | `GET` | `/api/gamification/leaderboard/group/:groupId` | JWT | authed | Group XP leaderboard |
@@ -986,7 +993,7 @@ Attached to `req.user` by `authMiddleware`.
 |---|---|
 | `POST /register` | Creates user (email_verified=0), sends verification magic link, awards `signup` XP. If Turnstile is enabled, validates CAPTCHA token via `verifyTurnstileToken()` before proceeding. |
 | `GET /turnstile` | **Public (no auth required).** Returns `{ site_key, enabled }` for registration form to conditionally display CAPTCHA widget. Secret key never exposed. |
-| `POST /login` | Validates bcrypt hash, tracks failed logins, returns generic bad-credentials errors, generates OTP (SHA-256 stored), sends email |
+| `POST /login` | Validates bcrypt hash, email verification, and lockout; issues JWT directly when two_factor_enabled=0, otherwise sends an OTP with only its SHA-256 hash stored |
 | `POST /verify-otp` | Timing-safe hash compare, marks OTP used, issues JWT |
 | `POST /magic-link` | Generates `purpose='login'` magic token, sends email (always returns 200) |
 | `GET /magic-link/verify` | Marks token used, sets email_verified=1, issues JWT |
@@ -1089,6 +1096,8 @@ Three handlers:
 | `GET /blocks` | Returns list of blocked users |
 | `POST /me/feedback` | Inserts `feedback_messages` (max 4000 chars) |
 | `PATCH /me/password` | bcrypt compare then bcrypt hash new password |
+| `GET /me/two-factor` | Returns the authenticated user's `{ enabled }` preference |
+| `PATCH /me/two-factor` | Validates a boolean and current password, updates preference, and clears pending OTP sessions |
 | `DELETE /me` | Full account cascade delete in a transaction |
 | `GET /me/alerts` | Returns last 50 `user_alerts` |
 | `PATCH /me/alerts/:id/read` | Sets `read_at` |
@@ -1218,7 +1227,7 @@ All public functions:
 | `computeLevel(totalXp)` | `(number) → number` | Derives level from XP. Formula: `floor((1 + sqrt(1 + 4*xp/50)) / 2)` |
 | `BASE_TASK_XP` | `const = 50` | Fallback XP per task completion |
 | `getXpEventValue(key)` | `(string) → number` | Reads `xp_events` table; returns 0 if disabled |
-| `awardEventXp(userId, eventKey)` | `(string, string) → SkillRow \| null` | Awards XP to the `'Activity'` skill regardless of opt-in status |
+| `awardEventXp(userId, eventKey)` | `(string, string) → SkillRow \| null` | Awards XP to the `'Activity'` skill only while gamification is enabled |
 | `computeDynamicTitle(userId)` | `(string) → string \| null` | Returns highest-skill title string |
 | `awardTaskXp(userId, typeId, xpMultiplier?)` | `(string, string, number?) → SkillRow \| null` | Awards task-completion XP to skill matching type name; checks gamification_enabled |
 | `checkAndGrantAchievements(userId)` | `(string) → string[]` | Evaluates all achievement rules; inserts newly earned rows; returns newly unlocked keys |
@@ -1425,7 +1434,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `ARCADE_GAMES` | object | `{}` | Populated from the same endpoint; maps achievement key to title/icon/subtitle/gameId/scriptPath metadata |
 | `arcadeLoadedScripts` | Map | `new Map()` | Tracks dynamically loaded game scripts by game ID/path/update timestamp |
 | `activeArcadeGameInstance` | object\|null | `null` | Registered `TaskItArcade` module currently mounted in the Arcade frame |
-| `loginMode` | string | `'magic'` | `'magic'` or `'password'` — auth form mode |
+| `loginMode` | string | `'password'` | `'magic'` or `'password'` — auth form mode |
 | `_otpSessionId` | string\|null | `null` | OTP session ID from `/api/auth/login` response |
 | `_resetToken` | string\|null | `null` | Password reset token from URL |
 | `currentGroupId` | string\|null | `null` | Currently active group context |
@@ -1464,7 +1473,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 |---|---|
 | `toggleLoginMode()` | Switches between magic-link and password login UI |
 | `handleMagicLinkSend(e)` | POST `/auth/magic-link` |
-| `handlePasswordLogin()` | POST `/auth/login`; shows friendly generic credential failures; on success shows OTP modal |
+| `handlePasswordLogin()` | POST `/auth/login`; shows OTP modal when required, otherwise stores the authenticated session directly |
 | `handleOTPVerify()` | POST `/auth/verify-otp`; calls `storeAuth()` |
 | `cancelOTP()` | Hides OTP modal, clears `_otpSessionId` |
 | `handleLogin(e)` | Legacy combined login handler (delegates to magic/password) |
@@ -1538,7 +1547,11 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `toggleAddNoteForm()` | Shows/hides add-note input |
 | `submitNote()` | POST `/api/tasks/:id/notes` |
 | `closeDetailModal()` | Hides detail modal |
-| `quickStatus(status)` | PATCH `/api/tasks/:id/status` from detail view |
+| `quickStatus(status, completionConfirmed)` | Card-menu and detail status actions; Complete opens the confirmation popup before PATCH `/api/tasks/:id/status` |
+| `confirmTaskCompletion()` | Completes the selected task through `quickStatus('complete', true)` |
+| `copyCurrentTaskToNew()` | Fetches source subtasks, completes the source normally, then opens a fresh task draft with its title and new subtask rows |
+| `handleTaskCardClick(event)` | Delegates status-menu and card clicks; Complete opens the popup directly without opening task detail |
+| `clearTaskFilters()` | Resets filter state and controls, collapses the panel, and reloads tasks |
 | `editCurrentTask()` | Opens edit modal pre-filled with `currentDetailTask` |
 | `archiveCurrentTask()` | PATCH `/api/tasks/:id/archive` |
 | `toggleDeferSection()` | Shows/hides defer controls; defaults to 1 week from today and previews the resolved calendar date |
@@ -1574,9 +1587,8 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `loadFriendsLeaderboard()` | GET `/api/gamification/leaderboard/friends` |
 | `removeFriend(friendId, username)` | DELETE `/api/friends/:friendId` |
 | `loadGroupLeaderboards()` | GET leaderboard for each group with gamification_enhanced |
-| `maybeShowGamifOptIn()` | Shows opt-in prompt if not yet opted in and has tasks |
-| `handleGamifOptInYes()` | PATCH opt-in true |
-| `handleGamifOptInNo()` | Dismisses prompt |
+| `showGamificationRewardNote(profile, hasDrop)` | Shows the first-reward opt-out note once per account; POST `/api/gamification/notice-seen` persists acknowledgement |
+| `loadInventory()` | Renders owned catalogue items in colour; ignores stale loads and responses from a previous session; reports read failures instead of marking owned items unowned |
 | `renderArcadePseudonymControls()` | Syncs the Progress/Gamify arcade-name input and current-name badge from `arcadePseudonym` |
 | `saveGamifArcadePseudonym()` | Saves `/api/gamification/arcade/pseudonym` from the Progress/Gamify section; client tries PUT then PATCH/POST for compatibility |
 
@@ -2192,6 +2204,9 @@ loadTasks() → renderTasks()
 ```
 User taps Complete in SPA
   → quickStatus('complete')
+  → Complete task? popup
+  → Complete task button, or Copy to new task
+  → quickStatus('complete', true)
   → api('PATCH', '/tasks/:id/status', { status: 'complete' })
         │
         ▼
@@ -2219,12 +2234,14 @@ tasks.ts PATCH /:id/status
 SPA: loadTasks() + loadGamificationProfile() → renderGamifStrip()
 ```
 
-### Authentication Flow (Password + OTP)
+### Authentication Flow (Password, with Optional Email OTP)
 
 ```
 1. User enters email + password
    → POST /api/auth/login
    → bcrypt.compareSync(password, hash)
+   → Check email verification and account lockout
+   → If two_factor_enabled=0: issue JWT immediately; skip steps 2–3
    → Generate 6-digit OTP; store SHA-256 in otp_tokens; email via sendOTP()
    ← { status: 'otp_required', sessionId: <uuid> }
 
@@ -2265,5 +2282,5 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.24.3*
+*End of Technical Reference Manual — TaskIt! v1.25.1*
 

@@ -1,6 +1,6 @@
 {
   "name": "taskit",
-  "version": "1.24.3",
+  "version": "1.25.1",
   "private": true,
   "description": "TaskIt! task management application",
   "workspaces": [
@@ -14,12 +14,17 @@
     "dev:css": "npm run dev:css -w server",
     "security:xss-sinks": "node scripts/xss-sink-scan.js",
     "security:xss-sinks:update": "node scripts/xss-sink-scan.js --update",
+    "test:two-factor": "npm run build -w server && node scripts/test-two-factor.js",
+    "test:gamification-onboarding": "npm run build -w server && node scripts/test-gamification-onboarding.js",
     "test:collectibles": "npm run build -w server && node scripts/test-collectibles.js",
+    "test:inventory": "npm run build -w server && node scripts/test-inventory.js",
+    "test:task-completion": "npm run build -w server && node scripts/test-task-completion.js",
+    "test:task-status-menu": "node scripts/test-task-status-menu.js",
     "test:task-rewards": "npm run build -w server && node scripts/test-task-rewards.js",
     "test:games": "npm run build -w server && node scripts/test-game-packages.js"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "26.x"
   },
   "devDependencies": {
     "three": "0.128.0"

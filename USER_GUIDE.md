@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.24.3** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.25.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -22,8 +22,10 @@ The very first person to register becomes the **system administrator**, with acc
 
 There are two ways to log in:
 
-- **Magic link** – enter your email and click *Send Magic Link*. Check your inbox for a one-click login link (requires email to be configured by your admin).
-- **Password** – click *Use password instead* and enter your email and password. You will be sent a **one-time 6-digit code** by email to confirm your identity — enter it to complete sign-in.
+- **Password (default)** – enter your email and password. If two-factor authentication is enabled, enter the **one-time 6-digit code** sent to your email to complete sign-in.
+- **Magic link** – click *Use magic link instead*, enter your email and click *Send Magic Link*. Check your inbox for a one-click login link (requires email to be configured by your admin).
+
+Two-factor authentication is enabled by default. To opt out, open **Profile → Two-Factor Authentication**, uncheck **Require an email verification code**, enter your current password and save. You can enable it again in the same place.
 
 If the email/username or password is wrong, TaskIt! shows the same friendly message for both: **Username or password is incorrect.**
 
@@ -46,7 +48,7 @@ Web sessions now stay signed in automatically for up to **30 days**. You'll only
 4. Optionally select a **Group**. Leave it as **Personal (no group)** for a task only you can see; choose a group only when you want other members of that group to see and work on it. Once a group is chosen, an **Assign To** section appears — tick the group members you want to assign the task to.
 5. To break the task into steps, click the **▶ Add Sub-tasks** toggle (directly below the Group field) and enter each step (see [Sub-tasks](#sub-tasks) below).
 6. To add free-text **Notes**, click the **▶ Notes** toggle to expand the notes field. When editing a task that already has notes, the field opens automatically.
-7. Set a **due date** if needed (defaults to today). Tap the date field to open a calendar picker — on mobile this is a native date picker for easy one-thumb use.
+7. Set a **due date** if needed (defaults to one week from today). Tap the date field to open a calendar picker — on mobile this is a native date picker for easy one-thumb use.
    - **Shortcut:** Below the date field, use the *"or in X days/weeks/months from now"* helper and tap **Set** to auto-fill the date.
 8. To make the task repeat automatically, tick **Repeat Task** and choose the interval (e.g. every 2 weeks). When a recurring task is marked complete, a new copy is created for the next due date — including all of its sub-tasks (checklist items), reset and ready to be completed again.
 9. Click **Save Task**.
@@ -78,7 +80,7 @@ Sub-tasks let you split a big task into manageable steps — like turning "Clean
 
 ### Updating a task
 
-Click any task card to open the detail panel. From here you can:
+The status badge is at the **top-right of each regular task card**, beside the bin icon. Click it to choose **Not started**, **Started**, or **Complete**. You can also click the card to open its detail panel. From here you can:
 
 - Move it through the stages: **Not Started → Started → Complete**
 - **Edit** any of the task's details
@@ -89,6 +91,18 @@ Click any task card to open the detail panel. From here you can:
 
 The browser/PWA **Back** button is app-aware: it closes the active popup first, working from the topmost popup down if several are open, then steps back through previous TaskIt! pages instead of immediately closing the app or leaving the site.
 
+**Not Started** saves the status and closes the task. **Started** saves and closes after you choose whether to use a sprint timer. If saving fails, the task stays open.
+
+### Completing or copying a task
+
+Choose **Complete** from the card's status menu or from inside the task. A separate **Complete task?** popup offers:
+
+- **Complete task** — runs the normal completion routine, including eligible XP, rewards, and the next occurrence of a recurring task, then closes the task.
+- **Copy to new task** — completes the original through the same routine, then opens a new draft with its name and subtasks. The draft and every copied subtask start **Not Started**. Choose a new due date and optional recurrence, make any edits, and click **Save Task** to create the copy. If the original was recurring, its normal next occurrence is still created separately.
+- **Cancel** — closes the popup without changing the task.
+
+The copy opens only after the original completes successfully. Cancelling the new-task draft does not undo that completion.
+
 ### ⏱ Sprint Timer & Double XP
 
 When you tap **Started** on a task, a popup asks **"Set a time limit?"**
@@ -96,7 +110,7 @@ When you tap **Started** on a task, a popup asks **"Set a time limit?"**
 - Tap **No** — the task is marked Started immediately. Its card turns light green so it stands out at a glance.
 - Tap **Yes** — choose a countdown: **5**, **10**, **15**, or **60 minutes**. The task is marked Started and:
   - The card shows a **pulsing light-green background** while the timer is active.
-  - A **live countdown** appears in the top-right corner of the card.
+  - A **live countdown** appears below the card's title and status.
   - If you complete the task *before the timer runs out*, you earn **double XP** for that task. A "Double XP earned!" banner confirms the bonus.
   - Once the countdown expires the pulse stops, indicating the bonus window has closed (you can still complete the task — just without the double XP).
 
@@ -107,11 +121,11 @@ When you tap **Started** on a task, a popup asks **"Set a time limit?"**
 Sporadic tasks are **maintenance tasks with no fixed schedule** — things you do occasionally and want to track, like a haircut, car service, or cleaning the gutters.
 
 **Creating a sporadic task:**
-1. Tap **`+`** and choose **🔄 Sporadic Task** from the popup.
+1. Click **+ add** at the right of the **Sporadic Tasks** header, or tap **`+`** and choose **🔄 Sporadic Task** from the popup.
 2. Fill in the title, type, and optional group/notes.
 3. Click **Save Task** — the due date and recurrence fields are already hidden.
 
-You can also tap **`+`**, choose **📋 New Task**, and tick the **Sporadic (maintenance task)** checkbox manually.
+The form opens with Sporadic Task already selected. Due date and recurrence controls are hidden for this task type.
 
 **How they work:**
 - Sporadic tasks appear in the **Sporadic Tasks** section at the top of the Tasks page, always visible and collapsed by default.
@@ -131,7 +145,7 @@ Long-term goals are **aspirational items with no immediate deadline** — things
 3. If the task is in a group with gamification enhancements enabled, you can set an **XP Multiplier** to boost the reward when the goal is eventually completed.
 4. Click **Save Task** — the due date and recurrence fields are already hidden.
 
-You can also tap **`+`**, choose **📋 New Task**, and tick the **Long-term Goal** checkbox manually; or tap **+ Add Goal** in the Long-term Goals section header.
+You can also click the matching **+ add** button at the right of the Long-term Goals header. It opens the form with Long-term Goal already selected.
 
 **The Long-term Goals section:**
 - Sits at the **bottom of the Tasks page**, collapsed by default, showing **(0)** when empty.
@@ -148,13 +162,15 @@ You can also open the goal via **Edit**, uncheck *Long-term Goal*, set a due dat
 
 Tap the **⚙️ Filters** chip at the top of the Tasks page to expand the filter panel:
 
-- Filter by **status** (All, Not Started, Started, Complete)
+- Filter by **status** (All, Not Started, Started)
 - Filter by **group** or **type**
-- **Show Archived** – include archived tasks in the list
+- **Show Completed** – include archived tasks in the list
 - **Assigned to Me** – show only tasks you have been assigned to
 - **Show Group Tasks** – toggle group tasks on/off to focus on your personal tasks
 
-When any filter is active, the ⚙️ chip shows a blue badge with the count of active filters.
+When any filter is active, the Filters chip shows the count and a subtle **[Clear filters]** link appears beside it. Click the link to reset every filter and collapse the filter panel.
+
+Task drawers are compact when closed, with vertically centred labels. Future tasks appear under **▶ Tasks due more than two weeks from now (x)**; click to expand them. If no tasks match the current view, **You have no tasks!** appears with a centred **Create task** button underneath.
 
 Tasks are always sorted by **due date** (soonest first), with **Urgent** tasks pinned to the very top.
 
@@ -260,6 +276,10 @@ Click **Profile** in the navigation to access your account settings:
 
 Choose the locale used to display dates and times throughout the app (e.g. DD/MM/YYYY vs. MM/DD/YYYY). Click **Save Format** to apply.
 
+### Two-Factor Authentication
+
+Email two-factor authentication starts enabled. To sign in using your password alone, go to **Profile → Two-Factor Authentication**, uncheck **Require an email verification code**, enter your **Current Password**, and click **Save Two-Factor Settings**. Use the same controls to turn email codes back on. Account email verification and lockout rules still apply.
+
 ### 📅 Calendar Integration
 
 Subscribe to your TaskIt! tasks in any calendar app (Google Calendar, Apple Calendar, Outlook, etc.) using the private **ICS feed link** shown in the *Calendar Integration* card.
@@ -318,11 +338,11 @@ System administrators see an extra **Admin** menu item. From here you can:
 
 ## 🎮 Gamification *(optional)*
 
-TaskIt! includes a **fully optional** gamification system that rewards consistent task completion. It is disabled by default.
+TaskIt! includes an optional gamification system that rewards consistent task completion. It is enabled by default.
 
 ### Getting started
 
-The first time you log in, TaskIt! may ask if you'd like to enable gamification via a short prompt. You can also enable or disable it at any time from **Profile → Gamification toggle**.
+Start earning XP and collectibles immediately. With your first XP gain or collectible drop, a one-time note explains that you can disable gamification any time from **Profile → Gamification toggle**. Your progress is preserved if you turn it off.
 
 ### ⭐ Progress tab
 
@@ -440,10 +460,12 @@ Each time you mark a task **Complete**, the server may roll a loot drop for you 
 
 | Choice | What happens |
 |--------|-------------|
-| **🎒 Keep** | The item is saved permanently to your personal inventory. |
+| **🎒 Keep** | The item is saved to your personal inventory and immediately becomes owned in My Collection. Its artwork appears in full colour and the category count increases. |
 | **♻️ Recycle** | The item is discarded and you receive a small XP bonus instead. Epic items prompt a confirmation before recycling. |
 
 You have a short window (10 minutes) to decide — after that the pending drop expires and is removed automatically.
+
+Drops can also follow other actions that earn XP, including signing up. You will not be offered an item you already own. If saving a kept item fails, the pending drop remains available to retry. Turning gamification off stops new XP and drops while keeping your existing progress and collection.
 
 #### My Collection
 
@@ -468,7 +490,6 @@ TaskIt! stores a small amount of data in your browser's `localStorage` to make t
 | `taskitUser` | Your user ID, username, email, role, and locale preference |
 | `taskit_app_version` | The app version (for update detection) |
 | `jbPopupFired` | Which browser popup notifications have been sent today |
-| `jbGamifAsked` | Whether you've seen the gamification opt-in prompt |
 | `jbCookieNotice` | Whether you've dismissed the storage notice |
 
 No cookies are used. Your data is never sold or shared with advertisers. See the full [Privacy Policy](/privacy-policy.html) for details.
@@ -481,7 +502,7 @@ No cookies are used. Your data is never sold or shared with advertisers. See the
 Your account may be locked after too many failed attempts. Ask your system admin to unlock it via *Admin → Locked Accounts*. You can also try the magic link option if email is configured.
 
 **My tasks aren't showing**  
-Check the filter panel (tap ⚙️ Filters) — filters like *Show Archived*, *Assigned to Me*, or *Show Group Tasks* can hide tasks. Also make sure you're a member of the group a task belongs to.
+Check the filter panel (tap ⚙️ Filters) — filters like *Show Completed*, *Assigned to Me*, or *Show Group Tasks* can hide tasks. Also make sure you're a member of the group a task belongs to.
 
 **I'm not receiving emails**  
 Email sending requires SMTP to be configured and enabled by your admin. Check with them to confirm it's set up correctly.
@@ -497,4 +518,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.24.3 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.25.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

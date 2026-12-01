@@ -24,6 +24,32 @@ function isValidTimeZone(value: unknown): value is string {
 
 router.use(authMiddleware);
 
+router.get('/me/two-factor', (req: Request, res: Response): void => {
+  const user = db.prepare('SELECT two_factor_enabled FROM users WHERE id = ?').get(req.user!.id) as
+    { two_factor_enabled: number };
+  res.json({ enabled: user.two_factor_enabled !== 0 });
+});
+
+router.patch('/me/two-factor', (req: Request, res: Response): void => {
+  const { enabled, currentPassword } = req.body;
+  if (typeof enabled !== 'boolean' || typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) {
+    res.status(400).json({ error: 'enabled must be a boolean and currentPassword is required' });
+    return;
+  }
+  const userId = req.user!.id;
+  const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as
+    { password_hash: string };
+  if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
+    res.status(403).json({ error: 'Current password is incorrect' });
+    return;
+  }
+  db.transaction(() => {
+    db.prepare('UPDATE users SET two_factor_enabled = ? WHERE id = ?').run(enabled ? 1 : 0, userId);
+    db.prepare('DELETE FROM otp_tokens WHERE user_id = ?').run(userId);
+  })();
+  res.json({ enabled, message: enabled ? 'Two-factor authentication enabled' : 'Two-factor authentication disabled' });
+});
+
 // PATCH /api/users/me/locale — update the authenticated user's date/time locale
 router.patch('/me/locale', (req: Request, res: Response): void => {
   const userId = req.user!.id;

@@ -54,7 +54,7 @@
   <article class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 
     <h1>👋 TaskIt! — Complete User Guide</h1>
-    <p class="lead" style="color:#6b7280;font-size:.95rem;margin-top:-4px">v<span class="page-version">1.24.3</span> &nbsp;·&nbsp; Copyright J Rowson and R Shaw, 2026</p>
+    <p class="lead" style="color:#6b7280;font-size:.95rem;margin-top:-4px">v<span class="page-version">1.25.1</span> &nbsp;·&nbsp; Copyright J Rowson and R Shaw, 2026</p>
     <p>TaskIt! is a friendly, self-hosted task manager for individuals and small teams. This guide covers every feature — from your very first login to competing with friends on the XP leaderboard.</p>
 
     <div class="toc">
@@ -108,15 +108,17 @@
         <div style="flex:1;padding:8px;text-align:center;background:white;color:#6b7280;font-size:.9rem">Register</div>
       </div>
       <div class="mockup-field">&#x1F4E7; you@example.com</div>
-      <div class="mockup-btn" style="width:100%;text-align:center">Send Magic Link</div>
-      <div style="text-align:center;margin-top:8px;font-size:.82rem;color:#6b7280">or <span style="color:#7c3aed;text-decoration:underline">Use password instead</span></div>
+      <div class="mockup-field">&#x1F512; Password</div>
+      <div class="mockup-btn" style="width:100%;text-align:center">Sign In</div>
+      <div style="text-align:center;margin-top:8px;font-size:.82rem;color:#6b7280">or <span style="color:#7c3aed;text-decoration:underline">Use magic link instead</span></div>
     </div>
 
     <p>There are <strong>two ways</strong> to log in:</p>
     <ul>
-      <li><strong>Magic link</strong> — enter your email and click <em>Send Magic Link</em>. A one-click login link is sent to your inbox. No password required (needs email to be configured on the server).</li>
-      <li><strong>Password</strong> — click <em>Use password instead</em>, enter your email and password, then verify the <strong>one-time 6-digit code</strong> sent to your email to complete sign-in (2FA).</li>
+      <li><strong>Password (default)</strong> — enter your email and password, then enter the <strong>one-time 6-digit code</strong> sent to your email if two-factor authentication is enabled.</li>
+      <li><strong>Magic link</strong> — click <em>Use magic link instead</em>, enter your email and click <em>Send Magic Link</em>. A one-click login link is sent to your inbox (needs email to be configured on the server).</li>
     </ul>
+    <p>Email two-factor authentication starts enabled. You can turn it off or back on from <strong>Profile → Two-Factor Authentication</strong> by confirming your current password.</p>
     <p>If the email/username or password is wrong, TaskIt! shows the same friendly message for both: <strong>Username or password is incorrect.</strong></p>
 
     <h3>&#x1F501; Staying signed in</h3>
@@ -135,6 +137,7 @@
 
     <h3>&#x2795; Creating a task</h3>
     <p>After logging in you land on the <strong>Tasks</strong> page. Tap the large <strong>+</strong> floating button at the bottom-right of the screen.</p>
+    <p>When the task view is empty, <strong>You have no tasks!</strong> appears with a centred <strong>Create task</strong> button below it. The <strong>+ add</strong> buttons on the <strong>Sporadic Tasks</strong> and <strong>Long-term Goals</strong> headers open the appropriate task form directly.</p>
 
     <div class="mockup-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -148,7 +151,7 @@
       <p style="font-size:.8rem;font-weight:600;color:#374151;margin-bottom:4px;margin-top:10px">Group</p>
       <div class="mockup-field">Personal (no group) &#x25BE;</div>
       <p style="font-size:.8rem;font-weight:600;color:#374151;margin-bottom:4px;margin-top:10px">Due Date</p>
-      <div class="mockup-field">Midnight today &#x2014; 00:00 (default)</div>
+      <div class="mockup-field">One week from today (default)</div>
       <div class="mockup-btn" style="width:100%;text-align:center;margin-top:10px">Save Task</div>
     </div>
 
@@ -163,8 +166,11 @@
     <h3>&#x1F501; Recurring tasks</h3>
     <p>When <strong>Repeat Task</strong> is ticked, completing a task automatically creates the next occurrence with the due date advanced by the chosen interval. Assignees carry over.</p>
 
+    <h3>Sporadic tasks &amp; long-term goals</h3>
+    <p>Use <strong>+ add</strong> at the right of either section header to create that kind of task. Sporadic tasks track occasional maintenance without a due date; use <strong>Mark done</strong> to record each completion. Long-term goals have no immediate deadline; use <strong>Set Deadline</strong> when you are ready to schedule one. Click a drawer header to expand it.</p>
+
     <h3>&#x1F4CB; Task status</h3>
-    <p>Every task moves through three stages. Click a task card to open it:</p>
+    <p>Every regular task moves through three stages. Its status badge sits at the <strong>top-right of the card</strong>, beside the bin icon. Click the badge to open a menu for <strong>Not started</strong>, <strong>Started</strong>, or <strong>Complete</strong>. You can also change status inside the task.</p>
 
     <div class="status-flow">
       <div class="status-box">&#x1F4CB; Not Started</div>
@@ -174,11 +180,22 @@
       <div class="status-box" style="background:#dcfce7;border-color:#16a34a;color:#15803d">&#x2705; Complete</div>
     </div>
 
+    <p><strong>Not Started</strong> saves and closes the task. <strong>Started</strong> saves and closes after your timer choice. If saving fails, the task stays open.</p>
+
+    <h3>Complete task?</h3>
+    <p>Choosing <strong>Complete</strong> from the card menu or task detail opens a separate <strong>Complete task?</strong> popup:</p>
+    <ul>
+      <li><strong>Complete task</strong> — completes the original, including eligible XP, rewards, and its normal recurring next occurrence.</li>
+      <li><strong>Copy to new task</strong> — completes the original through the same routine, then opens a new draft with the same name and subtasks. The new task and every copied subtask start <strong>Not Started</strong>. Choose a due date and optional recurrence, edit as needed, then save.</li>
+      <li><strong>Cancel</strong> — dismisses the popup without changing the task.</li>
+    </ul>
+    <p>The copy opens only after the original completes successfully. If the original repeats, its normal next occurrence is still created separately. Cancelling the copied draft does not undo completion of the original.</p>
+
     <h3>Other task actions</h3>
     <ul>
       <li><strong>Edit</strong> &#x2014; change any detail of the task</li>
       <li><strong>Defer</strong> &#x2014; set a new due date quickly without opening the full edit form. It defaults to <strong>in 1 week from now</strong>, previews the actual calendar date underneath, and updates automatically when the period changes.</li>
-      <li><strong>Archive</strong> &#x2014; hide from the default view (restore via <em>Show Archived</em> filter)</li>
+      <li><strong>Archive</strong> &#x2014; hide from the default view (restore via <em>Show Completed</em> filter)</li>
       <li><strong>Delete</strong> &#x2014; permanent. For group tasks only the creator or a group admin can delete.</li>
     </ul>
     <p>You can also use the top-right bin button on a task card to delete directly from the list after a confirmation prompt.</p>
@@ -188,15 +205,16 @@
     <p>Tapping <strong>Started</strong> opens a popup asking <em>"Set a time limit?"</em></p>
     <ul>
       <li><strong>No</strong> &#x2014; task starts with a solid light-green card.</li>
-      <li><strong>Yes</strong> &#x2014; choose 5, 10, 15, or 60 minutes. The card pulses green and shows a live countdown in the top-right corner.</li>
+      <li><strong>Yes</strong> &#x2014; choose 5, 10, 15, or 60 minutes. The card pulses green and shows a live countdown below its title and status.</li>
       <li>Complete the task <strong>before the timer expires</strong> to earn <strong>double XP</strong>. A confirmation toast confirms the bonus.</li>
       <li>Once the countdown expires the pulse stops; the task can still be completed, just without the bonus.</li>
       <li>Tap <strong>Cancel</strong> in the popup to dismiss it without changing the task's status.</li>
     </ul>
 
     <h3>&#x1F50D; Filtering tasks</h3>
-    <p>Tap the <strong>&#x2699;&#xFE0F; Filters</strong> chip at the top of the Tasks page. Filter by status, group, or type; toggle <em>Show Archived</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em>. An active-filter count badge appears on the chip when filters are on. Tasks are sorted by <strong>due date</strong> (soonest first), with <strong>Urgent</strong> pinned to the top.</p>
+    <p>Tap the <strong>&#x2699;&#xFE0F; Filters</strong> chip at the top of the Tasks page. Filter by status, group, or type; toggle <em>Show Completed</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em>. An active-filter count badge appears on the chip when filters are on. Tasks are sorted by <strong>due date</strong> (soonest first), with <strong>Urgent</strong> pinned to the top.</p>
     <p>Expanded task sections, including sporadic tasks, long-term goals, and tasks due more than two weeks from now, use matching vertical spacing between cards.</p>
+    <p>When any filter is active, a subtle <strong>[Clear filters]</strong> link appears beside Filters. Click it to reset every filter and collapse the panel. Closed drawers have compact, vertically centred labels; future tasks use the left-aligned heading <strong>▶ Tasks due more than two weeks from now (x)</strong>.</p>
 
     <h3>&#x1F4DD; Progress notes</h3>
     <p>Inside any task detail panel, find the <strong>Progress Notes</strong> section. Click <strong>+ Add Note</strong>, type your update, and save. Notes are visible to all task participants.</p>
@@ -303,7 +321,10 @@
     <h3>&#x1F30D; Date &amp; Time Format</h3>
     <p>Choose the locale for dates and times (e.g. DD/MM/YYYY vs. MM/DD/YYYY). Click <strong>Save Format</strong> to apply.</p>
 
-    <h3>&#x1F511; Change Password</h3>
+    <h3>Two-Factor Authentication</h3>
+    <p>To sign in with your password alone, open <strong>Profile → Two-Factor Authentication</strong>, uncheck <strong>Require an email verification code</strong>, enter your <strong>Current Password</strong>, and click <strong>Save Two-Factor Settings</strong>. Check the box and confirm your password to turn it back on. Email verification and account lockout rules still apply.</p>
+
+    <h3>Change Password</h3>
     <p>Click <strong>Change Password</strong> to expand a form. Enter your current password, then your new password (minimum 8 characters) twice, and click <strong>Update Password</strong>.</p>
 
     <h3>&#x1F4C5; Calendar Integration</h3>
@@ -327,13 +348,13 @@
 
     <!-- ===== 6. GAMIFICATION ===== -->
     <h2 id="gamification">6. &#x1F3AE; Gamification &#x2014; XP, Skills, Achievements &amp; Streaks</h2>
-    <p>TaskIt! includes a fully opt-in gamification system. It is <strong>disabled by default</strong> and can be toggled any time from your Profile page. Your progress is always preserved when toggling.</p>
+    <p>TaskIt! includes optional gamification. It is <strong>enabled by default</strong> and can be toggled any time from your Profile page. Your progress is always preserved when toggling.</p>
 
-    <div class="info-box">&#x2139;&#xFE0F; Gamification is <strong>fully opt-in</strong> and never affects the core task experience for users who keep it off.</div>
+    <div class="info-box">&#x2139;&#xFE0F; Your first XP gain or collectible drop includes a one-time note: you can disable gamification any time from the Profile menu.</div>
 
     <h3>Enabling gamification</h3>
     <div class="guide-step"><div class="step-num">1</div><div>Go to <strong>&#x1F464; Profile</strong> &#x2192; find the <strong>Gamification</strong> card.</div></div>
-    <div class="guide-step"><div class="step-num">2</div><div>Click <strong>Enable Gamification</strong>. All gamification content lives in the <strong>&#x2B50; Progress</strong> tab in the bottom navigation.</div></div>
+    <div class="guide-step"><div class="step-num">2</div><div>Use the Gamification toggle to disable or re-enable it. All gamification content lives in the <strong>&#x2B50; Progress</strong> tab in the bottom navigation.</div></div>
 
     <p>When gamification is enabled, a slim <strong>XP/streak strip</strong> also appears at the top of the My Tasks page showing your top skill, level, XP progress, and best streak. Tap it to go straight to the Progress tab.</p>
 
@@ -450,6 +471,10 @@
     <div class="guide-step"><div class="step-num">2</div><div>If the task is then missed, the Freeze is consumed, the streak is preserved, and the &#x2744;&#xFE0F; clears automatically.</div></div>
     <div class="tip-box">&#x1F4A1; Each task can hold one active Freeze at a time. Apply it before you know you'll be busy &#x2014; you can't retroactively protect a streak that has already reset.</div>
 
+    <h3>Loot drops &amp; My Collection</h3>
+    <p>Actions that earn XP, including signing up and completing eligible tasks, can trigger a collectible drop. Choose <strong>Keep</strong> to save it to your account, or <strong>Recycle</strong> for an XP bonus. Epic items ask for confirmation before recycling. Pending drops expire after ten minutes.</p>
+    <p>After Keep succeeds, <strong>Progress → My Collection</strong> immediately shows the item as owned, with full-colour artwork and an updated category count. Unowned items stay greyed out. Owned items are excluded from future drops, and failed claims remain available to retry. Turning off gamification stops new XP and drops while preserving progress and your collection.</p>
+
     <h3 id="arcade">&#x1F579;&#xFE0F; TaskIt! Arcade</h3>
     <p>The <strong>TaskIt! Arcade</strong> is an administrator-managed catalogue of mini-games attached to achievement slots. Once you unlock an arcade slot, click the game-ready badge in the <strong>&#x2B50; Progress</strong> tab to open the Arcade and play.</p>
     <div class="mockup-card">
@@ -540,7 +565,7 @@
     <p>If your email/username or password is wrong, TaskIt! shows <strong>Username or password is incorrect.</strong> Your account may also be locked after too many failed attempts. Try the magic link option if email is configured, or contact the person who manages your TaskIt! instance to have it unlocked.</p>
 
     <h3>My tasks aren't showing</h3>
-    <p>Check the filter panel &#x2014; filters like <em>Show Archived</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em> can hide tasks. Also confirm you're a member of the group the task belongs to.</p>
+    <p>Check the filter panel &#x2014; filters like <em>Show Completed</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em> can hide tasks. Also confirm you're a member of the group the task belongs to.</p>
 
     <h3>I'm not receiving emails</h3>
     <p>Email requires SMTP to be configured and enabled on the server. Check with the person who manages your TaskIt! instance to confirm it's set up correctly.</p>
@@ -571,14 +596,13 @@
       <tr><td style="padding:5px 14px 5px 0"><code>taskitUser</code></td><td style="padding:5px 0">Your user ID, username, email, role, and locale preference</td></tr>
       <tr><td style="padding:5px 14px 5px 0"><code>taskit_app_version</code></td><td style="padding:5px 0">App version (for update detection)</td></tr>
       <tr><td style="padding:5px 14px 5px 0"><code>jbPopupFired</code></td><td style="padding:5px 0">Which browser popup notifications have fired today</td></tr>
-      <tr><td style="padding:5px 14px 5px 0"><code>jbGamifAsked</code></td><td style="padding:5px 0">Whether you've seen the gamification opt-in prompt</td></tr>
       <tr><td style="padding:5px 14px 5px 0"><code>jbCookieNotice</code></td><td style="padding:5px 0">Whether you've dismissed the storage notice</td></tr>
     </table>
     <p>No cookies are used. Your data is never sold or shared with advertisers. See the full <a href="/privacy-policy.html">Privacy Policy</a>.</p>
 
     <hr/>
 
-    <p style="font-size:.88rem;color:#6b7280;margin-top:0">TaskIt! v<span class="page-version">1.24.3</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
+    <p style="font-size:.88rem;color:#6b7280;margin-top:0">TaskIt! v<span class="page-version">1.25.1</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
       <a href="https://jahosi.co.uk" class="text-indigo-500 hover:underline" target="_blank" rel="noopener noreferrer">jahosi.co.uk</a> &nbsp;&#x00B7;&nbsp;
       <a href="/privacy-policy.html" class="text-indigo-500 hover:underline">Privacy Policy</a>
     </p>
@@ -587,7 +611,7 @@
 </main>
 
 <footer class="border-t border-slate-200 dark:border-slate-700 py-4 mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
-  <span>TaskIt! v<span class="page-version">1.24.3</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
+  <span>TaskIt! v<span class="page-version">1.25.1</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
     <a href="https://jahosi.co.uk" target="_blank" rel="noopener noreferrer" class="text-indigo-500 hover:underline">jahosi.co.uk</a>
     &nbsp;&#x00B7;&nbsp;
     <a href="/privacy-policy.html" class="text-indigo-500 hover:underline">Privacy Policy</a>

@@ -416,6 +416,16 @@ a:hover { text-decoration: underline; }
 }
 
 /* Filter chips */
+.clear-filters-link {
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  color: #6b7280;
+  font-size: .78rem;
+  cursor: pointer;
+}
+.clear-filters-link:hover { color: #7c3aed; text-decoration: underline; }
+
 .filter-chips {
   display: flex;
   gap: 8px;
@@ -453,16 +463,51 @@ a:hover { text-decoration: underline; }
   border-left: 3px solid #7c3aed;
 }
 .task-card:active { transform: scale(.99); }
+.task-card:has(.task-card-status-trigger[aria-expanded="true"]) {
+  z-index: 40;
+  transform: none;
+}
 .task-card:hover { box-shadow: 0 6px 20px rgba(124,58,237,.13), 0 2px 6px rgba(0,0,0,.06); }
 .task-card-title { font-weight: 700; font-size: 1rem; margin-bottom: 8px; color: #1a1a2e; }
 .task-card-title-group { color: #7c3aed; }
 .task-card-meta { font-size: .82rem; color: #6b7280; margin-top: 6px; }
 .task-card-badges { display: flex; gap: 6px; flex-wrap: wrap; }
-.task-card-has-timer { padding-right: 152px; }
-.task-card-timer {
+.task-card-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.task-card-heading > .task-card-title { flex: 1; min-width: 0; margin-bottom: 0; overflow-wrap: anywhere; }
+.task-card-status-control { position: relative; flex-shrink: 0; margin-left: auto; }
+.task-card-status-trigger { border: 0; cursor: pointer; font: inherit; font-size: .72rem; font-weight: 600; }
+.task-card-status-trigger::after { content: ' ▾'; }
+.task-card-status-menu {
   position: absolute;
-  top: 12px;
-  right: 56px;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(76,29,149,.16);
+  cursor: default;
+}
+.task-card-status-menu > button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #374151;
+  font-size: .85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.task-card-status-menu > button:hover,
+.task-card-status-menu > button:focus-visible,
+.task-card-status-menu > button[aria-checked="true"] { background: #f5f3ff; color: #5b21b6; }
+.task-card-timer {
+  display: inline-flex;
+  margin-bottom: 8px;
   padding: 6px 8px;
   border-radius: 999px;
   background: #dcfce7;
@@ -767,11 +812,17 @@ a:hover { text-decoration: underline; }
   font-size: .82rem;
   font-weight: 600;
   cursor: pointer;
-  text-align: center;
+  text-align: left;
   margin: 4px 0 8px;
   transition: background .15s;
 }
 .task-far-future-toggle:hover { background: #ddd6fe; }
+#tasksPage .task-far-future-toggle[aria-expanded="false"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-block: 7.5px;
+}
 
 /* Inline new-type row in task modal */
 .new-type-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
@@ -781,6 +832,16 @@ a:hover { text-decoration: underline; }
 .detail-section-title { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #9ca3af; margin-bottom: 8px; }
 
 /* Status quick buttons */
+#taskCompleteWarning { z-index: 110; }
+#taskCompleteWarning .modal-sheet { overflow: hidden; }
+#taskCompleteWarning .modal-body {
+  padding: 24px 20px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
 .status-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .status-btn {
   flex: 1;
@@ -2462,6 +2523,29 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   margin-bottom: 12px;
+}
+
+.goals-add-btn {
+  background: #e0f2fe;
+  border: 2px solid #7dd3fc;
+  border-radius: 18px;
+  color: #0369a1;
+}
+.goals-add-btn:hover { background: #bae6fd; }
+
+/* Rebalance the closed header's 12px bottom gap, then reduce total height by 5px. */
+#tasksPage .sporadic-container:has(> .sporadic-header > [aria-expanded="false"]) {
+  padding-block: 17.5px;
+}
+#tasksPage .sporadic-container:has(> .sporadic-header > [aria-expanded="false"]) > .sporadic-header {
+  margin-bottom: 0;
+}
+#tasksPage .sporadic-header > .toggle-btn {
+  display: inline-flex;
+  align-items: center;
+}
+#tasksPage .sporadic-header > .toggle-btn > span:first-child {
+  margin-right: .25em;
 }
 
 .toggle-btn {

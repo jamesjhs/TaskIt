@@ -79,10 +79,11 @@ async function main() {
   const context = vm.createContext({
     token: 'browser-token', console, RECYCLE_CONFIRM_RARITIES: new Set(['epic']),
     window: { confirm: () => true }, gamificationEnabled: false,
-    toast() {}, escHtml: s => s, loadInventory() {}, logout() {},
+    toast() {}, escHtml: s => s, loadInventory() {}, logout() {}, showGamificationRewardNote() {},
     setTimeout(fn) { timers.set(++timerId, fn); return timerId; },
     clearTimeout(id) { timers.delete(id); },
     fetch: async (url, options) => {
+      if (url.endsWith('/gamification/profile')) return { status: 200, ok: true, json: async () => ({ enabled: true }) };
       if (url.endsWith('/inventory/pending')) {
         const snapshot = pending;
         if (delayPending) await new Promise(resolve => { resolvePending = resolve; });
@@ -91,6 +92,7 @@ async function main() {
       if (url.endsWith('/inventory/claim')) {
         if (claimFails) return { status: 500, ok: false, json: async () => ({ error: 'Retry claim' }) };
         pending = null;
+        return { status: 201, ok: true, json: async () => ({ collectible_id: first.collectibleId }) };
       }
       if (url.endsWith('/inventory/recycle')) pending = fallback;
       return { status: 200, ok: true, json: async () => ({}) };

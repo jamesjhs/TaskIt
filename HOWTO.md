@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.24.3**
+**Version 1.25.1**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -53,7 +53,7 @@ Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ## Requirements
 
-- **Node.js** v18 or later
+- **Node.js** v26
 - **npm** v9 or later
 - A modern web browser (Chrome, Firefox, Safari, Edge)
 - (Optional) An SMTP email server for magic-link login, email verification, and task reminders
@@ -223,8 +223,10 @@ The application will be available at `http://localhost:3000` (or whichever port 
 2. Click **Register** to create a new account — provide a username, email, password, and preferred date/time format (locale).
 3. Check your inbox for a **verification email** and click the link to activate your account (requires SMTP to be configured).
 4. To log in:
-   - **Magic link:** Enter your email and click **Send Magic Link**. You will receive an email with a one-click login link (requires SMTP to be configured).
-   - **Password:** Click *Use password instead*, then enter your email and password. A **one-time 6-digit code** will be sent to your email — enter it to complete sign-in (two-factor authentication).
+   - **Password (default):** Enter your email and password. If two-factor authentication is enabled, enter the **one-time 6-digit code** sent to your email to complete sign-in.
+   - **Magic link:** Click *Use magic link instead*, enter your email and click **Send Magic Link** to receive a one-click login link (requires SMTP to be configured).
+
+Email two-factor authentication starts enabled. Change it from **Profile → Two-Factor Authentication** by confirming your current password and clicking **Save Two-Factor Settings**.
 
 > The first user to register automatically becomes an administrator.
 
@@ -232,7 +234,7 @@ The application will be available at `http://localhost:3000` (or whichever port 
 
 ### Creating Tasks
 
-1. Click the **New Task** button on the Tasks page.
+1. Tap the **+** floating button and choose **New Task**, or use **Create task** in the empty task view. The **+ add** buttons on Sporadic Tasks and Long-term Goals open the matching forms directly.
 2. Fill in the form:
    - **Title** *(required)*
    - **Type** *(required)* – choose from default types, your own custom types, or group-specific types. Select *+ Add new type…* to create a new custom type on the fly.
@@ -292,11 +294,13 @@ Click any task card to open the **Task Detail** panel, where you can:
 
 The browser/PWA **Back** button is app-aware: it closes the active popup first, working from the topmost popup down if several are open, then steps back through previous TaskIt! pages instead of immediately closing the app or leaving the site.
 
+The status badge at the top-right of a regular task card also opens a menu for **Not started**, **Started**, or **Complete**. Not Started saves and closes; Started saves and closes after the timer choice. Complete opens a separate **Complete task?** popup with **Complete task**, **Copy to new task**, and **Cancel**. Copy completes the original through the normal routine, then opens a new draft with its name and unchecked subtasks for a new due date and optional recurrence. Recurring originals still create their normal next occurrence. Cancelling the draft does not undo completion.
+
 #### ⏱ Sprint timer (double XP)
 
 When you tap **Started**, a popup asks "Set a time limit?":
 1. **No** — task starts immediately with a solid light-green card.
-2. **Yes** — pick **5**, **10**, **15**, or **60 minutes**. The card shows a pulsing green background and a live countdown in the top-right corner.
+2. **Yes** — pick **5**, **10**, **15**, or **60 minutes**. The card shows a pulsing green background and a live countdown below its title and status.
 3. Complete the task **before the timer expires** to earn **double XP**.
 4. Tap **Cancel** at any time to close the popup without changing the task's status.
 
@@ -306,9 +310,11 @@ Use the **filter bar** at the top of the Tasks page to filter by:
 
 - **Status** (Not Started, Started, Complete)
 - **Group** and **Type**
-- **Show Archived** – include archived tasks
+- **Show Completed** – include archived tasks
 - **Assigned to Me** – show only tasks assigned to you
 - **Show Group Tasks** – toggle to hide or show group-owned tasks
+
+When a filter is active, **[Clear filters]** appears beside the Filters button. It resets all filters and collapses the panel. Task drawers use compact closed headers, and future tasks appear under **▶ Tasks due more than two weeks from now (x)**.
 
 Tasks are always sorted by **due date** (soonest first), with **Urgent** tasks pinned to the very top.
 
@@ -489,13 +495,13 @@ Restart the server. When push is configured, the `/api/push/vapid-public-key` en
 
 ## Gamification
 
-TaskIt! includes an opt-in gamification layer — XP, skill levels, achievements, streaks, and a Freeze mechanic — designed to make staying on top of tasks more rewarding without getting in the way of the core experience.
+TaskIt! includes optional gamification — XP, skill levels, achievements, streaks, and a Freeze mechanic. It is enabled by default. A one-time note with the first XP gain or collectible drop explains how to disable it.
 
-### Enabling Gamification
+### Changing Gamification Settings
 
 1. Click **Profile** in the navigation.
 2. Locate the **Gamification** card.
-3. Click **Enable Gamification** to opt in.
+3. Use the toggle to disable or re-enable gamification.
 
 Your progress is preserved if you toggle it off and back on.
 
@@ -590,7 +596,7 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 ## Troubleshooting
 
 **The app won't start**  
-- Ensure Node.js v18+ is installed: `node --version`
+- Ensure Node.js v26 is installed: `node --version`
 - Run `npm install` from the repository root
 - Check the `.env` file exists and `JWT_SECRET` is set
 
@@ -606,7 +612,7 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 - After a successful password login, check your email for the two-factor authentication code
 
 **Tasks are not showing**  
-- Check the filter bar — filters like *Show Archived*, *Assigned to Me*, or *Show Group Tasks* can hide tasks
+- Check the filter bar — filters like *Show Completed*, *Assigned to Me*, or *Show Group Tasks* can hide tasks
 - Ensure you are a member of the group the task belongs to
 
 **Invite links or QR codes point to the wrong URL**  
@@ -614,5 +620,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.24.3 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v1.25.1 – Copyright J Rowson 2026 | jahosi.co.uk*
 

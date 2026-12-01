@@ -22,11 +22,13 @@ function browser() {
   const get = id => {
     if (!nodes.has(id)) {
       const values = new Set(['hidden']);
-      const node = { id, hidden: false, disabled: false, checked: false, style: {}, listeners: {},
+      const node = { id, value: '', hidden: false, disabled: false, checked: false, style: {}, listeners: {}, children: [],
         classList: { add: name => values.add(name), remove: name => values.delete(name),
           contains: name => values.has(name), toggle: (name, force) => force ? values.add(name) : values.delete(name) },
         addEventListener: (event, fn) => node.listeners[event] = fn,
         setAttribute: (name, value) => node[name] = value,
+        appendChild: child => node.children.push(child), replaceChildren: () => { node.children = []; },
+        get options() { return node.children; }, get parentElement() { return get(id + 'Parent'); },
         querySelector: () => get(id + 'Heading'), focus: () => node.focused = true };
       nodes.set(id, node);
     }
@@ -202,6 +204,86 @@ async function testBrowser() {
   quiet.context.maybeShowPwaInstallPrompt();
   quiet.context.showGamificationRewardNote({ enabled: true, totalXp: 10 });
   await quiet.context.refreshPendingDrop();
+
+  // Exercise the real first-task form and data loaders instead of stubbing the handoff.
+  for (const enabled of [true, false]) {
+    const form = browser();
+    const { context, get, run } = form;
+    const ids = new Set(Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]));
+    context.document.getElementById = id => ids.has(id) ? get(id) : null;
+    let optionId = 0;
+    context.document.createElement = () => get('option' + optionId++);
+    context.taskTypes = [];
+    context.groups = [];
+    context.history = { state: {} };
+    context.writeAppHistory = () => {};
+    context.currentAppPage = 'tasks';
+    context.toast = () => {};
+    let failed = true;
+    let completed = 0;
+    context.api = async (_method, url) => {
+      if (url === '/task-types') return failed ? null : [{ id: 'routine', name: 'Routine' }];
+      if (url === '/groups') return failed ? null : [];
+      if (url === '/users/me/notification-preferences') return { email: { notify_1day: true }, popup: {} };
+      assert.equal(url, '/users/me/onboarding');
+      completed++;
+      return { completed: true };
+    };
+    for (const [start, end] of [
+      ['async function loadTypes()', '// ========== Inline Add New Type'],
+      ['async function loadGroups()', 'function renderGroups()'],
+      ['function openTaskModalWithMode(mode)', 'function closeTaskModal('],
+      ['let _pendingSubtasks = [];', '// Load and render subtasks'],
+      ['async function applyUserNotificationDefaults()', '// ========== Task Recurrence'],
+      ['function updateTaskMode()', 'function onSporadicChange()'],
+    ]) vm.runInContext(extract(start, end), context);
+    context.startWelcomeGuide(enabled);
+    context.showWelcomeStep(7);
+    context.ready = Promise.all([context.loadTypes(), context.loadGroups()]);
+    run('_welcomeDataReady = ready');
+    await context.advanceWelcomeGuide();
+    assert.equal(completed, 0, 'Failed form data must not finish onboarding');
+    assert.equal(run('_onboardingActive'), true);
+    assert.match(get('welcomeError').textContent, /Could not load the task form/);
+    assert.equal(get('appPage').inert, true);
+    assert.ok(Array.isArray(context.taskTypes) && Array.isArray(context.groups), 'Null API responses must not corrupt cached arrays');
+    failed = false;
+    await context.advanceWelcomeGuide();
+    await Promise.resolve();
+    assert.equal(completed, 1, 'Retry reloads dependencies before saving completion');
+    assert.equal(get('taskModal').classList.contains('hidden'), false);
+    assert.equal(get('welcomeGuide').classList.contains('hidden'), true);
+    assert.equal(get('appPage').inert, false);
+    assert.equal(get('taskType').value, 'routine');
+    assert.ok(get('taskDueDate').value);
+    assert.equal(get('notifyEmail1day').checked, true);
+    assert.equal(get('taskTitle').focused, true);
+    assert.equal(get('welcomeError').hidden, true);
+  }
+
+  const switched = browser();
+  switched.context.startWelcomeGuide(true);
+  switched.context.showWelcomeStep(7);
+  let finishData;
+  switched.context.ready = new Promise(resolve => { finishData = resolve; });
+  switched.run('_welcomeDataReady = ready');
+  const waiting = switched.context.advanceWelcomeGuide();
+  switched.context.currentUser = { id: 'different-user' };
+  switched.context.token = 'different-token';
+  finishData([true, true]);
+  await waiting;
+  assert.equal(switched.requests.length, 0, 'An old wizard must not complete another account after data loading');
+  assert.equal(switched.opened.length, 0);
+
+  for (const response of [null, {}, { completed: false }]) {
+    const invalid = browser();
+    invalid.context.startWelcomeGuide(true);
+    invalid.context.showWelcomeStep(7);
+    invalid.context.api = async () => response;
+    await invalid.context.advanceWelcomeGuide();
+    assert.equal(invalid.run('_onboardingActive'), true);
+    assert.match(invalid.get('welcomeError').textContent, /Could not finish setup/);
+  }
 }
 
 async function main() {

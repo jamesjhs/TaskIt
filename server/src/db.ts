@@ -466,6 +466,8 @@ addCol('otp_tokens', 'failed_attempts', 'INTEGER NOT NULL DEFAULT 0');
 // New accounts start with gamification enabled; Profile can disable it.
 addCol('users', 'gamification_enabled', 'INTEGER NOT NULL DEFAULT 1');
 addCol('users', 'gamification_notice_seen', 'INTEGER NOT NULL DEFAULT 0');
+// Existing accounts keep their usual launch; registration opts new users into the guide.
+addCol('users', 'onboarding_completed', 'INTEGER NOT NULL DEFAULT 1');
 // Switch existing installations to the new default once. Later opt-outs survive restarts.
 db.transaction(() => {
   const migrated = db.prepare("SELECT 1 FROM site_settings WHERE key = 'gamification_default_enabled_v1'").get();

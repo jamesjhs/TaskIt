@@ -2730,3 +2730,56 @@ a:hover { text-decoration: underline; }
 .sporadic-complete-btn:hover {
   opacity: 0.9;
 }
+
+/* A single, quiet first-login journey. */
+.welcome-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 10% 10%, #ddd6fe, transparent 55%),
+    radial-gradient(ellipse at 90% 90%, #fce7f3, transparent 55%), #f5f3ff;
+}
+.welcome-card {
+  width: 100%;
+  max-width: 540px;
+  margin: 3vh auto;
+  padding: 32px;
+  border: 1px solid #ede9fe;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 20px 70px #4c1d9514;
+}
+.welcome-brand { display: flex; align-items: center; gap: 10px; color: #5b21b6; font-size: 1.2rem; font-weight: 800; }
+.welcome-brand img { object-fit: contain; }
+.welcome-progress { margin: 22px 0 10px; color: #6d28d9; font-size: .78rem; font-weight: 700; letter-spacing: .03em; }
+.welcome-track { height: 5px; border-radius: 8px; background: #ede9fe; overflow: hidden; }
+.welcome-track span { display: block; height: 100%; width: 20%; border-radius: inherit; background: #8b5cf6; }
+.welcome-illustration { display: grid; place-items: center; width: 88px; height: 88px; margin: 28px 0 20px; border-radius: 28px; background: #f5f3ff; font-size: 2.8rem; transform: rotate(-5deg); }
+.welcome-step h1, .welcome-step h2 { margin-bottom: 14px; color: #2e1065; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.2; letter-spacing: -.03em; }
+.welcome-step > p { color: #625b71; font-size: .95rem; line-height: 1.7; margin-bottom: 20px; }
+.welcome-tip { padding: 18px; margin-top: 20px; border-radius: 16px; background: #f5f3ff; color: #5b477b; font-size: .9rem; line-height: 1.7; }
+.welcome-task-steps { list-style: none; counter-reset: welcome-task; margin: 20px 0; }
+.welcome-task-steps li { counter-increment: welcome-task; position: relative; padding: 0 0 20px 44px; }
+.welcome-task-steps li::before { content: counter(welcome-task); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 30px; height: 30px; background: #ede9fe; color: #6d28d9; border-radius: 50%; font-weight: 700; }
+.welcome-task-steps strong, .welcome-task-steps span { display: block; }
+.welcome-task-steps span { margin-top: 4px; font-size: .88rem; line-height: 1.6; color: #625b71; }
+.welcome-choices { border: 0; margin: 22px 0; }
+.welcome-choices legend { margin-bottom: 12px; font-weight: 700; color: #2e1065; }
+.welcome-choices label { display: flex; align-items: center; gap: 12px; padding: 16px; margin-bottom: 10px; border: 2px solid #ede9fe; border-radius: 16px; cursor: pointer; }
+.welcome-choices label:has(input:checked) { border-color: #8b5cf6; background: #faf5ff; }
+.welcome-choices input { accent-color: #7c3aed; width: 20px; height: 20px; flex-shrink: 0; }
+.welcome-choices strong, .welcome-choices small { display: block; }
+.welcome-choices small { margin-top: 4px; color: #625b71; font-size: .82rem; line-height: 1.5; }
+.welcome-step > .welcome-small { font-size: .8rem; margin-top: 16px; }
+.welcome-actions { display: flex; gap: 12px; margin-top: 28px; }
+.welcome-actions .btn-primary { flex: 1; }
+.welcome-actions .btn, #welcomeInstallBtn { min-height: 48px; }
+.welcome-error { margin-top: 16px; color: #b91c1c; font-size: .9rem; line-height: 1.5; }
+.welcome-guide button:focus-visible, .welcome-guide input:focus-visible { outline: 3px solid #7c3aed; outline-offset: 4px; }
+@media (max-width: 420px) {
+  .welcome-card { padding: 24px 20px; margin: 0 auto; border-radius: 22px; }
+  .welcome-illustration { margin-top: 22px; }
+}

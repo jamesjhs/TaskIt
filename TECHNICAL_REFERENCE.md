@@ -993,10 +993,10 @@ Attached to `req.user` by `authMiddleware`.
 **Turnstile CAPTCHA Integration:**
 | Component | Details |
 |---|---|
-| `verifyTurnstileToken(token)` | Async function that POSTs to Cloudflare API to verify CAPTCHA response. Returns `true` if valid; `false` if invalid/expired/network error. Never throws; logs errors to console. |
-| Token verification | Occurs **before** user creation — failed verification returns 400 `{ error: "CAPTCHA verification failed..." }`. |
+| `verifyTurnstileToken(token, secret)` | POSTs to Cloudflare Siteverify with the saved widget secret and a ten-second timeout; returns `{ success, errorCodes }`. Validates token type and maximum length before sending. |
+| Token verification | Occurs **before** user creation. Failed or expired tokens return 400; missing saved keys, rejected secrets, or service outages return 503. Enabled CAPTCHA is never bypassed because an environment secret is missing. |
 | Disabled CAPTCHA | When `turnstile_settings.enabled=0`, registration accepts requests without token and skips verification. |
-| Database check | On each registration, reads `turnstile_settings` table to check if CAPTCHA is enabled. |
+| Database check | Reads enabled status and the saved site/secret key pair from `turnstile_settings`; the public settings endpoint exposes only the site key and enabled status. Environment values seed the initial row. |
 
 ---
 
@@ -1467,6 +1467,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `handleMagicLinkSend(e)` | POST `/auth/magic-link` |
 | `handlePasswordLogin()` | POST `/auth/login`; shows OTP modal when required, otherwise stores the authenticated session directly |
 | `resetRegistrationTurnstile()` | Resets only the explicitly rendered registration widget after a failed signup; stale-widget errors are contained and trigger reinitialization. Successful signup never resets Turnstile. |
+| `initializeRegistrationTurnstile()` | Loads saved settings even before the SDK is ready; concurrent initialization is coalesced, existing widgets are reused, and expiry refreshes the challenge. Registration requires a token when enabled and guards duplicate submissions. |
 | `handleOTPVerify()` | POST `/auth/verify-otp`; calls `storeAuth()` |
 | `cancelOTP()` | Hides OTP modal, clears `_otpSessionId` |
 | `handleLogin(e)` | Legacy combined login handler (delegates to magic/password) |

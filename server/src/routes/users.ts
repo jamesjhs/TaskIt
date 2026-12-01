@@ -24,6 +24,18 @@ function isValidTimeZone(value: unknown): value is string {
 
 router.use(authMiddleware);
 
+router.get('/me/onboarding', (req: Request, res: Response): void => {
+  const user = db.prepare('SELECT onboarding_completed, gamification_enabled FROM users WHERE id = ?')
+    .get(req.user!.id) as { onboarding_completed: number; gamification_enabled: number };
+  res.json({ completed: !!user.onboarding_completed, gamificationEnabled: !!user.gamification_enabled });
+});
+
+router.post('/me/onboarding', (req: Request, res: Response): void => {
+  db.prepare('UPDATE users SET onboarding_completed = 1, gamification_notice_seen = 1 WHERE id = ?')
+    .run(req.user!.id);
+  res.json({ completed: true });
+});
+
 router.get('/me/two-factor', (req: Request, res: Response): void => {
   const user = db.prepare('SELECT two_factor_enabled FROM users WHERE id = ?').get(req.user!.id) as
     { two_factor_enabled: number };

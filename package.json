@@ -16,6 +16,7 @@
     "security:xss-sinks:update": "node scripts/xss-sink-scan.js --update",
     "test:two-factor": "npm run build -w server && node scripts/test-two-factor.js",
     "test:gamification-onboarding": "npm run build -w server && node scripts/test-gamification-onboarding.js",
+    "test:welcome-guide": "npm run build -w server && node scripts/test-welcome-guide.js",
     "test:collectibles": "npm run build -w server && node scripts/test-collectibles.js",
     "test:inventory": "npm run build -w server && node scripts/test-inventory.js",
     "test:task-completion": "npm run build -w server && node scripts/test-task-completion.js",
@@ -24,6 +25,7 @@
     "test:dialog-dismissal": "node scripts/test-dialog-dismissal.js",
     "test:task-reminder-defaults": "npm run build -w server && node scripts/test-task-reminder-defaults.js",
     "test:registration-turnstile": "node scripts/test-registration-turnstile.js",
+    "test:turnstile-verification": "npm run build -w server && node scripts/test-turnstile-verification.js",
     "test:task-rewards": "npm run build -w server && node scripts/test-task-rewards.js",
     "test:games": "npm run build -w server && node scripts/test-game-packages.js"
   },

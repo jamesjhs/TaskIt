@@ -1247,6 +1247,10 @@ router.put('/turnstile', (req: Request, res: Response): void => {
     res.status(400).json({ error: 'site_key and secret_key must be strings' });
     return;
   }
+  if (enabled && (!site_key.trim() || !secret_key.trim())) {
+    res.status(400).json({ error: 'Both Turnstile keys are required before enabling CAPTCHA' });
+    return;
+  }
 
   db.prepare(`
     UPDATE turnstile_settings

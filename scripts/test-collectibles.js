@@ -80,6 +80,7 @@ async function main() {
   let resolvePending;
   let delayPending = false;
   const context = vm.createContext({
+    _startupPromptsPaused: false, _onboardingActive: false, _onboardingQuietSession: false,
     currentUser: { id: 'collector' }, document: { getElementById: () => null },
     token: 'browser-token', console, RECYCLE_CONFIRM_RARITIES: new Set(['epic']),
     window: { confirm: () => true }, gamificationEnabled: false,

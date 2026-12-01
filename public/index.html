@@ -958,6 +958,7 @@
 <!-- ===== AUTH PAGE ===== -->
 <div id="authPage" class="auth-page hidden" data-nosnippet>
   <div class="auth-card">
+    <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
         <img src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="TaskIt! logo" decoding="async" />
@@ -1076,9 +1077,10 @@
           </select>
         </div>
         <div class="form-group" id="turnstileContainer" style="display:none;">
-          <div class="cf-turnstile" data-sitekey="0x4AAAAAADHG9MF8L5deVmZ2" data-theme="light"></div>
+          <div class="cf-turnstile"></div>
+          <p id="turnstileStatus" role="status" style="font-size:.82rem;color:#6b7280;margin-top:8px"></p>
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
       <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.25.2</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
@@ -1962,6 +1964,65 @@
   </nav>
 </div>
 
+<!-- ===== FIRST-LOGIN GUIDE ===== -->
+<section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+  <div class="welcome-card">
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.25.2" width="48" height="48" alt="" /> TaskIt!</div>
+    <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 5 · A fresh start</p>
+    <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
+    <div id="welcomeStep0" class="welcome-step">
+      <div class="welcome-illustration" aria-hidden="true">👋</div>
+      <h1 id="welcomeTitle" tabindex="-1">Welcome to TaskIt!</h1>
+      <p>A little structure. A little motivation. More room for the things you love.</p>
+      <div class="welcome-tip">Let’s get you settled in. We’ll show you the basics, make TaskIt! feel like yours, and create your first task together.</div>
+    </div>
+    <div id="welcomeStep1" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">📝</div>
+      <h2 tabindex="-1">One small task is a great start</h2>
+      <p>Try something simple, like “Water the plants”. You can add more detail whenever you need it.</p>
+      <ol class="welcome-task-steps">
+        <li><strong>Give it a name</strong><span>Choose a task type to keep things organised, or add your own.</span></li>
+        <li><strong>Make it work for you</strong><span>Add a due date, reminders, or a repeat schedule if you like.</span></li>
+        <li><strong>Save it. Do it. Feel good.</strong><span>Your task is ready to track. Mark it complete when you’re done!</span></li>
+      </ol>
+      <p class="welcome-small">Next time, tap + on the Tasks page and choose New Task.</p>
+    </div>
+    <div id="welcomeStep2" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">✨</div>
+      <h2 tabindex="-1">A little extra motivation?</h2>
+      <p>Gamification is enabled to help you celebrate progress. Earn XP, build streaks, collect rewards, and unlock arcade games as you get things done.</p>
+      <fieldset class="welcome-choices">
+        <legend>Would you like to keep it on?</legend>
+        <label><input type="radio" name="welcomeGamification" id="welcomeGamificationOn" value="on" checked /><span><strong>Yes, keep the fun on</strong><small>Celebrate the small wins along the way.</small></span></label>
+        <label><input type="radio" name="welcomeGamification" id="welcomeGamificationOff" value="off" /><span><strong>Just tasks for me</strong><small>A simpler view, with your progress preserved.</small></span></label>
+      </fieldset>
+      <p class="welcome-small">You can change this any time in Profile. If you keep gamification on, you can choose your handle next.</p>
+    </div>
+    <div id="welcomeStep3" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">🏆</div>
+      <h2 tabindex="-1">Put your name on the scoreboard</h2>
+      <p>Choose a gamification handle for your arcade high scores. Your account username and email stay private.</p>
+      <div class="form-group">
+        <label for="welcomeHandle">Your handle</label>
+        <input id="welcomeHandle" type="text" maxlength="10" class="input" autocomplete="off" placeholder="e.g. TaskHero" aria-describedby="welcomeHandleHint" />
+      </div>
+      <p id="welcomeHandleHint" class="welcome-small">Use 2–10 letters, numbers, spaces, hyphens, or underscores. This is optional: leave it blank and tap Next to choose later in Profile.</p>
+    </div>
+    <div id="welcomeStep4" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">📲</div>
+      <h2 tabindex="-1">Make yourself at home</h2>
+      <p>We recommend installing TaskIt! as an app for the best experience: a place on your home screen, a cleaner launch, and easy access every day.</p>
+      <button type="button" id="welcomeInstallBtn" class="btn btn-outline btn-full">Install TaskIt!</button>
+      <p id="welcomeInstallStatus" class="welcome-tip" role="status">Installation is optional. You can keep using TaskIt! in your browser and install later from Alerts.</p>
+    </div>
+    <p id="welcomeError" class="welcome-error" role="alert" hidden></p>
+    <div class="welcome-actions">
+      <button type="button" id="welcomeBackBtn" class="btn btn-secondary" hidden>Back</button>
+      <button type="button" id="welcomeNextBtn" class="btn btn-primary">Next →</button>
+    </div>
+  </div>
+</section>
+
 <!-- ===== ARCADE PSEUDONYM MODAL ===== -->
 <div id="arcadePseudonymModal" class="modal-overlay hidden">
   <div class="modal-sheet">
@@ -2675,6 +2736,7 @@ function validateArcadePseudonymInput(value) {
 }
 
 function maybeShowArcadePseudonymPrompt() {
+  if (_startupPromptsPaused || _onboardingQuietSession) return;
   const userId = currentUser && currentUser.id;
   if (!userId || !gamificationEnabled || arcadePseudonym || _arcadePseudonymPromptsShown.has(userId)) return;
   const key = 'taskitArcadeNamePrompt:' + userId;
@@ -2895,6 +2957,7 @@ async function api(method, path, body) {
 
 // ========== Toast ==========
 function toast(msg, type = 'success', duration = 4000) {
+  if (_onboardingActive && type !== 'error') return;
   const container = document.getElementById('toastContainer');
   const el = document.createElement('div');
   const cls = type === 'error' ? 'toast-error' : type === 'info' ? 'toast-info' : 'toast-success';
@@ -2911,6 +2974,10 @@ let loginMode = 'password';
 let _turnstileReady = false;
 let _turnstileWidgetId = null;
 let _turnstileInitPending = false; // true when initTurnstile ran before script loaded
+let _turnstileEnabled = null;
+let _turnstileSiteKey = '';
+let _turnstileInitPromise = null;
+let _registrationInFlight = false;
 
 /**
  * Called by the Turnstile script once it has fully loaded (via ?onload=onTurnstileLoad).
@@ -3034,35 +3101,47 @@ function showTab(tab) {
 }
 
 async function initTurnstile() {
-  // If the Turnstile script hasn't loaded yet, mark the init as pending.
-  // onTurnstileLoad() will call us again once the script is ready.
-  if (!_turnstileReady) {
-    console.debug('[Turnstile] Script not yet ready — deferring init until onTurnstileLoad fires');
-    _turnstileInitPending = true;
-    return;
-  }
+  if (_turnstileInitPromise) return _turnstileInitPromise;
+  _turnstileInitPromise = initializeRegistrationTurnstile();
+  try { await _turnstileInitPromise; }
+  finally { _turnstileInitPromise = null; }
+}
 
+async function initializeRegistrationTurnstile() {
   console.debug('[Turnstile] initTurnstile() called');
+  const status = document.getElementById('turnstileStatus');
   try {
     console.debug('[Turnstile] Fetching /api/auth/turnstile settings…');
     const response = await fetch('/api/auth/turnstile');
     if (!response.ok) {
-      console.debug('[Turnstile] Settings endpoint returned', response.status, '— Turnstile disabled/unconfigured');
-      document.getElementById('turnstileContainer').style.display = 'none';
-      return;
+      throw new Error('Could not load security-check settings');
     }
 
     const settings = await response.json();
     console.debug('[Turnstile] Settings received:', { enabled: settings.enabled, hasSiteKey: !!settings.site_key });
 
-    if (!settings.enabled || !settings.site_key) {
+    _turnstileEnabled = !!settings.enabled;
+    if (!_turnstileEnabled) {
       console.debug('[Turnstile] Disabled or no site key configured — hiding widget');
+      if (_turnstileWidgetId !== null && window.turnstile) {
+        try { window.turnstile.remove(_turnstileWidgetId); } catch {}
+      }
+      _turnstileWidgetId = null;
+      _turnstileSiteKey = '';
+      _turnstileInitPending = false;
       document.getElementById('turnstileContainer').style.display = 'none';
       return;
     }
 
-    console.debug('[Turnstile] Enabled. Site key:', settings.site_key.slice(0, 8) + '…');
     document.getElementById('turnstileContainer').style.display = 'block';
+    if (!settings.site_key) throw new Error('Security check is enabled without a site key');
+    if (!_turnstileReady || !window.turnstile) {
+      _turnstileInitPending = true;
+      status.textContent = 'Loading security check… Please wait before registering.';
+      return;
+    }
+    _turnstileInitPending = false;
+    if (_turnstileWidgetId !== null && _turnstileSiteKey === settings.site_key) return;
 
     // Remove any previously rendered widget before rendering a fresh one
     if (_turnstileWidgetId !== null) {
@@ -3086,22 +3165,31 @@ async function initTurnstile() {
       sitekey: settings.site_key,
       theme: 'light',
       callback: function (token) {
+        status.textContent = '';
         console.debug('[Turnstile] Challenge solved — token received (length:', token.length, ')');
       },
       'error-callback': function (code) {
+        status.textContent = 'The security check could not load. Please try again or refresh this page.';
         console.error('[Turnstile] Widget error callback fired. Error code:', code);
       },
       'expired-callback': function () {
         console.debug('[Turnstile] Token expired — widget will require re-challenge');
+        status.textContent = 'The security check expired. Please complete the new check.';
+        resetRegistrationTurnstile();
       },
       'timeout-callback': function () {
         console.debug('[Turnstile] Challenge timed out');
+        status.textContent = 'The security check timed out. Please complete the new check.';
+        resetRegistrationTurnstile();
       },
     });
+    _turnstileSiteKey = settings.site_key;
     console.debug('[Turnstile] Widget rendered. Widget ID:', _turnstileWidgetId);
   } catch (err) {
+    _turnstileEnabled = null;
     console.error('[Turnstile] Init error:', err);
-    document.getElementById('turnstileContainer').style.display = 'none';
+    document.getElementById('turnstileContainer').style.display = 'block';
+    status.textContent = 'The security check is unavailable. Please try again or contact the site administrator.';
   }
 }
 
@@ -3119,18 +3207,32 @@ function resetRegistrationTurnstile() {
 
 async function handleRegister(e) {
   e.preventDefault();
+  if (_registrationInFlight) return;
   const password = document.getElementById('regPassword').value;
   const confirm  = document.getElementById('regConfirmPassword').value;
   if (password !== confirm) {
     toast('Passwords do not match.', 'error');
     return;
   }
+  _registrationInFlight = true;
+  const submit = document.getElementById('registerSubmitBtn');
+  submit.disabled = true;
   try {
+    if (_turnstileEnabled === null) await initTurnstile();
+    if (_turnstileEnabled === null) {
+      toast('The security check is unavailable. Please try again or contact the site administrator.', 'error');
+      return;
+    }
     console.debug('[Register] Turnstile ready:', _turnstileReady, '| widget ID:', _turnstileWidgetId);
     // In explicit render mode a widget ID is required; fall back to empty string if no widget was rendered
-    const turnstileToken = (_turnstileWidgetId !== null && window.turnstile)
+    const turnstileToken = (_turnstileEnabled && _turnstileWidgetId !== null && window.turnstile)
       ? (window.turnstile.getResponse(_turnstileWidgetId) || '')
       : '';
+    if (_turnstileEnabled && !turnstileToken) {
+      toast('Please complete the security check before creating your account.', 'info');
+      if (_turnstileWidgetId === null) await initTurnstile();
+      return;
+    }
     console.debug('[Register] Turnstile token present:', !!turnstileToken, '| token length:', turnstileToken ? turnstileToken.length : 0);
     const email = document.getElementById('regEmail').value;
     console.debug('[Register] Submitting registration for email:', email);
@@ -3150,6 +3252,9 @@ async function handleRegister(e) {
     console.error('[Register] Registration error:', err.message || err);
     toast(err.message, 'error');
     resetRegistrationTurnstile();
+  } finally {
+    _registrationInFlight = false;
+    submit.disabled = false;
   }
 }
 
@@ -3168,6 +3273,11 @@ function storeAuth(data) {
 }
 
 function logout() {
+  _onboardingActive = false;
+  _startupPromptsPaused = false;
+  _onboardingQuietSession = false;
+  document.getElementById('welcomeGuide').classList.add('hidden');
+  document.getElementById('appPage').inert = false;
   token = ''; currentUser = null;
   clearStoredAuth(localStorage);
   clearStoredAuth(sessionStorage);
@@ -3184,6 +3294,14 @@ function goToAuth(tab) {
   document.getElementById('authPage').classList.remove('hidden');
   if (tab) showTab(tab);
 }
+
+function goToLanding() {
+  document.getElementById('authPage').classList.add('hidden');
+  document.getElementById('landingPage').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('authBackBtn').addEventListener('click', goToLanding);
 
 // ========== Forgot / Reset Password ==========
 function showForgotPassword() {
@@ -3291,6 +3409,7 @@ function getPwaInstallPromptKey() {
 }
 
 function maybeShowPwaInstallPrompt() {
+  if (_startupPromptsPaused || _onboardingQuietSession) return;
   if (!shouldShowPwaInstallReminder()) return;
   const promptKey = getPwaInstallPromptKey();
   if (localStorage.getItem(promptKey)) return;
@@ -3339,8 +3458,165 @@ function buildPwaInstallReminderHtml() {
       </div>`;
 }
 
+// ========== Welcome guide ==========
+let _startupPromptsPaused = false;
+let _onboardingActive = false;
+let _onboardingQuietSession = false;
+let _welcomeStep = 0;
+let _welcomeBusy = false;
+let _welcomeDataReady = Promise.resolve();
+
+function updateWelcomeProgress() {
+  const enabled = document.getElementById('welcomeGamificationOn').checked;
+  const total = enabled ? 5 : 4;
+  const position = _welcomeStep === 4 && !enabled ? 4 : _welcomeStep + 1;
+  const captions = ['A fresh start', 'Your first task', 'Your kind of motivation', 'Your scoreboard name', 'Ready when you are'];
+  document.getElementById('welcomeProgress').textContent = `Step ${position} of ${total} · ${captions[_welcomeStep]}`;
+  document.getElementById('welcomeTrackFill').style.width = `${position / total * 100}%`;
+}
+
+function showWelcomeStep(step) {
+  _welcomeStep = step;
+  updateWelcomeProgress();
+  document.getElementById('welcomeBackBtn').hidden = step === 0;
+  document.getElementById('welcomeNextBtn').textContent = step === 4 ? 'Create my first task →' : 'Next →';
+  document.getElementById('welcomeError').hidden = true;
+  for (let index = 0; index < 5; index++) {
+    document.getElementById('welcomeStep' + index).classList.toggle('hidden', index !== step);
+  }
+  const heading = document.getElementById('welcomeStep' + step).querySelector('h1, h2');
+  document.getElementById('welcomeGuide').setAttribute('aria-labelledby', heading.id || (heading.id = 'welcomeHeading' + step));
+  heading.focus();
+}
+
+function startWelcomeGuide(enabled) {
+  _onboardingActive = true;
+  _onboardingQuietSession = true;
+  document.getElementById('appPage').inert = true;
+  document.getElementById('welcomeGamificationOn').checked = enabled;
+  document.getElementById('welcomeGamificationOff').checked = !enabled;
+  document.getElementById('welcomeHandle').value = '';
+  document.getElementById('welcomeGuide').classList.remove('hidden');
+  if (isRunningAsPwa()) {
+    document.getElementById('welcomeInstallBtn').hidden = true;
+    document.getElementById('welcomeInstallStatus').textContent = 'You’re already using the app. You’re all set!';
+  }
+  showWelcomeStep(0);
+}
+
+async function advanceWelcomeGuide() {
+  if (!_onboardingActive || _welcomeBusy) return;
+  const userId = currentUser.id;
+  _welcomeBusy = true;
+  const next = document.getElementById('welcomeNextBtn');
+  const back = document.getElementById('welcomeBackBtn');
+  next.disabled = back.disabled = true;
+  document.getElementById('welcomeError').hidden = true;
+  try {
+    if (_welcomeStep === 2) {
+      const enabled = document.getElementById('welcomeGamificationOn').checked;
+      const saved = await api('PATCH', '/gamification/opt-in', { enabled });
+      if (!saved || !_onboardingActive || currentUser?.id !== userId) return;
+      gamificationEnabled = enabled;
+      await loadGamificationProfile();
+      if (!document.getElementById('welcomeHandle').value) {
+        document.getElementById('welcomeHandle').value = arcadePseudonym || '';
+      }
+    }
+    if (_welcomeStep === 3) {
+      const name = normalizeArcadePseudonym(document.getElementById('welcomeHandle').value);
+      if (name) {
+        const error = validateArcadePseudonymInput(name);
+        if (error) throw new Error(error);
+        const saved = await saveArcadePseudonymApi(name);
+        if (!saved || !_onboardingActive || currentUser?.id !== userId) return;
+        arcadePseudonym = saved.arcadePseudonym || name;
+        renderArcadePseudonymControls();
+      }
+    }
+    if (_welcomeStep < 4) {
+      const skipHandle = _welcomeStep === 2 && !document.getElementById('welcomeGamificationOn').checked;
+      showWelcomeStep(skipHandle ? 4 : _welcomeStep + 1);
+    } else {
+      await _welcomeDataReady;
+      const saved = await api('POST', '/users/me/onboarding');
+      if (!saved || !_onboardingActive || currentUser?.id !== userId) return;
+      // These introductions were covered here; keep the first task free of extra prompts.
+      try {
+        localStorage.setItem(getPwaInstallPromptKey(), String(Date.now()));
+        localStorage.setItem('taskitGamificationNote:' + currentUser.id, '1');
+        localStorage.setItem('taskitArcadeNamePrompt:' + currentUser.id, '1');
+      } catch {}
+      document.getElementById('welcomeGuide').classList.add('hidden');
+      document.getElementById('appPage').inert = false;
+      _onboardingActive = false;
+      _startupPromptsPaused = false;
+      showPage('tasks', { replaceHistory: true });
+      openTaskModalWithMode('task');
+      document.getElementById('taskTitle').focus();
+      syncPushSubscriptionFromPreferences();
+    }
+  } catch (err) {
+    const error = document.getElementById('welcomeError');
+    error.textContent = err.message || 'We couldn’t save that. Please try again.';
+    error.hidden = false;
+  } finally {
+    _welcomeBusy = false;
+    next.disabled = back.disabled = false;
+  }
+}
+
+async function installFromWelcomeGuide() {
+  const button = document.getElementById('welcomeInstallBtn');
+  const status = document.getElementById('welcomeInstallStatus');
+  if (!deferredPwaInstallPrompt) {
+    status.textContent = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      ? 'In Safari, tap Share, then Add to Home Screen. If you’re in another browser, open TaskIt! in Safari first.'
+      : 'Open your browser menu and choose Install TaskIt! or Add to Home Screen. If neither appears, you can keep using your browser and install later.';
+    return;
+  }
+  button.disabled = true;
+  const prompt = deferredPwaInstallPrompt;
+  deferredPwaInstallPrompt = null;
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice?.outcome === 'accepted') {
+      localStorage.setItem(PWA_INSTALL_PROMPTED_KEY, 'installed');
+      status.textContent = 'Lovely! Your app installation is on its way. Let’s create your first task.';
+      button.hidden = true;
+    } else {
+      status.textContent = 'No problem. Keep going in your browser and install any time from Alerts.';
+    }
+  } catch {
+    status.textContent = 'Use your browser menu to install or add to your home screen. You can also do this later.';
+  } finally { button.disabled = false; }
+}
+
+document.getElementById('welcomeNextBtn').addEventListener('click', advanceWelcomeGuide);
+document.getElementById('welcomeBackBtn').addEventListener('click', () => {
+  if (!_welcomeBusy && _welcomeStep > 0) {
+    const skipHandle = _welcomeStep === 4 && !document.getElementById('welcomeGamificationOn').checked;
+    showWelcomeStep(skipHandle ? 2 : _welcomeStep - 1);
+  }
+});
+document.getElementById('welcomeGamificationOn').addEventListener('change', updateWelcomeProgress);
+document.getElementById('welcomeGamificationOff').addEventListener('change', updateWelcomeProgress);
+document.getElementById('welcomeInstallBtn').addEventListener('click', installFromWelcomeGuide);
+document.getElementById('welcomeGuide').addEventListener('keydown', event => {
+  if (event.key !== 'Tab') return;
+  const controls = Array.from(document.getElementById('welcomeGuide').querySelectorAll('button, input'))
+    .filter(el => !el.disabled && !el.hidden && !el.closest('.hidden'));
+  const first = controls[0], last = controls[controls.length - 1];
+  if (event.shiftKey && (document.activeElement === first || !controls.includes(document.activeElement))) {
+    event.preventDefault(); last?.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !controls.includes(document.activeElement))) {
+    event.preventDefault(); first?.focus();
+  }
+});
+
 // ========== App init ==========
-function initApp() {
+async function initApp() {
   // Bootstrap runs before the external arcade wrapper and overlay markup below.
   // Wait for both before starting async profile loads or launching a preview.
   if (document.readyState === 'loading') {
@@ -3354,6 +3630,14 @@ function initApp() {
     return;
   }
   initGlobalGestureGuards();
+  _startupPromptsPaused = true;
+  const initToken = token;
+  let welcomeState = null;
+  try { welcomeState = await api('GET', '/users/me/onboarding'); }
+  catch { toast('Could not load your welcome preferences. Reload to try again.', 'error'); }
+  if (token !== initToken || !currentUser) return;
+  _startupPromptsPaused = !welcomeState || !welcomeState.completed;
+  if (welcomeState && !welcomeState.completed) startWelcomeGuide(welcomeState.gamificationEnabled);
   document.getElementById('landingPage').classList.add('hidden');
   document.getElementById('authPage').classList.add('hidden');
   document.getElementById('appPage').classList.remove('hidden');
@@ -3404,7 +3688,8 @@ function initApp() {
       })
       .catch(err => toast('Friend invite error: ' + err.message, 'error'));
   }
-  loadTypes(); loadGroups(); loadBlockedUsers();
+  _welcomeDataReady = Promise.all([loadTypes(), loadGroups()]);
+  loadBlockedUsers();
   const initialPage = getPageFromLocation() || 'tasks';
   showPage(initialPage, { replaceHistory: true });
   checkVersion();
@@ -3421,7 +3706,7 @@ function initApp() {
     maybeShowArcadePseudonymPrompt();
   });
   setTimeout(maybeShowPwaInstallPrompt, 700);
-  syncPushSubscriptionFromPreferences();
+  if (!_startupPromptsPaused) syncPushSubscriptionFromPreferences();
   // On mobile, enhance date inputs for better touch UX
   if (isMobileDevice()) {
     enhanceMobileDatetimePickers();
@@ -6178,6 +6463,7 @@ async function loadGroupLeaderboards() {
 // ========== First Reward Note ==========
 const gamificationNotesShown = new Set();
 function showGamificationRewardNote(profile, hasDrop = false) {
+  if (_startupPromptsPaused || _onboardingQuietSession) return;
   const userId = currentUser && currentUser.id;
   if (!userId || !profile || !profile.enabled || profile.noticeSeen ||
       (!hasDrop && !(profile.totalXp > 0)) || gamificationNotesShown.has(userId)) return;
@@ -7930,7 +8216,7 @@ async function refreshNotifications() {
     }
 
     // ---- Browser popup notifications ----
-    if ('Notification' in window && Notification.permission === 'granted') {
+    if (!_startupPromptsPaused && !_onboardingActive && 'Notification' in window && Notification.permission === 'granted') {
       const fired = JSON.parse(localStorage.getItem('jbPopupFired') || '{}');
       const day = new Date().toDateString();
       tasks.forEach(t => {
@@ -8909,7 +9195,7 @@ function schedulePendingDropRefresh() {
 }
 
 async function refreshPendingDrop() {
-  if (!token || _lootDropActionInFlight) return;
+  if (!token || _lootDropActionInFlight || _startupPromptsPaused || _onboardingActive) return;
   const requestToken = token;
   const version = ++_pendingDropRefreshVersion;
   try {
@@ -8917,11 +9203,12 @@ async function refreshPendingDrop() {
       api('GET', '/gamification/inventory/pending'),
       api('GET', '/gamification/profile').catch(() => null),
     ]);
-    if (token !== requestToken || version !== _pendingDropRefreshVersion || _lootDropActionInFlight) return;
+    if (token !== requestToken || version !== _pendingDropRefreshVersion || _lootDropActionInFlight || _startupPromptsPaused || _onboardingActive) return;
     _availablePendingDrop = data && data.drop && (!profile || profile.enabled) ? data.drop : null;
     updatePendingLootNotice();
     showGamificationRewardNote(profile, !!(data && data.drop));
-    if (_availablePendingDrop && !isLootDropDismissed(_availablePendingDrop)) openLootDropModal(_availablePendingDrop);
+    const firstTaskOpen = _onboardingQuietSession && !document.getElementById('taskModal').classList.contains('hidden');
+    if (_availablePendingDrop && !firstTaskOpen && !isLootDropDismissed(_availablePendingDrop)) openLootDropModal(_availablePendingDrop);
     else if (_pendingDrop && (!_availablePendingDrop || lootDropDismissalKey(_pendingDrop) !== lootDropDismissalKey(_availablePendingDrop))) closeLootDropModal();
   } catch (err) {
     // A recovery failure must not turn an otherwise successful action into an error.

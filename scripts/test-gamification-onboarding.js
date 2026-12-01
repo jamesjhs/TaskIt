@@ -60,6 +60,7 @@ async function main() {
   const savedPrompts = new Map();
   let acknowledgements = 0;
   const context = vm.createContext({
+    _startupPromptsPaused: false, _onboardingQuietSession: false,
     localStorage: { getItem: key => savedPrompts.get(key) || null, setItem: (key, value) => savedPrompts.set(key, value) },
     currentUser: { id: 'new-user' },
     toast: (...args) => messages.push(args),
@@ -84,6 +85,7 @@ async function main() {
   assert.equal(messages.length, 2);
 
   const reloaded = vm.createContext({
+    _startupPromptsPaused: false, _onboardingQuietSession: false,
     currentUser: { id: 'new-user' }, localStorage: context.localStorage,
     toast: (...args) => messages.push(args), api: async () => {},
   });
@@ -105,6 +107,7 @@ async function main() {
     for (const expected of [1, 0]) {
       const code = `const assert = require('node:assert/strict');
         const db = require('./server/dist/db').default;
+        assert.equal(db.prepare("SELECT onboarding_completed FROM users WHERE id = 'legacy'").get().onboarding_completed, 1);
         assert.equal(db.prepare("SELECT gamification_enabled FROM users WHERE id = 'legacy'").get().gamification_enabled, ${expected});
         db.prepare("UPDATE users SET gamification_enabled = 0 WHERE id = 'legacy'").run(); db.close();`;
       const child = spawnSync(process.execPath, ['-e', code], {

@@ -15,6 +15,7 @@ function makeContext() {
   const nodes = new Map(['lootDropModal', 'lootDropIcon', 'pendingLootNotice', 'lootDropName',
     'lootDropCategory', 'lootDropDesc', 'lootDropRarityBadge'].map(id => [id, { classList: classes(), textContent: '' }]));
   const context = vm.createContext({ currentUser: user, token: 'token', console,
+    _startupPromptsPaused: false, _onboardingActive: false, _onboardingQuietSession: false,
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
     document: { getElementById: id => nodes.get(id) }, RARITY_ICONS: { common: 'C' },
     showGamificationRewardNote() {}, api: async () => ({ drop: context.drop }),
@@ -56,6 +57,7 @@ async function main() {
   for (const id of ['collector', 'collector', 'other']) {
     let shown = 0;
     const prompt = vm.createContext({ currentUser: { id }, gamificationEnabled: true, arcadePseudonym: '',
+      _startupPromptsPaused: false, _onboardingQuietSession: false,
       localStorage: promptStorage, _arcadePseudonymPromptsShown: new Set(), openArcadePseudonymModal() { shown++; } });
     vm.runInContext(extract('function maybeShowArcadePseudonymPrompt()', 'function openArcadePseudonymModal()'), prompt);
     prompt.maybeShowArcadePseudonymPrompt(); prompt.maybeShowArcadePseudonymPrompt();

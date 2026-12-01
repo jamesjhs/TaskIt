@@ -14,11 +14,13 @@ async function main() {
       const fields = {
         regPassword: { value: 'test-password-123' }, regConfirmPassword: { value: 'test-password-123' },
         regEmail: { value: 'new@example.test' }, regUsername: { value: 'new-user' }, regLocale: { value: 'en-GB' },
+        registerSubmitBtn: { disabled: false },
         registerForm: { reset() { formResets++; } },
       };
       const context = vm.createContext({
         console: { debug() {}, error() {}, warn() {} }, document: { getElementById: id => fields[id] },
         _turnstileReady: true, _turnstileWidgetId: widget === 'none' ? null : 'registration-widget',
+        _turnstileEnabled: widget !== 'none', _registrationInFlight: false,
         window: { turnstile: {
           getResponse: id => { assert.equal(id, 'registration-widget'); return 'challenge-token'; },
           reset(id) {
@@ -41,6 +43,7 @@ async function main() {
       assert.equal(registrations.length, 1, 'Registration must be submitted only once');
       assert.equal(registrations[0].turnstileToken, widget === 'none' ? '' : 'challenge-token');
       assert.equal(notifications.length, 1, 'Cleanup must not add a false registration error');
+      assert.equal(fields.registerSubmitBtn.disabled, false);
       if (!fails) {
         assert.equal(notifications[0].type, 'info');
         assert.equal(formResets, 1);
@@ -57,6 +60,72 @@ async function main() {
       }
     }
   }
+  const messages = [];
+  let posts = 0;
+  let release;
+  const fields = { regPassword: { value: 'test-password-123' }, regConfirmPassword: { value: 'test-password-123' },
+    regUsername: { value: 'new' }, regEmail: { value: 'new@example.test' }, regLocale: { value: 'en-GB' },
+    registerSubmitBtn: { disabled: false }, registerForm: { reset() {} } };
+  const pending = vm.createContext({
+    _registrationInFlight: false, _turnstileEnabled: true, _turnstileReady: true, _turnstileWidgetId: 'widget',
+    document: { getElementById: id => fields[id] }, console: { debug() {}, error() {}, warn() {} },
+    window: { turnstile: { getResponse: () => '', reset() {} } },
+    toast: message => messages.push(message), initTurnstile() {}, showTab() {},
+    api: async () => { posts++; await new Promise(resolve => { release = resolve; }); return { message: 'Success' }; },
+  });
+  vm.runInContext(source, pending);
+  await pending.handleRegister({ preventDefault() {} });
+  assert.equal(posts, 0, 'An unfinished challenge must not reach registration');
+  assert.match(messages.pop(), /complete the security check/);
+  pending._turnstileEnabled = null;
+  await pending.handleRegister({ preventDefault() {} });
+  assert.equal(posts, 0, 'Unknown CAPTCHA configuration must not be treated as disabled');
+  pending._turnstileEnabled = true;
+  pending.window.turnstile.getResponse = () => 'fresh-token';
+  const first = pending.handleRegister({ preventDefault() {} });
+  await pending.handleRegister({ preventDefault() {} });
+  assert.equal(posts, 1, 'Repeated clicks must not redeem a token twice');
+  assert.equal(fields.registerSubmitBtn.disabled, true);
+  release(); await first;
+  assert.equal(fields.registerSubmitBtn.disabled, false);
+
+  let settings = { enabled: true, site_key: 'saved-site-key' };
+  let renders = 0, removes = 0, fetches = 0, resets = 0, options;
+  let settingsUnavailable = false;
+  const nodes = { turnstileStatus: { textContent: '' }, turnstileContainer: { style: {} } };
+  const init = vm.createContext({
+    _turnstileInitPromise: null, _turnstileEnabled: null, _turnstileSiteKey: '', _turnstileReady: false,
+    _turnstileInitPending: false, _turnstileWidgetId: null,
+    console: { debug() {}, error() {}, warn() {} },
+    document: { getElementById: id => nodes[id], querySelector: () => ({ setAttribute() {} }) },
+    fetch: async () => { fetches++; if (settingsUnavailable) throw Error('Settings unavailable'); return { ok: true, json: async () => settings }; },
+    window: { turnstile: { render(_container, config) { renders++; options = config; return 'rendered-widget'; },
+      remove() { removes++; }, reset() { resets++; } } },
+  });
+  const initStart = html.indexOf('async function initTurnstile()');
+  vm.runInContext(html.slice(initStart, html.indexOf('async function handleRegister(e)', initStart)), init);
+  await init.initTurnstile();
+  assert.equal(init._turnstileEnabled, true);
+  assert.equal(init._turnstileInitPending, true);
+  assert.equal(renders, 0, 'Settings can load before the SDK without allowing tokenless signup');
+  init._turnstileReady = true;
+  await init.initTurnstile();
+  assert.equal(renders, 1);
+  const beforeFetch = fetches;
+  await Promise.all([init.initTurnstile(), init.initTurnstile()]);
+  assert.equal(fetches, beforeFetch + 1, 'Concurrent initializations must share a request');
+  assert.equal(renders, 1, 'Reopening Register must not destroy a solved widget');
+  options['expired-callback']();
+  assert.equal(resets, 1, 'Expired tokens must reset the challenge');
+  settings = { enabled: false, site_key: '' };
+  await init.initTurnstile();
+  assert.equal(init._turnstileEnabled, false);
+  assert.equal(init._turnstileWidgetId, null);
+  assert.equal(removes, 1);
+  settingsUnavailable = true;
+  await init.initTurnstile();
+  assert.equal(init._turnstileEnabled, null, 'A settings outage must not silently disable CAPTCHA');
+  assert.match(nodes.turnstileStatus.textContent, /unavailable/);
   console.log('Registration success/failure passed with absent, rendered, and stale Turnstile widgets; no unscoped resets or false errors.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

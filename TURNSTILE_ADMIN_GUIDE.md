@@ -1,5 +1,9 @@
 # Turnstile CAPTCHA Configuration Guide
 
+The active configuration is the saved `turnstile_settings` row: the browser receives its site key and registration verifies with its matching secret key. Environment variables seed this row only when it is first created. On an existing installation, update the saved settings through the authenticated Admin API when changing the key pair.
+
+Use a site key and secret from the same Cloudflare Turnstile widget, with your registration hostname allowed in Cloudflare. The form waits for a completed challenge before submitting. Expired or already-used checks require a fresh challenge; server configuration or verification-service errors are reported as unavailable rather than silently bypassing CAPTCHA. Verification diagnostics include Cloudflare error codes in server logs, never the secret or challenge token.
+
 ## Quick Setup
 
 ### 1. Enable Turnstile via Environment Variables
@@ -7,8 +11,8 @@
 Set these in your `.env` file before starting the server:
 
 ```bash
-TURNSTILE_SITE_KEY=0x4AAAAAADHG9MF8L5deVmZ2
-TURNSTILE_SECRET_KEY=0x4AAAAAADHG9CioVT0qjNUSWBe8kUiYPuA
+TURNSTILE_SITE_KEY=YOUR_TURNSTILE_SITE_KEY
+TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY
 ```
 
 Then restart the server. Turnstile will be enabled automatically.
@@ -25,7 +29,7 @@ Response:
 ```json
 {
   "id": 1,
-  "site_key": "0x4AAAAAADHG9MF8L5deVmZ2",
+  "site_key": "YOUR_TURNSTILE_SITE_KEY",
   "enabled": true,
   "updated_at": 1725280000000
 }
@@ -37,8 +41,8 @@ curl -X PUT \
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "site_key": "0x4AAAAAADHG9MF8L5deVmZ2",
-    "secret_key": "0x4AAAAAADHG9CioVT0qjNUSWBe8kUiYPuA",
+    "site_key": "YOUR_TURNSTILE_SITE_KEY",
+    "secret_key": "YOUR_TURNSTILE_SECRET_KEY",
     "enabled": true
   }' \
   http://localhost:3000/api/admin/turnstile

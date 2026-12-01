@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import db from '../db';
-import { BASE_URL, JWT_SECRET, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES, ADMIN_EMAIL, TURNSTILE_SECRET_KEY } from '../config';
+import { BASE_URL, JWT_SECRET, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES, ADMIN_EMAIL } from '../config';
 import { sendMagicLink, sendOTP, sendPasswordReset } from '../services/mail';
 import { ALLOWED_LOCALES } from '../constants';
 import { awardEventXp } from '../services/gamification';
@@ -57,33 +57,29 @@ function signAuthToken(
 }
 
 // Verify Turnstile CAPTCHA token with Cloudflare
-async function verifyTurnstileToken(token: string): Promise<boolean> {
-  if (!TURNSTILE_SECRET_KEY) {
-    // Turnstile secret key not configured — bypass verification entirely
-    return true;
-  }
-  if (!token) {
-    // Key is configured but no token was provided — reject
-    return false;
+async function verifyTurnstileToken(token: unknown, secret: string): Promise<{ success: boolean; errorCodes: string[] }> {
+  if (typeof token !== 'string' || !token || token.length > 2048) {
+    return { success: false, errorCodes: ['invalid-input-response'] };
   }
 
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: TURNSTILE_SECRET_KEY, response: token }),
+      body: JSON.stringify({ secret, response: token }),
+      signal: AbortSignal.timeout(10000),
     });
 
     if (!response.ok) {
       console.error('[Turnstile] Verification endpoint returned', response.status);
-      return false;
+      return { success: false, errorCodes: ['internal-error'] };
     }
 
-    const data = (await response.json()) as { success: boolean; error_codes?: string[] };
-    return data.success === true;
+    const data = (await response.json()) as { success?: boolean; 'error-codes'?: string[] };
+    return { success: data.success === true, errorCodes: Array.isArray(data['error-codes']) ? data['error-codes'] : [] };
   } catch (err) {
     console.error('[Turnstile] Verification failed:', err);
-    return false;
+    return { success: false, errorCodes: ['internal-error'] };
   }
 }
 
@@ -127,11 +123,23 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
   }
 
   // Check if Turnstile is enabled
-  const turnstileSettings = db.prepare('SELECT enabled FROM turnstile_settings WHERE id = 1').get() as { enabled: number } | undefined;
+  const turnstileSettings = db.prepare('SELECT enabled, site_key, secret_key FROM turnstile_settings WHERE id = 1').get() as
+    { enabled: number; site_key: string; secret_key: string } | undefined;
   if (turnstileSettings?.enabled) {
-    const isValid = await verifyTurnstileToken(turnstileToken as string);
-    if (!isValid) {
-      res.status(400).json({ error: 'CAPTCHA verification failed. Please try again.' });
+    if (!turnstileSettings.site_key.trim() || !turnstileSettings.secret_key.trim()) {
+      console.error('[Turnstile] Enabled but the saved key pair is incomplete');
+      res.status(503).json({ error: 'The security check is not configured correctly. Please contact the site administrator.' });
+      return;
+    }
+    const verification = await verifyTurnstileToken(turnstileToken, turnstileSettings.secret_key.trim());
+    if (!verification.success) {
+      console.warn('[Turnstile] Verification rejected:', verification.errorCodes);
+      const unavailable = verification.errorCodes.some(code => ['missing-input-secret', 'invalid-input-secret', 'internal-error'].includes(code));
+      res.status(unavailable ? 503 : 400).json({ error: unavailable
+        ? 'The security check is temporarily unavailable. Please try again or contact the site administrator.'
+        : verification.errorCodes.includes('timeout-or-duplicate')
+          ? 'Your security check expired or was already used. Please complete it again.'
+          : 'CAPTCHA verification failed. Please complete the security check and try again.' });
       return;
     }
   }
@@ -171,11 +179,11 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
   // Insert with email_verified = 0; magic link will flip this to 1
   db.prepare(
     `INSERT INTO users
-      (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1)`
+      (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled, onboarding_completed)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1, 0)`
   ).run(id, username.trim(), normalizedEmail, passwordHash, now, role, userLocale, crypto.randomUUID());
 
-  // Award sign-up XP; the first login explains the Profile opt-out alongside rewards.
+  // Award sign-up XP; the welcome guide explains the Profile opt-out on first login.
   try {
     awardEventXp(id, 'signup');
   } catch (xpErr) {

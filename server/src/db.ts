@@ -503,6 +503,17 @@ addCol('group_members', 'xp_share', 'INTEGER NOT NULL DEFAULT 1');
 addCol('tasks', 'original_due_date', 'INTEGER');
 // Anti-farming: set to 1 once XP has been claimed for this task to prevent re-awarding
 addCol('tasks', 'xp_claimed', 'INTEGER NOT NULL DEFAULT 0');
+db.transaction(() => {
+  if (!columnExists('tasks', 'recurrence_spawned')) {
+    addCol('tasks', 'recurrence_spawned', 'INTEGER NOT NULL DEFAULT 0');
+    // Historical archived/completed occurrences already advanced their schedules.
+    db.prepare("UPDATE tasks SET recurrence_spawned = 1 WHERE recur_interval IS NOT NULL AND (archived = 1 OR status = 'complete')").run();
+  }
+  if (!columnExists('task_subtasks', 'xp_claimed')) {
+    addCol('task_subtasks', 'xp_claimed', 'INTEGER NOT NULL DEFAULT 0');
+    db.prepare('UPDATE task_subtasks SET xp_claimed = 1 WHERE completed = 1').run();
+  }
+})();
 // Arcade: token economy and digital-wellbeing daily play limit
 addCol('users', 'arcade_tokens', 'INTEGER NOT NULL DEFAULT 0');
 addCol('users', 'daily_play_minutes', 'INTEGER NOT NULL DEFAULT 5');

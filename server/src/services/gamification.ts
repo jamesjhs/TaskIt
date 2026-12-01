@@ -62,6 +62,18 @@ interface PendingDropEntry {
 // A user can only have one unclaimed pending drop at a time.
 const pendingDrops = new Map<string, PendingDropEntry>();
 
+// SQL rollback must also undo loot cached by rewards within the transaction.
+export function withGamificationTransaction<T>(userId: string, mutation: () => T): T {
+  const previous = pendingDrops.get(userId);
+  try {
+    return db.transaction(mutation).immediate();
+  } catch (error) {
+    if (previous) pendingDrops.set(userId, previous);
+    else pendingDrops.delete(userId);
+    throw error;
+  }
+}
+
 /** How long (ms) a pending drop remains claimable before it expires. */
 const PENDING_DROP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 

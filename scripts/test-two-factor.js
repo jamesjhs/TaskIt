@@ -71,6 +71,8 @@ async function main() {
   assert.equal(challenge.status, 'otp_required');
   db.prepare('UPDATE otp_tokens SET code = ? WHERE id = ?')
     .run(createHash('sha256').update('123456').digest('hex'), challenge.sessionId);
+  const incorrect = await request('/auth/verify-otp', 'POST', { sessionId: challenge.sessionId, code: '000000' }, null, 401);
+  assert.equal(incorrect.error, 'Incorrect verification code');
   const verified = await request('/auth/verify-otp', 'POST', { sessionId: challenge.sessionId, code: '123456' }, null);
   assert.equal(jwt.verify(verified.token, process.env.JWT_SECRET).id, 'alice');
   console.log('Two-factor preference, password login, OTP login, and account guards passed.');

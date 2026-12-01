@@ -6,13 +6,14 @@ import {
   awardTaskXp,
   checkAndGrantAchievements,
   awardFreezeCredit,
-  consumeFreezeCredit,
-  computeNewStreakValues,
   awardEventXp,
   LootDropResult,
   formatFriendlyTime,
+  withGamificationTransaction,
+  getXpEventValue,
 } from '../services/gamification';
 import { routeParam } from '../http';
+import { computeNextDue, spawnNextOccurrence, transitionTaskStatus, TaskStatus } from '../services/task-transitions';
 
 const router = Router();
 
@@ -20,14 +21,10 @@ const router = Router();
 const ALLOWED_STATUSES = new Set(['not_started', 'started', 'complete']);
 const ALLOWED_RECUR_UNITS = new Set(['days', 'weeks', 'months', 'years']);
 const ALLOWED_START_LIMITS = new Set([5, 10, 15, 60]);
-const TIMED_TASK_XP_MULTIPLIER = 2;
 
 // The system task type that is always sorted to the top of the task list
 const URGENT_TASK_TYPE = 'urgent';
 const PERSONAL_GROUP_FILTER = '__personal__';
-
-// Anti-farming: tasks completed this many ms after creation earn no XP (non-recurring only)
-const ANTI_FARM_TIMEGATE_MS = 20 * 1000; // 20 seconds
 
 /** Format a UNIX-millisecond timestamp as a YYYY-MM-DD string for audit notes. */
 function formatDueDate(ms: number | null | undefined): string {
@@ -73,32 +70,6 @@ function normalizeGroupId(input: unknown): string | null | undefined {
   if (typeof input !== 'string') return undefined;
   const trimmed = input.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-function computeNextDue(dueDateMs: number, interval: number, unit: string): number {
-  const d = new Date(dueDateMs);
-  switch (unit) {
-    case 'days':   d.setDate(d.getDate() + interval); break;
-    case 'weeks':  d.setDate(d.getDate() + interval * 7); break;
-    case 'months': d.setMonth(d.getMonth() + interval); break;
-    case 'years':  d.setFullYear(d.getFullYear() + interval); break;
-    default: throw new Error(`Invalid recur_unit: ${unit}`);
-  }
-  return d.getTime();
-}
-
-// Copies all subtasks from one task to another with completion state reset,
-// preserving title and sort order. Used when spawning the next recurrence.
-function copySubtasksToNewTask(fromTaskId: string, toTaskId: string, now: number): void {
-  const subtasks = db.prepare(
-    'SELECT title, sort_order FROM task_subtasks WHERE task_id = ? ORDER BY sort_order ASC, created_at ASC'
-  ).all(fromTaskId) as Array<{ title: string; sort_order: number }>;
-  const insertSubtask = db.prepare(
-    'INSERT INTO task_subtasks (id, task_id, title, completed, sort_order, created_at) VALUES (?, ?, ?, 0, ?, ?)'
-  );
-  for (const s of subtasks) {
-    insertSubtask.run(randomUUID(), toTaskId, s.title, s.sort_order, now);
-  }
 }
 
 router.use(authMiddleware);
@@ -995,18 +966,6 @@ router.patch('/:id', (req: Request, res: Response): void => {
   if (title !== undefined) { setClauses.push('title = ?'); vals.push(title); }
   if (details !== undefined) { setClauses.push('details = ?'); vals.push(details); }
   if (typeId !== undefined) { setClauses.push('type_id = ?'); vals.push(typeId); }
-  if (status !== undefined) {
-    setClauses.push('status = ?');
-    vals.push(status);
-    // Keep completed_at/completed_by in sync when status is changed via the general PATCH
-    if (status === 'complete') {
-      setClauses.push('completed_at = ?'); vals.push(now);
-      setClauses.push('completed_by = ?'); vals.push(userId);
-    } else {
-      setClauses.push('completed_at = ?'); vals.push(null);
-      setClauses.push('completed_by = ?'); vals.push(null);
-    }
-  }
   if (dueDate !== undefined) {
     setClauses.push('due_date = ?'); vals.push(dueDate || null);
   } else if (shouldClearScheduledFields) {
@@ -1049,39 +1008,29 @@ router.patch('/:id', (req: Request, res: Response): void => {
   vals.push(now);
   vals.push(taskId);
 
-  if (setClauses.length > 0) {
-    const patchTx = db.transaction(() => {
-      db.prepare(`UPDATE tasks SET ${setClauses.join(', ')} WHERE id = ?`).run(...vals);
+  const transitionResult = withGamificationTransaction(userId, () => {
+    db.prepare(`UPDATE tasks SET ${setClauses.join(', ')} WHERE id = ?`).run(...vals);
 
-      // Audit trail: insert a system note if the due_date has actually changed.
-      // Normalise dueDate to number|null (same type SQLite returns) so a string
-      // "123" from req.body doesn't falsely differ from the stored numeric 123.
-      if (dueDate !== undefined) {
-        const newDueDateNorm: number | null = dueDate ? Number(dueDate) : null;
-        if (newDueDateNorm !== task.due_date) {
-          db.prepare(
-            'INSERT INTO task_notes (id, task_id, user_id, note, created_at) VALUES (?, ?, ?, ?, ?)'
-          ).run(
-            randomUUID(), taskId, userId,
-            `System: Deadline deferred from ${formatDueDate(task.due_date)} to ${formatDueDate(newDueDateNorm)}`,
-            now
-          );
-        }
-      }
-    });
-    patchTx();
-  }
-
-  if (Array.isArray(assigneeIds) || groupId !== undefined) {
-    db.prepare('DELETE FROM task_assignees WHERE task_id = ?').run(taskId);
-    if (Array.isArray(assigneeIds) && effectiveGroupId) {
-      const validAssigneeIds = resolveAssigneeIdsForGroup(effectiveGroupId, assigneeIds);
-      const insertAssignee = db.prepare('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?)');
-      for (const assigneeId of validAssigneeIds) {
-        insertAssignee.run(taskId, assigneeId);
+    // Audit deadline changes in the same transaction as the edit and completion.
+    if (dueDate !== undefined) {
+      const newDueDateNorm: number | null = dueDate ? Number(dueDate) : null;
+      if (newDueDateNorm !== task.due_date) {
+        db.prepare(
+          'INSERT INTO task_notes (id, task_id, user_id, note, created_at) VALUES (?, ?, ?, ?, ?)'
+        ).run(randomUUID(), taskId, userId,
+          `System: Deadline deferred from ${formatDueDate(task.due_date)} to ${formatDueDate(newDueDateNorm)}`, now);
       }
     }
-  }
+    if (Array.isArray(assigneeIds) || groupId !== undefined) {
+      db.prepare('DELETE FROM task_assignees WHERE task_id = ?').run(taskId);
+      if (Array.isArray(assigneeIds) && effectiveGroupId) {
+        const validAssigneeIds = resolveAssigneeIdsForGroup(effectiveGroupId, assigneeIds);
+        const insertAssignee = db.prepare('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?)');
+        for (const assigneeId of validAssigneeIds) insertAssignee.run(taskId, assigneeId);
+      }
+    }
+    return status === undefined ? {} : transitionTaskStatus(taskId, userId, status as TaskStatus);
+  });
 
   const updated = db.prepare(`
     SELECT t.*, tt.name AS type_name
@@ -1097,7 +1046,7 @@ router.patch('/:id', (req: Request, res: Response): void => {
     WHERE ta.task_id = ?
   `).all(taskId);
 
-  res.json({ ...updated, archived: updated.archived === 1, assignees });
+  res.json({ ...updated, archived: updated.archived === 1, assignees, ...transitionResult });
 });
 
 router.patch('/:id/status', (req: Request, res: Response): void => {
@@ -1120,17 +1069,8 @@ router.patch('/:id/status', (req: Request, res: Response): void => {
     resolvedTimeLimitMinutes = parsedLimit;
   }
 
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | {
-        id: string;
-        created_by: string;
-        group_id: string | null;
-        created_at: number;
-        xp_claimed: number;
-        recur_interval: number | null;
-        started_at: number | null;
-        time_limit_expires_at: number | null;
-      }
+  const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
+    | { id: string; created_by: string; group_id: string | null }
     | undefined;
 
   if (!task) {
@@ -1138,142 +1078,14 @@ router.patch('/:id/status', (req: Request, res: Response): void => {
     return;
   }
 
-  // Personal tasks remain creator-only; group task assignees and members may update status.
-  const isAssignee = isGroupTaskAssignee(task, taskId, userId);
-
-  if (!hasTaskAccess(task, userId) && !isAssignee) {
+  // Personal tasks remain creator-only; explicitly assigned group members may update status.
+  if (!hasTaskAccess(task, userId)) {
     res.status(403).json({ error: 'Not authorized' });
     return;
   }
 
-  const now = Date.now();
-  const wasTimedStartActive = status === 'complete'
-    && task.started_at != null
-    && task.time_limit_expires_at != null
-    && now <= task.time_limit_expires_at;
-
-  // Anti-farming: tasks completed within ANTI_FARM_TIMEGATE_MS of creation (non-recurring only) earn no XP/Loot.
-  const isTimegated = status === 'complete' && (now - task.created_at < ANTI_FARM_TIMEGATE_MS) && task.recur_interval === null;
-  // xp_claimed is a one-time flag — once XP has been awarded for this task it must not be re-awarded.
-  const shouldAwardXp = status === 'complete' && !isTimegated && task.xp_claimed === 0;
-
-  // Update status, always stamp updated_at.
-  // When completing: record who completed it and when (for accurate achievement logic).
-  // When completing with a fresh XP claim: atomically set xp_claimed = 1.
-  // When reverting from complete: clear those fields.
-  if (status === 'started') {
-    const timeLimitExpiresAt = resolvedTimeLimitMinutes ? now + (resolvedTimeLimitMinutes * 60 * 1000) : null;
-    db.prepare(
-      'UPDATE tasks SET status = ?, updated_at = ?, completed_at = NULL, completed_by = NULL, started_at = ?, time_limit_expires_at = ? WHERE id = ?'
-    ).run(status, now, now, timeLimitExpiresAt, taskId);
-  } else if (status === 'complete') {
-    const xpClaimedClause = shouldAwardXp ? ', xp_claimed = 1' : '';
-    // Completing a task also archives it so it disappears from the active list.
-    // Recurring tasks will be re-archived by the spawn-and-archive transaction below;
-    // non-recurring tasks are archived here directly.
-    db.prepare(
-      `UPDATE tasks SET status = ?, archived = 1, updated_at = ?, completed_at = ?, completed_by = ?, started_at = NULL, time_limit_expires_at = NULL${xpClaimedClause} WHERE id = ?`
-    ).run(status, now, now, userId, taskId);
-  } else {
-    db.prepare(
-      'UPDATE tasks SET status = ?, updated_at = ?, completed_at = NULL, completed_by = NULL, started_at = NULL, time_limit_expires_at = NULL WHERE id = ?'
-    ).run(status, now, taskId);
-  }
-
-  // Track whether a freeze was consumed (needed for the gamification block below)
-  let freezeConsumed = false;
-  // Loot drop result from this task completion (null when XP is not awarded)
-  let lootDrop: LootDropResult | null = null;
-
-  // If task is completed and has recurrence, spawn the next occurrence and archive the parent
-  if (status === 'complete') {
-    const fullTask = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as {
-      id: string; title: string; details: string | null; type_id: string; created_by: string;
-      group_id: string | null; due_date: number | null; recur_interval: number | null; recur_unit: string | null;
-      notify_email: number; notify_7day: number; notify_1day: number; notify_onday: number;
-      notify_popup_7day: number; notify_popup_1day: number; notify_popup_onday: number;
-      streak_current: number; streak_longest: number; streak_frozen: number;
-      xp_multiplier: number;
-    } | undefined;
-
-    if (fullTask && fullTask.recur_interval && fullTask.recur_unit) {
-      // Compute streak values for the new occurrence (pure, no DB calls)
-      const streakResult = computeNewStreakValues(
-        fullTask.streak_current ?? 0,
-        fullTask.streak_longest ?? 0,
-        !!(fullTask.streak_frozen),
-        now,
-        fullTask.due_date,
-      );
-      freezeConsumed = streakResult.freezeConsumed;
-
-      // Use the existing due date as base, or fall back to now when no due date was set
-      const baseDue = fullTask.due_date != null ? fullTask.due_date : now;
-      const nextDue = computeNextDue(baseDue, fullTask.recur_interval, fullTask.recur_unit);
-      const newId = randomUUID();
-
-      const spawnAndArchive = db.transaction(() => {
-        db.prepare(`
-          INSERT INTO tasks (id, title, details, type_id, status, created_by, group_id, archived, created_at, updated_at, due_date, original_due_date, recur_interval, recur_unit, notify_email, notify_7day, notify_1day, notify_onday, notify_popup_7day, notify_popup_1day, notify_popup_onday, streak_current, streak_longest, streak_frozen, xp_multiplier)
-          VALUES (?, ?, ?, ?, 'not_started', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-        `).run(newId, fullTask.title, fullTask.details, fullTask.type_id, fullTask.created_by,
-          fullTask.group_id, now, now, nextDue, nextDue, fullTask.recur_interval, fullTask.recur_unit,
-          fullTask.notify_email, fullTask.notify_7day, fullTask.notify_1day, fullTask.notify_onday,
-          fullTask.notify_popup_7day, fullTask.notify_popup_1day, fullTask.notify_popup_onday,
-          streakResult.newStreak, streakResult.newLongest,
-          fullTask.xp_multiplier ?? 1.0);
-
-        if (fullTask.group_id) {
-          const assignees = db.prepare('SELECT user_id FROM task_assignees WHERE task_id = ?').all(taskId) as Array<{ user_id: string }>;
-          const insertAssignee = db.prepare('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?)');
-          for (const a of assignees) {
-            insertAssignee.run(newId, a.user_id);
-          }
-        }
-
-        // Copy subtasks to the new occurrence with completion state reset so the
-        // user can complete them fresh in the next recurrence.
-        copySubtasksToNewTask(taskId, newId, now);
-
-        // Archive the completed parent so only the fresh occurrence appears in the active list
-        db.prepare('UPDATE tasks SET archived = 1, updated_at = ? WHERE id = ?').run(now, taskId);
-      });
-
-      spawnAndArchive();
-    }
-
-    // Award XP, freeze credits, check achievements for the completing user.
-    // XP/Loot are skipped when the task is timegated (too new, non-recurring) or
-    // when XP has already been claimed for this task (xp_claimed = 1).
-    // Consuming a freeze credit is independent of XP: a freeze is logically spent
-    // as soon as it protects a streak, regardless of whether XP is awarded.
-    // Errors here must never break the status update response.
-    try {
-      const completedTask = db.prepare(
-        'SELECT type_id, xp_multiplier FROM tasks WHERE id = ?'
-      ).get(taskId) as { type_id: string; xp_multiplier: number } | undefined;
-
-      if (completedTask) {
-        if (shouldAwardXp) {
-          const xpMultiplier = wasTimedStartActive
-            ? (completedTask.xp_multiplier ?? 1.0) * TIMED_TASK_XP_MULTIPLIER
-            : (completedTask.xp_multiplier ?? 1.0);
-          const xpResult = awardTaskXp(userId, completedTask.type_id, xpMultiplier);
-          if (xpResult) lootDrop = xpResult.drop;
-          awardFreezeCredit(userId);
-        }
-        // Deduct the freeze credit whenever a freeze was used, even if XP was not
-        // awarded (timegate / already claimed). The freeze protected the streak and
-        // must always be consumed to keep the balance consistent.
-        if (freezeConsumed) {
-          consumeFreezeCredit(userId);
-        }
-        checkAndGrantAchievements(userId);
-      }
-    } catch (gamErr) {
-      console.error('[gamification] Error processing task completion:', gamErr);
-    }
-  }
+  const transitionResult = transitionTaskStatus(taskId, userId, status,
+    timeLimitMinutes === undefined ? undefined : resolvedTimeLimitMinutes);
 
   const updated = db.prepare(`
     SELECT t.*, tt.name AS type_name
@@ -1282,10 +1094,7 @@ router.patch('/:id/status', (req: Request, res: Response): void => {
     WHERE t.id = ?
   `).get(taskId) as Record<string, unknown>;
 
-  const statusResponsePayload: Record<string, unknown> = { ...updated, archived: updated.archived === 1 };
-  if (lootDrop) statusResponsePayload.drop = lootDrop;
-  statusResponsePayload.doubleXpAwarded = status === 'complete' && shouldAwardXp && wasTimedStartActive;
-  res.json(statusResponsePayload);
+  res.json({ ...updated, archived: updated.archived === 1, ...transitionResult });
 });
 
 router.patch('/:id/defer', (req: Request, res: Response): void => {
@@ -1414,12 +1223,8 @@ router.patch('/:id/archive', (req: Request, res: Response): void => {
   const userId = req.user!.id;
   const taskId = routeParam(req.params.id);
 
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null; archived: number;
-        title: string; details: string | null; type_id: string; due_date: number | null;
-        recur_interval: number | null; recur_unit: string | null;
-        notify_email: number; notify_7day: number; notify_1day: number; notify_onday: number;
-        notify_popup_7day: number; notify_popup_1day: number; notify_popup_onday: number; }
+  const task = db.prepare('SELECT id, created_by, group_id, archived FROM tasks WHERE id = ?').get(taskId) as
+    | { id: string; created_by: string; group_id: string | null; archived: number }
     | undefined;
 
   if (!task) {
@@ -1435,43 +1240,10 @@ router.patch('/:id/archive', (req: Request, res: Response): void => {
   const now = Date.now();
   const newArchived = task.archived === 0 ? 1 : 0;
 
-  // If archiving a recurring task, spawn the next occurrence before archiving
-  if (newArchived === 1 && task.recur_interval && task.recur_unit) {
-    const baseDue = task.due_date != null ? task.due_date : now;
-    const nextDue = computeNextDue(baseDue, task.recur_interval, task.recur_unit);
-    const newId = randomUUID();
-
-    const spawnAndArchive = db.transaction(() => {
-      db.prepare(`
-        INSERT INTO tasks (id, title, details, type_id, status, created_by, group_id, archived, created_at, updated_at, due_date, original_due_date, recur_interval, recur_unit, notify_email, notify_7day, notify_1day, notify_onday, notify_popup_7day, notify_popup_1day, notify_popup_onday)
-        VALUES (?, ?, ?, ?, 'not_started', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(newId, task.title, task.details, task.type_id, task.created_by,
-        task.group_id, now, now, nextDue, nextDue, task.recur_interval, task.recur_unit,
-        task.notify_email, task.notify_7day, task.notify_1day, task.notify_onday,
-        task.notify_popup_7day, task.notify_popup_1day, task.notify_popup_onday);
-
-      if (task.group_id) {
-        const assignees = db.prepare('SELECT user_id FROM task_assignees WHERE task_id = ?').all(taskId) as Array<{ user_id: string }>;
-        const insertAssignee = db.prepare('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?)');
-        for (const a of assignees) {
-          insertAssignee.run(newId, a.user_id);
-        }
-      }
-
-      copySubtasksToNewTask(taskId, newId, now);
-
-      db.prepare('UPDATE tasks SET archived = ?, updated_at = ? WHERE id = ?').run(
-        newArchived, now, taskId
-      );
-    });
-
-    spawnAndArchive();
-  } else {
-    // Non-recurring or unarchiving: just update the archived flag
-    db.prepare('UPDATE tasks SET archived = ?, updated_at = ? WHERE id = ?').run(
-      newArchived, now, taskId
-    );
-  }
+  db.transaction(() => {
+    if (newArchived === 1) spawnNextOccurrence(taskId, now);
+    db.prepare('UPDATE tasks SET archived = ?, updated_at = ? WHERE id = ?').run(newArchived, now, taskId);
+  }).immediate();
 
   const updated = db.prepare(`
     SELECT t.*, tt.name AS type_name
@@ -1487,12 +1259,8 @@ router.delete('/:id', (req: Request, res: Response): void => {
   const userId = req.user!.id;
   const taskId = routeParam(req.params.id);
 
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null;
-        title: string; details: string | null; type_id: string;
-        due_date: number | null; recur_interval: number | null; recur_unit: string | null;
-        notify_email: number; notify_7day: number; notify_1day: number; notify_onday: number;
-        notify_popup_7day: number; notify_popup_1day: number; notify_popup_onday: number; }
+  const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
+    | { id: string; created_by: string; group_id: string | null }
     | undefined;
 
   if (!task) {
@@ -1513,56 +1281,16 @@ router.delete('/:id', (req: Request, res: Response): void => {
     return;
   }
 
-  // If the task is recurring, spawn the next occurrence before deleting so the
-  // schedule is preserved (same behaviour as marking the task complete).
-  if (task.recur_interval && task.recur_unit) {
-    const baseDue = task.due_date != null ? task.due_date : Date.now();
-    const nextDue = computeNextDue(baseDue, task.recur_interval, task.recur_unit);
-    const newId = randomUUID();
-    const now2 = Date.now();
-
-    const spawnAndDelete = db.transaction(() => {
-      db.prepare(`
-        INSERT INTO tasks (id, title, details, type_id, status, created_by, group_id, archived, created_at, updated_at, due_date, original_due_date, recur_interval, recur_unit, notify_email, notify_7day, notify_1day, notify_onday, notify_popup_7day, notify_popup_1day, notify_popup_onday)
-        VALUES (?, ?, ?, ?, 'not_started', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(newId, task.title, task.details, task.type_id, task.created_by,
-        task.group_id, now2, now2, nextDue, nextDue, task.recur_interval, task.recur_unit,
-        task.notify_email, task.notify_7day, task.notify_1day, task.notify_onday,
-        task.notify_popup_7day, task.notify_popup_1day, task.notify_popup_onday);
-
-      if (task.group_id) {
-        const assignees = db.prepare('SELECT user_id FROM task_assignees WHERE task_id = ?').all(taskId) as Array<{ user_id: string }>;
-        const insertAssignee = db.prepare('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?)');
-        for (const a of assignees) {
-          insertAssignee.run(newId, a.user_id);
-        }
-      }
-
-      // Copy subtasks to the new occurrence with completion state reset so the
-      // user can complete them fresh in the next recurrence.
-      copySubtasksToNewTask(taskId, newId, now2);
-
-      db.prepare('DELETE FROM task_assignees WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM task_notes WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM task_reminders_sent WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM task_push_reminders_sent WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM task_subtasks WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM task_history WHERE task_id = ?').run(taskId);
-      db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
-    });
-
-    spawnAndDelete();
-    res.status(204).send();
-    return;
-  }
-
-  db.prepare('DELETE FROM task_assignees WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM task_notes WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM task_reminders_sent WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM task_push_reminders_sent WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM task_subtasks WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM task_history WHERE task_id = ?').run(taskId);
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
+  db.transaction(() => {
+    spawnNextOccurrence(taskId, Date.now());
+    db.prepare('DELETE FROM task_assignees WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM task_notes WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM task_reminders_sent WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM task_push_reminders_sent WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM task_subtasks WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM task_history WHERE task_id = ?').run(taskId);
+    db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
+  }).immediate();
 
   res.status(204).send();
 });
@@ -1665,9 +1393,7 @@ router.get('/:id/subtasks', (req: Request, res: Response): void => {
 
   if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
 
-  const isAssignee = isGroupTaskAssignee(task, taskId, userId);
-
-  if (!hasTaskAccess(task, userId) && !isAssignee) {
+  if (!hasTaskAccess(task, userId)) {
     res.status(403).json({ error: 'Not authorized' }); return;
   }
 
@@ -1735,15 +1461,13 @@ router.patch('/:id/subtasks/:subId', (req: Request, res: Response): void => {
 
   if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
 
-  const isAssignee = isGroupTaskAssignee(task, taskId, userId);
-
-  if (!hasTaskAccess(task, userId) && !isAssignee) {
+  if (!hasTaskAccess(task, userId)) {
     res.status(403).json({ error: 'Not authorized' }); return;
   }
 
   const subtask = db.prepare(
-    'SELECT id, task_id, completed FROM task_subtasks WHERE id = ? AND task_id = ?'
-  ).get(subId, taskId) as { id: string; task_id: string; completed: number } | undefined;
+    'SELECT id, task_id, completed, xp_claimed FROM task_subtasks WHERE id = ? AND task_id = ?'
+  ).get(subId, taskId) as { id: string; task_id: string; completed: number; xp_claimed: number } | undefined;
 
   if (!subtask) { res.status(404).json({ error: 'Sub-task not found' }); return; }
 
@@ -1779,30 +1503,17 @@ router.patch('/:id/subtasks/:subId', (req: Request, res: Response): void => {
     res.status(400).json({ error: 'Nothing to update' }); return;
   }
 
-  vals.push(subId);
-  db.prepare(`UPDATE task_subtasks SET ${setClauses.join(', ')} WHERE id = ?`).run(...vals);
-
-  // When a sub-task is ticked for the first time, set the parent task to 'started'
-  // (if it was 'not_started') so the Started flag is applied automatically.
-  if (justCompleted && task.status === 'not_started') {
-    db.prepare(
-      "UPDATE tasks SET status = 'started', updated_at = ? WHERE id = ?"
-    ).run(now, taskId);
-  }
-
-  // Award XP for completing a sub-task (non-critical, runs regardless of gamification flag)
-  let awardedXp = 0;
-  if (justCompleted) {
-    try {
-      awardEventXp(userId, 'complete_subtask');
-      // Also track the XP value for the response (best-effort)
-      const ev = db.prepare('SELECT xp_value, enabled FROM xp_events WHERE key = ?')
-        .get('complete_subtask') as { xp_value: number; enabled: number } | undefined;
-      if (ev && ev.enabled) awardedXp = ev.xp_value;
-    } catch (xpErr) {
-      console.error('[subtasks] Failed to award complete_subtask XP:', xpErr);
+  const awardedXp = withGamificationTransaction(userId, () => {
+    vals.push(subId);
+    db.prepare(`UPDATE task_subtasks SET ${setClauses.join(', ')} WHERE id = ?`).run(...vals);
+    if (justCompleted && task.status === 'not_started') {
+      transitionTaskStatus(taskId, userId, 'started');
     }
-  }
+    if (!justCompleted || subtask.xp_claimed) return 0;
+    const reward = awardEventXp(userId, 'complete_subtask');
+    db.prepare('UPDATE task_subtasks SET xp_claimed = 1 WHERE id = ?').run(subId);
+    return reward ? getXpEventValue('complete_subtask') : 0;
+  });
 
   const updated = db.prepare(
     'SELECT id, title, completed, completed_by, completed_at, sort_order, created_at FROM task_subtasks WHERE id = ?'

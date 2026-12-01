@@ -89,9 +89,12 @@ async function main() {
       }
       if (!options.sporadic) {
         const before = xp(user);
+        const tasksBefore = db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n;
         const repeated = await request(user, `/tasks/${task}/status`, 'PATCH', { status: 'complete' });
         assert.equal(xp(user), before, label + ': repeat completion must not award XP');
         assert.equal(Boolean(repeated.drop), false, label + ': repeat completion must not drop loot');
+        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, tasksBefore,
+          label + ': repeat completion must not create another occurrence');
       }
     }
     const earns = options.enabled !== 0 && Boolean(

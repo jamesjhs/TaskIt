@@ -2453,6 +2453,7 @@ a:hover { text-decoration: underline; }
 }
 .subtask-form-input {
   flex: 1;
+  min-width: 0;
   padding: 7px 10px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;

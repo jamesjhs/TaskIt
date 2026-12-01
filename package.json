@@ -1,12 +1,16 @@
 {
   "name": "taskit",
-  "version": "1.26.1",
+  "version": "1.26.2",
   "private": true,
   "description": "TaskIt! task management application",
   "workspaces": [
     "server"
   ],
   "scripts": {
+    "test": "npm run build && node scripts/run-tests.js",
+    "test:task-transitions": "npm run build -w server && node scripts/test-task-transitions.js",
+    "test:app-background-jobs": "node scripts/test-app-background-jobs.js",
+    "test:project-analysis": "node scripts/test-project-analysis.js",
     "build": "npm run security:xss-sinks && npm run build -w server",
     "build:css": "npm run build:css -w server",
     "start": "npm run start -w server",

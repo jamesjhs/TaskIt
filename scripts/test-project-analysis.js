@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const { analyze, renderReport } = require('./analyze-project');
+const run = (status, document) => () => ({ status, stdout: JSON.stringify(document) });
+const audit = (status, document) => analyze({ focus: 'security', run: run(status, document) })[0];
+
+assert.equal(audit(0, { metadata: { vulnerabilities: { total: 0 } } }).status, 'passed');
+const vulnerable = audit(1, { metadata: { vulnerabilities: { total: 3 } } });
+assert.equal(vulnerable.status, 'findings');
+assert.equal(vulnerable.blocking, true);
+assert.equal(audit(1, { error: { summary: 'Network unavailable' } }).status, 'failed');
+assert.equal(audit(0, {}).status, 'failed');
+assert.equal(audit(2, { metadata: { vulnerabilities: { total: 0 } } }).status, 'failed');
+assert.equal(analyze({ focus: 'security', run: () => ({ status: 1, stdout: '{"metadata":{}}\n{}' }) })[0].status, 'failed');
+assert.equal(analyze({ focus: 'security', run: () => ({ error: new Error('Command missing') }) })[0].status, 'failed');
+const outdated = analyze({ focus: 'dependencies', run: run(1, { example: { current: '1', latest: '2' } }) });
+assert.equal(outdated[1].status, 'findings');
+assert.equal(outdated[1].blocking, undefined);
+assert.equal(outdated[0].status, 'not run');
+assert.match(renderReport(outdated), /security: not run/);
+assert.match(renderReport(outdated), /Secret detection.*were not run/);
+assert.throws(() => analyze({ focus: 'unknown' }), /Unknown analysis focus/);
+console.log('Project analysis: findings, command failures, invalid output, advisory updates and skipped checks passed.');

@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.27.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.27.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -122,6 +122,10 @@ When you tap **Started** on a task, a popup asks **"Set a time limit?"**
 
 Use the top-right **×** to close the timer popup without changing the task's status.
 
+### Task drawers
+
+The **Significantly Overdue** drawer starts open when there are tasks more than three days overdue. You can collapse it with its heading. **Sporadic Tasks** sits directly above **Long-term Goals**, below the main task list. Closed task drawers are 5px shorter, with their labels and controls vertically centred.
+
 ### Sporadic Tasks
 
 Sporadic tasks are **maintenance tasks with no fixed schedule** — things you do occasionally and want to track, like a haircut, car service, or cleaning the gutters.
@@ -134,7 +138,7 @@ Sporadic tasks are **maintenance tasks with no fixed schedule** — things you d
 The form opens with Sporadic Task already selected. Due date and recurrence controls are hidden for this task type.
 
 **How they work:**
-- Sporadic tasks appear in the **Sporadic Tasks** section at the top of the Tasks page, always visible and collapsed by default.
+- Sporadic tasks appear below the main task list, directly above **Long-term Goals**, with 24px of space above the drawer. The drawer is always available and starts collapsed.
 - The section shows **(0)** when you have no sporadic tasks, so it's always easy to find.
 - Cards in this section use the same vertical spacing as regular task sections, including tasks due more than two weeks from now.
 - Each card shows how long ago the task was last completed (e.g. *3 months ago (15/04/2026)*) or *Never* if it hasn't been done yet. Cards overdue (90+ days) are highlighted.
@@ -168,7 +172,7 @@ You can also open the goal via **Edit**, uncheck *Long-term Goal*, set a due dat
 
 Task cards and details show friendly due-date countdowns: **Overdue**, **Due: Today**, **Due: Tomorrow**, then **Due: 2 days from now (date)**, **1 week**, **1 week 3 days**, **2 weeks**, or **Over 2 weeks**. Longer countdowns use calendar months and years, such as **Due: 1 month from now (date)** or **Due: Over 1 month from now (date)**. Dates beyond tomorrow include the calendar date in your chosen date format. Today stays Today until the calendar day ends; completed tasks are not labelled overdue.
 
-Tap the **⚙️ Filters** chip at the top of the Tasks page to expand the filter panel:
+Tap **⚙️ Filters** at the top-right of the Tasks page, beside the circular **?** guide link, to open a floating popup below the button:
 
 - Filter by **status** (All, Not Started, Started)
 - Filter by **group** or **type**
@@ -176,7 +180,7 @@ Tap the **⚙️ Filters** chip at the top of the Tasks page to expand the filte
 - **Assigned to Me** – show only tasks you have been assigned to
 - **Show Group Tasks** – toggle group tasks on/off to focus on your personal tasks
 
-When any filter is active, the Filters chip shows the count and a subtle **[Clear filters]** link appears beside it. Click the link to reset every filter and collapse the filter panel.
+When any filter is active, the Filters control shows the count and an **×** clear button. Click **×** to reset every filter and close the popup. Click outside the popup, press Escape, or click Filters again to close it without clearing your selections.
 
 Task drawers are compact when closed, with vertically centred labels. Future tasks appear under **▶ Tasks due more than two weeks from now (x)**; click to expand them. If no tasks match the current view, **You have no tasks!** appears with a centred **Create task** button underneath.
 
@@ -195,9 +199,13 @@ Notes are visible to everyone involved with that task.
 
 ## 🔔 Notifications
 
+### Removing a friend
+
+On **Progress → Friends**, click **[Remove]** beside the friend's name on the leaderboard. A popup asks you to confirm: choose **Remove** to end the friendship, or **Cancel** to keep it. You can add each other again later. Pending group invitations between you are cancelled when the friendship ends.
+
 ### Group invitations in Alerts
 
-In 1.27.1, a group admin can invite an existing friend by username. Open **Alerts** to **Accept** or **Refuse**, and choose whether to share your XP before accepting. Invitations expire after seven days. They remain actionable until resolved or expired, including when you have more than 50 ordinary alerts. Open Alerts to refresh immediately; the app also refreshes every five minutes while active.
+A group admin can invite an existing friend by username. Open **Alerts** to **Accept** or **Refuse**, and choose whether to share your XP before accepting. Invitations expire after seven days. They remain actionable until resolved or expired, including when you have more than 50 ordinary alerts. Open Alerts to refresh immediately; the app also refreshes every five minutes while active.
 
 Group members can **Leave Group**, and admins can **Remove** other members from the members panel. The last admin must promote another admin first, or delete the group. Group tasks created by someone who leaves or is removed transfer to a remaining admin; personal tasks and earned XP are preserved. See [Friend invitations and membership changes](#friend-invitations-and-membership-changes).
 
@@ -548,4 +556,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.27.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.27.2 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

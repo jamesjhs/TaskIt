@@ -1,8 +1,13 @@
 # TaskIt!
 
-Current release: 1.27.1.
+Current release: 1.27.2.
 
 TaskIt is a free, open-source, self-hosted task manager for individuals, households, and small teams.
+
+## Latest interface updates
+- Top-right Filters opens a floating popup with outside-click/Escape dismissal; inline × clears filters; the adjacent ? guide link is circular
+- Significantly Overdue starts expanded; Sporadic Tasks sits directly above Long-term Goals; closed drawers are shorter with vertically centred contents
+- Friends leaderboard has [Remove] links beside names and an explicit Remove/Cancel confirmation popup
 
 ## Core positioning
 - Self-hosted task management with privacy-first deployment

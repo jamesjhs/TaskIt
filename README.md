@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.27.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.27.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -45,7 +45,7 @@ A task management web application with a Node.js/TypeScript server, web frontend
 - **Admin-managed Arcade games** — arcade games are registered through Admin > Gamify > Arcade Games, loaded dynamically from compatible JavaScript modules, and documented for contributors in `/arcade-game-guide.html`
 - **Friends & Leaderboards** — connect with other users via invite link, QR code, or username + friend key; compete on XP leaderboards per group and across friends
 - **Persistent login** — web and PWA sessions stay signed in by default for up to 30 days using browser storage
-- **Sporadic Tasks** — maintenance tasks with no fixed schedule that reappear after completion and show how long ago they were last done in friendly format with dd/mm/yyyy date (e.g. Haircut, Car service). Fully editable like regular tasks: change title, type, group, delete, or archive. Always visible at the top of the task list, collapsed by default
+- **Sporadic Tasks** — maintenance tasks with no fixed schedule that reappear after completion and show how long ago they were last done in friendly format with dd/mm/yyyy date (e.g. Haircut, Car service). Fully editable like regular tasks: change title, type, group, delete, or archive. Appears below the main task list, directly above Long-term Goals, collapsed by default
 - **Long-term Goals** — aspirational goals that live in a dedicated collapsible section at the bottom of the task list, outside the active task queue. Support groups, XP multipliers, and notes. Convert any goal to a deadline task with a single tap
 - **Search-ready marketing site** — landing page includes structured FAQ content, comparison copy, richer Open Graph / Twitter metadata, plus `robots.txt`, `sitemap.xml`, and `llms.txt` discovery assets
 
@@ -134,6 +134,13 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v1.27.2
+
+- **Floating filters** — Filters now sits at the top-right, immediately left of the circular **?** guide link, and opens a floating popup below the button without shifting the page. Click outside, press Escape, or click Filters again to dismiss it while retaining selections. An **×** inside the active Filters control resets all filters.
+- **Task drawer layout** — Significantly Overdue starts expanded. Sporadic Tasks now sits directly above Long-term Goals, below the main task list, with 24px of space above it. Closed task drawers are 5px shorter with vertically centred contents.
+- **Friend removal** — each friend has a **[Remove]** link beside their leaderboard name. A friendly confirmation popup offers **Remove** and **Cancel**, focuses Cancel initially, prevents duplicate requests, and allows retry after failures. Group leaderboards do not show friendship-removal controls.
+- Updated package and lockfile versions, browser/PWA cache keys, user guides, upgrade instructions and technical documentation. Added friend-removal regression checks; all 23 test scripts pass.
 
 ### v1.27.1
 

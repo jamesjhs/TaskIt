@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.27.1**
+**Version 1.27.2**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -1077,7 +1077,7 @@ Attached to `req.user` by `authMiddleware`.
 
 ---
 
-The group membership routes available in 1.27.1 are:
+The group membership routes available in 1.27.2 are:
 
 | Method | Path | Behaviour |
 |---|---|---|
@@ -1091,7 +1091,7 @@ Leaving/removal atomically clears group task assignments, transfers tasks author
 
 Validation: `node scripts/test-group-membership.js` after building the server covers permissions, malformed input, duplicate/foreign/expired/resolved requests, Alerts overflow, XP opt-out, rollback, blocks, unfriend, demotion, leaving, removal, task access revocation, link revocation and populated group deletion. `node scripts/test-group-invitations-ui.js` checks invitation card actions and safe text rendering.
 
-Operational upgrade check for 1.27.1: build the server, restart the process serving requests, and verify `/api/version` reports `1.27.1`. `public/index.html` is read from disk while Express routes stay loaded in memory; replacing frontend files or rebuilding `server/dist` without restarting can expose new UI against old routes, producing a non-JSON 404 and no saved invitation. The database migration runs when the updated backend starts. Resend invitations whose original POST failed.
+Operational upgrade check for 1.27.2: build the server, restart the process serving requests, and verify `/api/version` reports `1.27.2`. `public/index.html` is read from disk while Express routes stay loaded in memory; replacing frontend files or rebuilding `server/dist` without restarting can expose new UI against old routes, producing a non-JSON 404 and no saved invitation. The database migration runs when the updated backend starts. Resend invitations whose original POST failed.
 
 ### 6.4 `routes/taskTypes.ts`
 
@@ -1546,13 +1546,22 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `blockUser(userId, groupId)` | POST `/api/users/:id/block` |
 | `unblockUser(userId, groupId)` | DELETE `/api/users/:id/block` |
 
+#### Task layout (1.27.2)
+
+Significantly Overdue defaults to `aria-expanded="true"` and a visible list, while the whole section remains hidden if empty. DOM order below it is the main task grid, add-task action, Sporadic Tasks, then Long-term Goals. Sporadic Tasks has 24px top spacing. Closed sporadic-style drawers use 15px symmetric block padding; closed far-future drawers use 5px block padding, reducing each previous total height by 5px while keeping contents centred. The guide control has equal 36px dimensions and a 50% border radius.
+
+Friend-removal coverage is in `scripts/test-friend-removal.js`: friends-only inline links, safe names, Cancel, explicit confirmation, duplicate clicks, in-flight controls, retryable failures, account changes and expired sessions. It is included automatically in `npm test`.
+
 #### Tasks
 | Function | Description |
 |---|---|
 | `loadTasks()` | GET `/api/tasks` with current filter params; populates `tasksMap` |
 | `renderTasks(tasks)` | Renders task cards sorted by urgency/due-date; far-future cards use the same 12px vertical separation as other card lists |
 | `statusMeta(status)` | Returns `{ label, cls }` for a status string |
-| `toggleFilterPanel()` | Expands/collapses filter panel |
+| `toggleFilterPanel()` | Opens/closes the floating filter dialog beneath the top-right Filters button, updates `aria-expanded`, and focuses the first control |
+| `positionFilterPanel()` | Anchors popup below the button; clamps horizontal position to viewport and limits height; updates on scroll/resize |
+| `closeFilterPanel(restoreFocus)` | Closes popup, updates expanded/active state, optionally restores focus |
+| `dismissFilterPopupOutside(event)` | Dismisses on outside pointer or focus changes without clearing selections; Escape also closes with focus restoration |
 | `updateFilterBadge()` | Updates active-filter count badge |
 | `setFilter(key, value)` | Updates `currentFilter` and calls `loadTasks()` |
 | `applyFilters()` | Reads all filter form controls into `currentFilter` and calls `loadTasks()` |
@@ -1574,7 +1583,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `confirmTaskCompletion()` | Completes the selected task through `quickStatus('complete', true)` |
 | `copyCurrentTaskToNew()` | Fetches source subtasks, completes the source normally, then opens a fresh task draft with its title and new subtask rows |
 | `handleTaskCardClick(event)` | Delegates status-menu and card clicks; Complete opens the popup directly without opening task detail |
-| `clearTaskFilters()` | Resets filter state and controls, collapses the panel, and reloads tasks |
+| `clearTaskFilters()` | Inline × resets filter state and controls, closes popup, restores focus, and reloads tasks |
 | `saveTaskReminderDefaults(body)` | After successful new-task creation, optionally PATCHes the six email/popup reminder choices to user notification preferences; preserves push settings and reports defaults failures without retrying task creation |
 | `editCurrentTask()` | Opens edit modal pre-filled with `currentDetailTask` |
 | `archiveCurrentTask()` | PATCH `/api/tasks/:id/archive` |
@@ -1604,12 +1613,13 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `xpThresholdForLevel(n)` | Pure JS equivalent of the server-side level threshold formula — used by the strip and banner to compute progress within the current level without a server round-trip |
 | `handleGamifToggle(checked)` | PATCH `/api/gamification/opt-in` |
 | `toggleGroupLeaderboard()` | Toggle between friends/group leaderboard |
-| `renderLeaderboardTable(rows, myId)` | Renders leaderboard HTML table |
+| `renderLeaderboardTable(rows, myId, allowFriendRemoval = false)` | Renders leaderboard HTML; friends-only mode adds escaped `[Remove]` controls beside other users; handlers use data attributes and event listeners |
 | `loadFriendMyKey()` | GET `/api/friends/my-key` |
 | `addFriendByKey()` | POST `/api/friends/add-by-key` |
 | `generateFriendInvite()` | POST `/api/friends/invite`; renders QR |
 | `loadFriendsLeaderboard()` | GET `/api/gamification/leaderboard/friends` |
-| `removeFriend(friendId, username)` | DELETE `/api/friends/:friendId` |
+| `removeFriend(friendId, username)` | Opens native `removeFriendDialog` with escaped text via `textContent` and Cancel initially focused; does not send a deletion |
+| `confirmRemoveFriend()` | DELETE `/api/friends/:friendId` only on confirmation; guards duplicate submits and account changes, disables actions while pending, shows retryable errors, refreshes leaderboard and restores focus after success |
 | `loadGroupLeaderboards()` | GET leaderboard for each group with gamification_enhanced |
 | `showGamificationRewardNote(profile, hasDrop)` | Shows the first-reward opt-out note once per account; POST `/api/gamification/notice-seen` persists acknowledgement |
 | `maybeShowArcadePseudonymPrompt()` | Shows the automatic arcade-name introduction once per account in this browser; localStorage remembers it across reloads |
@@ -1728,7 +1738,10 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `taskGrid` | div | Task card list |
 | `filterPanel` | div | Collapsible task filters |
 | `filterActiveBadge` | span | Count of active filters |
-| `filterToggleBtn` | button | Filter panel toggle |
+| `filterToggleBtn` | button | Top-right floating popup toggle; `aria-controls`, `aria-expanded`, `aria-haspopup` |
+| `filterPanel` | div, dialog role | Fixed-position popup, keyboard/outside dismissal; selection changes apply without closing |
+| `clearFiltersBtn` | button | Inline × within Filters control; visible only with active filters |
+| `removeFriendDialog` | native dialog | Modal confirmation, native focus containment and Escape cancellation; close clears pending selection |
 | `filterAll/NotStarted/Started/Complete` | buttons | Status filter chips |
 | `filterGroup` | select | Group filter dropdown |
 | `filterType` | select | Type filter dropdown |
@@ -2299,5 +2312,5 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.27.1*
+*End of Technical Reference Manual — TaskIt! v1.27.2*
 

@@ -436,15 +436,55 @@ a:hover { text-decoration: underline; }
 }
 
 /* Filter chips */
-.clear-filters-link {
-  background: none;
-  border: none;
-  padding: 6px 2px;
+.filter-popup {
+  position: fixed;
+  z-index: 100;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(31, 20, 58, .2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.filter-popup .filter-select { max-width: 100%; }
+.filter-control {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: #fff;
   color: #6b7280;
-  font-size: .78rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.filter-control:has(.chip.active) { background: #7c3aed; color: #fff; }
+.filter-control .chip { background: transparent; color: inherit; box-shadow: none; }
+.clear-filters-button {
+  background: transparent;
+  border: none;
+  border-left: 1px solid currentColor;
+  margin-right: 6px;
+  padding: 0 6px;
+  min-width: 28px;
+  min-height: 28px;
+  color: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
   cursor: pointer;
 }
-.clear-filters-link:hover { color: #7c3aed; text-decoration: underline; }
+.clear-filters-button:hover { background: rgba(255,255,255,.18); }
+.btn.task-guide-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
 
 .filter-chips {
   display: flex;
@@ -659,6 +699,35 @@ a:hover { text-decoration: underline; }
 .note-item-meta { font-size: .75rem; color: #9ca3af; margin-top: 4px; }
 
 /* Member row */
+.friend-remove-link {
+  border: none;
+  padding: 2px 0;
+  margin-left: 4px;
+  background: transparent;
+  color: #6b7280;
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.friend-remove-link:hover { color: #b91c1c; text-decoration: underline; }
+.friend-remove-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+  color: #1a1a2e;
+  box-shadow: 0 16px 48px rgba(0,0,0,.25);
+  overflow-y: auto;
+}
+.friend-remove-dialog::backdrop { background: rgba(15,23,42,.45); }
+.friend-remove-copy { color: #6b7280; line-height: 1.6; overflow-wrap: anywhere; }
+.friend-remove-error { color: #b91c1c; font-size: .85rem; margin-top: 12px; }
+.friend-remove-error:empty { display: none; }
+.friend-remove-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .member-row {
   display: flex;
   align-items: center;
@@ -855,7 +924,7 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding-block: 7.5px;
+  padding-block: 5px;
 }
 
 /* Inline new-type row in task modal */
@@ -2568,9 +2637,9 @@ a:hover { text-decoration: underline; }
 }
 .goals-add-btn:hover { background: #bae6fd; }
 
-/* Rebalance the closed header's 12px bottom gap, then reduce total height by 5px. */
+/* Equal top/bottom padding keeps closed drawer contents vertically centred. */
 #tasksPage .sporadic-container:has(> .sporadic-header > [aria-expanded="false"]) {
-  padding-block: 17.5px;
+  padding-block: 15px;
 }
 #tasksPage .sporadic-container:has(> .sporadic-header > [aria-expanded="false"]) > .sporadic-header {
   margin-bottom: 0;

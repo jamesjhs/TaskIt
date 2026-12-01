@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.27.1**
+**Version 1.27.2**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -198,13 +198,13 @@ Make sure the `sqlite3` binary on your system supports the same cipher (SQLite3M
 
 ## Running the Application
 
-### Updating to 1.27.1
+### Updating to 1.27.2
 
-The release adds existing-friend group invitations by username, Accept/Refuse actions in Alerts with an XP-sharing choice, admin member removal, and member leaving. See [Friend invitations and membership changes](#friend-invitations-and-membership-changes) for the workflow and task-ownership rules.
+Version 1.27.2 adds a floating Filters popup, an inline **×** to clear active filters, a circular **?** guide link, an expanded Significantly Overdue drawer, shorter closed drawers, and **[Remove]** links with a confirmation popup on the Friends leaderboard. Sporadic Tasks now sits directly above Long-term Goals with 24px of space above it. Existing-friend group invitations, Accept/Refuse actions in Alerts, admin member removal, and member leaving remain available. See [Friend invitations and membership changes](#friend-invitations-and-membership-changes) for the workflow and task-ownership rules.
 
 After updating the files, run `npm run build`, then stop and restart the existing backend with `npm start` (or restart it through your process manager). Starting a second process does not update the process already listening on the application port. The invitation table and indexes are created automatically at startup.
 
-Check `GET /api/version` returns `{ "version": "1.27.1" }`, then reload the app. If sending an invitation returns **HTTP 404**, compare the backend version with the page version: a new frontend served by an older running backend cannot send the invitation, and the recipient receives nothing. Restart the rebuilt backend, then resend the failed invitation. No SMTP or push setup is needed for these in-app invitations.
+Check `GET /api/version` returns `{ "version": "1.27.2" }`, then reload the app. If sending an invitation returns **HTTP 404**, compare the backend version with the page version: a new frontend served by an older running backend cannot send the invitation, and the recipient receives nothing. Restart the rebuilt backend, then resend the failed invitation. No SMTP or push setup is needed for these in-app invitations.
 
 ### Development mode (auto-restart on code changes)
 
@@ -322,7 +322,7 @@ Use the **filter bar** at the top of the Tasks page to filter by:
 - **Assigned to Me** – show only tasks assigned to you
 - **Show Group Tasks** – toggle to hide or show group-owned tasks
 
-When a filter is active, **[Clear filters]** appears beside the Filters button. It resets all filters and collapses the panel. Task drawers use compact closed headers, and future tasks appear under **▶ Tasks due more than two weeks from now (x)**.
+The top-right **Filters** button, beside the circular **?** guide link, opens a floating popup below it. Click outside, press Escape, or click Filters again to close it while keeping your selections. When a filter is active, **×** appears inside the Filters control; it resets all filters and closes the popup. The Significantly Overdue drawer starts expanded; future tasks appear under **▶ Tasks due more than two weeks from now (x)**.
 
 Tasks are always sorted by **due date** (soonest first), with **Urgent** tasks pinned to the very top.
 
@@ -399,6 +399,10 @@ Admins can click **Remove** beside another member. Any member can click **Leave 
 Click **Manage / Invite** on any group card to see who is in the group.
 
 ---
+
+### Removing a friend
+
+Open **Progress → Friends**, click **[Remove]** beside the friend's leaderboard name, then choose **Remove** or **Cancel** in the confirmation popup. No friendship is removed until confirmed. If the request fails, the popup shows the error and lets you retry. This action also cancels pending group invitations between the two friends.
 
 ### Group Admin Features
 
@@ -640,5 +644,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.27.1 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v1.27.2 – Copyright J Rowson 2026 | jahosi.co.uk*
 

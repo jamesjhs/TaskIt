@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.27.1" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.27.1" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.27.2" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.27.2" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.27.1" />
+  <link rel="manifest" href="/manifest.json?v=1.27.2" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.27.1" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.27.1" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.27.2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.27.2" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -961,7 +961,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1082,7 +1082,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.27.1</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.27.2</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1094,7 +1094,13 @@
   <div id="tasksPage" class="view">
     <div class="view-header">
       <h1>My Tasks</h1>
-      <a href="/user-guide.html" target="_blank" class="btn btn-outline btn-sm" title="User Guide" style="font-size:.75rem;padding:6px 10px">❓ Guide</a>
+      <div class="filter-control" role="group" aria-label="Task filters">
+        <button id="filterToggleBtn" type="button" class="chip" style="display:flex;align-items:center;gap:4px" aria-controls="filterPanel" aria-expanded="false" aria-haspopup="dialog">
+          ⚙️ Filters<span id="filterActiveBadge" class="filter-active-badge hidden">0</span>
+        </button>
+        <button type="button" id="clearFiltersBtn" class="clear-filters-button hidden" title="Clear filters" aria-label="Clear filters">×</button>
+      </div>
+      <a href="/user-guide.html" target="_blank" class="btn btn-outline btn-sm task-guide-link" title="User Guide" aria-label="User Guide">?</a>
     </div>
 
     <!-- Gamification strip — shown only when gamification is enabled -->
@@ -1113,16 +1119,8 @@
       </div>
     </div>
 
-    <!-- Filter toggle chip -->
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-      <button id="filterToggleBtn" onclick="toggleFilterPanel()" class="chip" style="display:flex;align-items:center;gap:4px">
-        ⚙️ Filters<span id="filterActiveBadge" class="filter-active-badge hidden">0</span>
-      </button>
-      <button type="button" id="clearFiltersBtn" class="clear-filters-link hidden">[Clear filters]</button>
-    </div>
-
-    <!-- Collapsible filter panel -->
-    <div id="filterPanel" class="hidden" style="margin-bottom:16px">
+    <!-- Floating filter popup anchored to the Filters button -->
+    <div id="filterPanel" class="filter-popup hidden" role="dialog" aria-label="Task filters">
       <div class="filter-chips" style="margin-bottom:10px">
         <button onclick="setFilter('status','')" id="filterAll" class="chip active">All</button>
         <button onclick="setFilter('status','not_started')" id="filterNotStarted" class="chip">Not Started</button>
@@ -1154,15 +1152,18 @@
     <!-- Significantly Overdue Section -->
     <section id="significantly-overdue-section" class="sporadic-container significantly-overdue-container hidden">
       <div class="sporadic-header">
-        <button id="significantly-overdue-toggle" class="toggle-btn significantly-overdue-toggle" aria-expanded="false">
-          <span id="significantly-overdue-arrow">▶</span> Significantly overdue (<span id="significantly-overdue-count">0</span>)
+        <button id="significantly-overdue-toggle" class="toggle-btn significantly-overdue-toggle" aria-expanded="true">
+          <span id="significantly-overdue-arrow">▼</span> Significantly overdue (<span id="significantly-overdue-count">0</span>)
         </button>
       </div>
-      <div id="significantly-overdue-list" class="sporadic-tasks" style="display: none;"></div>
+      <div id="significantly-overdue-list" class="sporadic-tasks" style="display: flex;"></div>
     </section>
 
+    <div id="taskGrid"><div class="loading">Loading tasks…</div></div>
+    <button type="button" id="taskListAddBtn" class="task-list-add-btn hidden">+ add task</button>
+
     <!-- Sporadic Tasks Section -->
-    <section id="sporadic-section" class="sporadic-container">
+    <section id="sporadic-section" class="sporadic-container" style="margin-top:24px">
       <div class="sporadic-header">
         <button id="sporadic-toggle" class="toggle-btn" aria-expanded="false">
           <span id="sporadic-arrow">▶</span> Sporadic Tasks (<span id="sporadic-count">0</span>)
@@ -1171,9 +1172,6 @@
       </div>
       <div id="sporadic-list" class="sporadic-tasks" style="display: none;"></div>
     </section>
-
-    <div id="taskGrid"><div class="loading">Loading tasks…</div></div>
-    <button type="button" id="taskListAddBtn" class="task-list-add-btn hidden">+ add task</button>
 
     <!-- Long-term Goals Section -->
     <section id="goals-section" class="sporadic-container" style="margin-top:16px">
@@ -1967,7 +1965,7 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=1.27.1" width="48" height="48" alt="" /> TaskIt!</div>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.27.2" width="48" height="48" alt="" /> TaskIt!</div>
     <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
@@ -2074,11 +2072,21 @@
   </div>
 </div>
 
+<dialog id="removeFriendDialog" class="friend-remove-dialog" aria-labelledby="removeFriendTitle" aria-describedby="removeFriendCopy">
+  <h2 id="removeFriendTitle" class="modal-title">Remove friend?</h2>
+  <p id="removeFriendCopy" class="friend-remove-copy"></p>
+  <p id="removeFriendError" class="friend-remove-error" role="alert"></p>
+  <div class="friend-remove-actions">
+    <button type="button" id="removeFriendCancel" class="btn btn-secondary" autofocus>Cancel</button>
+    <button type="button" id="removeFriendConfirm" class="btn btn-danger">Remove</button>
+  </div>
+</dialog>
+
 <!-- ===== PWA INSTALL PROMPT MODAL ===== -->
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2970,7 +2978,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '1.27.1';
+window.APP_VERSION = '1.27.2';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -3348,6 +3356,7 @@ function storeAuth(data) {
 
 function logout() {
   stopAppBackgroundJobs();
+  document.getElementById('removeFriendDialog')?.close?.();
   _onboardingActive = false;
   _startupPromptsPaused = false;
   _onboardingQuietSession = false;
@@ -4823,11 +4832,30 @@ async function confirmEditSporadicLastDone() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initDialogCloseButtons();
+  document.getElementById('removeFriendCancel').addEventListener('click', () => {
+    if (!friendRemovalInFlight) document.getElementById('removeFriendDialog').close();
+  });
+  document.getElementById('removeFriendConfirm').addEventListener('click', confirmRemoveFriend);
+  document.getElementById('removeFriendDialog').addEventListener('cancel', event => {
+    if (friendRemovalInFlight) event.preventDefault();
+  });
+  document.getElementById('removeFriendDialog').addEventListener('close', () => { pendingFriendRemoval = null; });
   document.getElementById('reviewPendingLootBtn').addEventListener('click', reviewPendingLootDrop);
   const significantlyOverdueToggle = document.getElementById('significantly-overdue-toggle');
   document.addEventListener('click', handleTaskCardClick);
   document.addEventListener('keydown', handleTaskStatusMenuKeydown);
   document.getElementById('clearFiltersBtn')?.addEventListener('click', clearTaskFilters);
+  document.getElementById('filterToggleBtn').addEventListener('click', toggleFilterPanel);
+  document.addEventListener('pointerdown', dismissFilterPopupOutside);
+  document.addEventListener('focusin', dismissFilterPopupOutside);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !document.getElementById('filterPanel').classList.contains('hidden')) {
+      event.preventDefault();
+      closeFilterPanel(true);
+    }
+  });
+  window.addEventListener('resize', positionFilterPanel);
+  window.addEventListener('scroll', positionFilterPanel, true);
   document.getElementById('taskCompleteOk').addEventListener('click', confirmTaskCompletion);
   document.getElementById('taskCompleteCopy').addEventListener('click', copyCurrentTaskToNew);
   document.getElementById('taskCompleteCancel').addEventListener('click', hideTaskCompleteWarning);
@@ -5094,9 +5122,41 @@ async function confirmStartTaskNoLimit() {
 function toggleFilterPanel() {
   const panel = document.getElementById('filterPanel');
   const btn   = document.getElementById('filterToggleBtn');
-  const isHidden = panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !isHidden);
-  if (btn) btn.classList.toggle('active', isHidden);
+  if (!panel.classList.contains('hidden')) { closeFilterPanel(true); return; }
+  panel.classList.remove('hidden');
+  btn.setAttribute('aria-expanded', 'true');
+  btn.classList.add('active');
+  positionFilterPanel();
+  panel.querySelector('button, select, input')?.focus();
+}
+
+function positionFilterPanel() {
+  const panel = document.getElementById('filterPanel');
+  if (!panel || panel.classList.contains('hidden')) return;
+  const anchor = document.getElementById('filterToggleBtn').getBoundingClientRect();
+  if (anchor.bottom <= 0 || anchor.top >= window.innerHeight) { closeFilterPanel(); return; }
+  const top = anchor.bottom + 8;
+  const left = Math.max(12, Math.min(anchor.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - 12));
+  panel.style.top = top + 'px';
+  panel.style.left = left + 'px';
+  panel.style.maxHeight = Math.max(80, window.innerHeight - top - 88) + 'px';
+}
+
+function closeFilterPanel(restoreFocus = false) {
+  document.getElementById('filterPanel').classList.add('hidden');
+  const btn = document.getElementById('filterToggleBtn');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.classList.remove('active');
+  updateFilterBadge();
+  if (restoreFocus) btn.focus();
+}
+
+function dismissFilterPopupOutside(event) {
+  const panel = document.getElementById('filterPanel');
+  if (panel.classList.contains('hidden')) return;
+  if (!panel.contains(event.target) && !document.getElementById('filterToggleBtn').closest('.filter-control').contains(event.target)) {
+    closeFilterPanel();
+  }
 }
 
 function updateFilterBadge() {
@@ -5132,7 +5192,7 @@ function clearTaskFilters() {
   document.getElementById('filterArchived').checked = false;
   document.getElementById('filterAssignedToMe').checked = false;
   document.getElementById('filterShowGroupTasks').checked = true;
-  document.getElementById('filterPanel').classList.add('hidden');
+  closeFilterPanel(true);
   setFilter('status', '');
 }
 
@@ -6516,7 +6576,7 @@ async function toggleGroupLeaderboard() {
   }
 }
 
-function renderLeaderboardTable(rows, myId) {
+function renderLeaderboardTable(rows, myId, allowFriendRemoval = false) {
   const medals = ['\uD83E\uDD47', '\uD83E\uDD48', '\uD83E\uDD49'];
   return '<table style="width:100%;border-collapse:collapse;font-size:.85rem">' +
     '<thead><tr style="color:#6b7280;border-bottom:1px solid #e5e7eb">' +
@@ -6531,6 +6591,7 @@ function renderLeaderboardTable(rows, myId) {
         '<td style="padding:5px 6px">' + escHtml(String(medal)) + '</td>' +
         '<td style="padding:5px 6px;font-weight:' + (isMe ? '700' : '400') + '">' +
           escHtml(r.username) + (isMe ? ' <span style="color:#7c3aed;font-size:.75rem">(you)</span>' : '') +
+          (allowFriendRemoval && !isMe ? ' <button type="button" class="friend-remove-link" data-friend-id="' + escHtml(String(r.id)) + '" aria-label="' + escHtml('Remove ' + r.username + ' as a friend') + '">[Remove]</button>' : '') +
         '</td>' +
         '<td style="padding:5px 6px;text-align:right;font-weight:600;color:#7c3aed">' +
           (r.totalXp || 0).toLocaleString() + ' XP' +
@@ -6603,24 +6664,56 @@ async function loadFriendsLeaderboard() {
       return;
     }
     el.innerHTML = '<p class="detail-section-title" style="margin-top:0;margin-bottom:8px">Friends Leaderboard</p>' +
-      renderLeaderboardTable(rows, currentUser && currentUser.id) +
-      '<div style="margin-top:8px">' +
-      rows.filter(r => !r.isMe).map(r =>
-        '<button onclick="removeFriend(' + escHtml(JSON.stringify(r.id)) + ',' + escHtml(JSON.stringify(r.username)) + ')" ' +
-        'class="btn btn-sm btn-danger" style="margin-right:4px;margin-bottom:4px">Remove ' + escHtml(r.username) + '</button>'
-      ).join('') +
-      '</div>';
+      renderLeaderboardTable(rows, currentUser && currentUser.id, true);
+    el.querySelectorAll('.friend-remove-link').forEach(button => {
+      const friend = rows.find(row => String(row.id) === button.dataset.friendId);
+      if (friend) button.addEventListener('click', () => removeFriend(friend.id, friend.username));
+    });
   } catch { /* silently ignore */ }
 }
 
-async function removeFriend(friendId, username) {
-  if (!confirm('Remove ' + username + ' as a friend?')) return;
+let pendingFriendRemoval = null;
+let friendRemovalInFlight = false;
+
+function removeFriend(friendId, username) {
+  if (!currentUser || friendId === currentUser.id || friendRemovalInFlight) return;
+  const dialog = document.getElementById('removeFriendDialog');
+  pendingFriendRemoval = { friendId, username, userId: currentUser.id };
+  document.getElementById('removeFriendCopy').textContent = 'Would you like to remove ' + username + ' from your friends? You can always add each other again later.';
+  document.getElementById('removeFriendError').textContent = '';
+  document.getElementById('removeFriendConfirm').disabled = false;
+  document.getElementById('removeFriendCancel').disabled = false;
+  if (!dialog.open) dialog.showModal();
+  document.getElementById('removeFriendCancel').focus();
+}
+
+async function confirmRemoveFriend() {
+  if (!pendingFriendRemoval || friendRemovalInFlight) return;
+  const removal = pendingFriendRemoval;
+  const dialog = document.getElementById('removeFriendDialog');
+  if (!currentUser || currentUser.id !== removal.userId) { dialog.close(); return; }
+  friendRemovalInFlight = true;
+  const confirmButton = document.getElementById('removeFriendConfirm');
+  const cancelButton = document.getElementById('removeFriendCancel');
+  confirmButton.disabled = true;
+  cancelButton.disabled = true;
+  confirmButton.textContent = 'Removing…';
   try {
-    await api('DELETE', '/friends/' + encodeURIComponent(friendId));
-    toast(username + ' removed from friends.');
-    loadFriendsLeaderboard();
+    const result = await api('DELETE', '/friends/' + encodeURIComponent(removal.friendId));
+    if (!result || !currentUser || currentUser.id !== removal.userId) { dialog.close(); return; }
+    dialog.close();
+    toast(removal.username + ' removed from friends.');
+    await loadFriendsLeaderboard();
+    const leaderboard = document.getElementById('gamifFriendsLeaderboard');
+    leaderboard.setAttribute('tabindex', '-1');
+    leaderboard.focus();
   } catch (err) {
-    toast(err.message, 'error');
+    document.getElementById('removeFriendError').textContent = err.message || 'We could not remove this friend. Please try again.';
+  } finally {
+    friendRemovalInFlight = false;
+    confirmButton.disabled = false;
+    cancelButton.disabled = false;
+    confirmButton.textContent = 'Remove';
   }
 }
 
@@ -8467,7 +8560,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.27.1', badge: '/icons/notification-badge-96x96.png?v=1.27.1', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.27.2', badge: '/icons/notification-badge-96x96.png?v=1.27.2', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -9420,7 +9513,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.27.1"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.27.2"></script>
 <script>
 // ========== Loot Drop Modal ==========
 

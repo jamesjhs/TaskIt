@@ -55,7 +55,8 @@
   <article class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 
     <h1>👋 TaskIt! — Complete User Guide</h1>
-    <p class="lead" style="color:#6b7280;font-size:.95rem;margin-top:-4px">v<span class="page-version">1.27.1</span> &nbsp;·&nbsp; Copyright J Rowson and R Shaw, 2026</p>
+    <p class="lead" style="color:#6b7280;font-size:.95rem;margin-top:-4px">v<span class="page-version">1.27.2</span> &nbsp;·&nbsp; Copyright J Rowson and R Shaw, 2026</p>
+    <div class="info-box"><strong>New in 1.27.2:</strong> floating Filters beside the circular <strong>?</strong> guide link, an inline <strong>×</strong> to clear filters, shorter closed task drawers, and <strong>[Remove]</strong> links with confirmation on the Friends leaderboard. Significantly Overdue starts open. Sporadic Tasks sits directly above Long-term Goals, below the main task list, with 24px of space above it.</div>
     <p>TaskIt! is a friendly, self-hosted task manager for individuals and small teams. This guide covers every feature — from your very first login to competing with friends on the XP leaderboard.</p>
 
     <div class="toc">
@@ -215,9 +216,9 @@
 
     <h3>&#x1F50D; Filtering tasks</h3>
     <p>Cards and task details use friendly countdowns: <strong>Overdue</strong>, <strong>Due: Today</strong>, <strong>Due: Tomorrow</strong>, then days and weeks such as <strong>Due: 1 week 3 days from now (date)</strong>. Beyond two weeks, labels use <strong>Over 2 weeks</strong>, then calendar months and years, such as <strong>Due: 1 month from now (date)</strong> or <strong>Due: Over 1 month from now (date)</strong>. Dates beyond tomorrow include the calendar date in your chosen format. Completed tasks are not labelled overdue.</p>
-    <p>Tap the <strong>&#x2699;&#xFE0F; Filters</strong> chip at the top of the Tasks page. Filter by status, group, or type; toggle <em>Show Completed</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em>. An active-filter count badge appears on the chip when filters are on. Tasks are sorted by <strong>due date</strong> (soonest first), with <strong>Urgent</strong> pinned to the top.</p>
+    <p>Tap <strong>&#x2699;&#xFE0F; Filters</strong> at the top-right of the Tasks page, beside the circular <strong>?</strong> guide link, to open a floating popup below the button. Filter by status, group, or type; toggle <em>Show Completed</em>, <em>Assigned to Me</em>, or <em>Show Group Tasks</em>. An active-filter count badge appears on the chip when filters are on. Tasks are sorted by <strong>due date</strong> (soonest first), with <strong>Urgent</strong> pinned to the top.</p>
     <p>Expanded task sections, including sporadic tasks, long-term goals, and tasks due more than two weeks from now, use matching vertical spacing between cards.</p>
-    <p>When any filter is active, a subtle <strong>[Clear filters]</strong> link appears beside Filters. Click it to reset every filter and collapse the panel. Closed drawers have compact, vertically centred labels; future tasks use the left-aligned heading <strong>▶ Tasks due more than two weeks from now (x)</strong>.</p>
+    <p>When any filter is active, an <strong>×</strong> appears inside the Filters control. Click it to reset every filter and close the popup. Click outside, press Escape, or click Filters again to close the popup while keeping your selections. The Significantly Overdue drawer starts expanded; future tasks use the left-aligned heading <strong>▶ Tasks due more than two weeks from now (x)</strong>.</p>
 
     <h3>&#x1F4DD; Progress notes</h3>
     <p>Inside any task detail panel, find the <strong>Progress Notes</strong> section. Click <strong>+ Add Note</strong>, type your update, and save. Notes are visible to all task participants.</p>
@@ -266,7 +267,7 @@
     <div class="guide-step"><div class="step-num">2</div><div>Enter a name (or leave blank for a fun auto-generated name).</div></div>
     <div class="guide-step"><div class="step-num">3</div><div>Your new group shows a unique <strong>invite word pair</strong> and <strong>secret key</strong>. Share both with anyone you want to invite.</div></div>
 
-    <div class="info-box"><strong>New in 1.27.1:</strong> invite existing friends by username, accept or refuse group invitations in Alerts, remove members as an admin, or leave a group. The last admin must promote a replacement or delete the group.</div>
+    <div class="info-box"><strong>Available since 1.27.1:</strong> invite existing friends by username, accept or refuse group invitations in Alerts, remove members as an admin, or leave a group. The last admin must promote a replacement or delete the group.</div>
     <h3>Inviting friends by username</h3>
     <p>Group admins can open <strong>Manage / Invite</strong>, type or select an existing friend's username under <strong>Invite an existing friend</strong>, and click <strong>Send Invite</strong>. The friend opens <strong>Alerts</strong>, chooses whether to share their XP, then clicks <strong>Accept</strong> or <strong>Refuse</strong>. Accepting adds them as a member. No email, friend key, or shared group key is needed.</p>
     <p>Invitations expire after seven days and stay available beyond the ordinary 50-message Alerts limit. Alerts refresh when opened and every five minutes while the app is active. Blocks, ended friendships, or the inviter losing admin status cancel pending invitations; deleted groups/accounts remove associated invitations.</p>
@@ -565,7 +566,7 @@
     <div class="tip-box">&#x1F4A1; Invite links are single-use and expire after 7 days. Click <em>Generate</em> again to get a fresh link &#x2014; this automatically cancels the previous one.</div>
 
     <h3>Friends Leaderboard</h3>
-    <p>Once you have friends, a <strong>Friends Leaderboard</strong> appears in the Progress tab, ranking everyone by total XP. Your own row is highlighted in blue. Use the <em>Remove</em> buttons to unfriend anyone.</p>
+    <p>Once you have friends, a <strong>Friends Leaderboard</strong> appears in the Progress tab, ranking everyone by total XP. Your own row is highlighted in blue. Click the <strong>[Remove]</strong> link beside a friend's name to open a confirmation popup. Choose <strong>Remove</strong> to unfriend them or <strong>Cancel</strong> to keep them. You can add each other again later.</p>
 
     <h3>Group Leaderboards</h3>
     <p>The Progress tab also shows a leaderboard card for each group you're in. The same leaderboard is available inside the <strong>Manage / Invite</strong> panel of any group via <em>&#x1F3C6; Show Leaderboard</em>.</p>
@@ -616,7 +617,7 @@
 
     <hr/>
 
-    <p style="font-size:.88rem;color:#6b7280;margin-top:0">TaskIt! v<span class="page-version">1.27.1</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
+    <p style="font-size:.88rem;color:#6b7280;margin-top:0">TaskIt! v<span class="page-version">1.27.2</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
       <a href="https://jahosi.co.uk" class="text-indigo-500 hover:underline" target="_blank" rel="noopener noreferrer">jahosi.co.uk</a> &nbsp;&#x00B7;&nbsp;
       <a href="/privacy-policy.html" class="text-indigo-500 hover:underline">Privacy Policy</a>
     </p>
@@ -625,7 +626,7 @@
 </main>
 
 <footer class="border-t border-slate-200 dark:border-slate-700 py-4 mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
-  <span>TaskIt! v<span class="page-version">1.27.1</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
+  <span>TaskIt! v<span class="page-version">1.27.2</span> &nbsp;&#x00B7;&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;&#x00B7;&nbsp;
     <a href="https://jahosi.co.uk" target="_blank" rel="noopener noreferrer" class="text-indigo-500 hover:underline">jahosi.co.uk</a>
     &nbsp;&#x00B7;&nbsp;
     <a href="/privacy-policy.html" class="text-indigo-500 hover:underline">Privacy Policy</a>

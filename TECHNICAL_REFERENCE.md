@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.26.3**
+**Version 1.26.4**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -1940,7 +1940,7 @@ Both functions compare the **overall level** (computed from total XP across all 
 | `streak_30` | Unstoppable | Recurring task streak of 30 | *(in development, slot 13)* |
 
 **Arcade unlock model:** games unlock by achievement *count*, not identity. A user with N achievements earned (any) may play the first N enabled games returned from `arcade_games` by `sort_order`. The "Arcade Game" column shows the seeded/default slot; admins can change titles, enabled state, order, and script file from **Admin > Gamify > Arcade Games**. When a new enabled game is released at slot N, all users with >= N achievements gain access automatically.  
-Each achievement card displays the associated game title so users know what they are working toward. A purple "game available" badge is shown on cards where the slot is accessible but the specific achievement is not yet earned.
+The Progress **Games** section displays all enabled game cards separately from achievements, with titles and descriptions on separate lines. Unlocked games use the purple `gamif-ach-game-ready` style. Locked game buttons are disabled and share the `gamif-ach-locked` style with locked achievements; a short prompt gives the remaining achievement count required to unlock each game.
 
 The `skill_level_5` and `skill_level_10` achievements check the user's **overall level** (computed from total XP across all skills), not any individual skill's level.
 
@@ -2270,5 +2270,5 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.26.3*
+*End of Technical Reference Manual — TaskIt! v1.26.4*
 

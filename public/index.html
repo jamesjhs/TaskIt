@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.26.3" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.26.3" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.26.4" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.26.4" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.26.3" />
+  <link rel="manifest" href="/manifest.json?v=1.26.4" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.26.3" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.26.3" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.26.4" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.26.4" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.26.3" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -961,7 +961,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.26.3" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1082,7 +1082,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.26.3</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.26.4</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1845,7 +1845,7 @@
         <!-- Achievements -->
         <p class="detail-section-title" style="margin-top:16px">🏆 Achievements</p>
         <div id="gamifAchievementsList" class="gamif-ach-grid"></div>
-        <p class="detail-section-title" style="margin-top:16px">🎮 Unlocked games</p>
+        <p class="detail-section-title" style="margin-top:16px">🎮 Games</p>
         <div id="gamifArcadeGamesList" class="gamif-ach-grid"></div>
         <!-- Streaks -->
         <p class="detail-section-title" style="margin-top:16px">🔥 Streaks</p>
@@ -1967,7 +1967,7 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=1.26.3" width="48" height="48" alt="" /> TaskIt!</div>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.26.4" width="48" height="48" alt="" /> TaskIt!</div>
     <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
@@ -2078,7 +2078,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.26.3" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2963,7 +2963,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '1.26.3';
+window.APP_VERSION = '1.26.4';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -6425,17 +6425,19 @@ function renderArcadeGameCards(achievements, isAdmin) {
   const container = document.getElementById('gamifArcadeGamesList');
   if (!container) return;
   container.replaceChildren();
-  if (!keys.length) {
+  if (!ARCADE_GAME_ORDER.length) {
     const message = document.createElement('p');
     message.className = 'arcade-unlock-message';
-    message.textContent = ARCADE_GAME_ORDER.length ? 'Earn an achievement to unlock your first game.' : 'No games available yet.';
+    message.textContent = 'No games available yet.';
     container.appendChild(message);
   }
-  for (const key of keys) {
+  for (const [index, key] of ARCADE_GAME_ORDER.entries()) {
     const game = ARCADE_GAMES[key];
+    const unlocked = unlockedArcadeKeys.has(key);
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'gamif-ach gamif-ach-game-ready arcade-playable';
+    card.className = unlocked ? 'gamif-ach gamif-ach-game-ready arcade-playable' : 'gamif-ach gamif-ach-locked arcade-game-locked';
+    card.disabled = !unlocked;
     card.dataset.arcadeKey = key;
     const title = document.createElement('span');
     title.className = 'gamif-ach-name';
@@ -6445,6 +6447,13 @@ function renderArcadeGameCards(achievements, isAdmin) {
     description.className = 'gamif-ach-desc';
     description.textContent = game.subtitle;
     card.append(title, description);
+    if (!unlocked) {
+      const remaining = index + 1 - earnedCount;
+      const requirement = document.createElement('span');
+      requirement.className = 'gamif-ach-date';
+      requirement.textContent = 'Earn ' + remaining + (earnedCount ? ' more' : '') + ' achievement' + (remaining === 1 ? '' : 's') + ' to unlock.';
+      card.appendChild(requirement);
+    }
     container.appendChild(card);
   }
 }
@@ -8401,7 +8410,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.26.3', badge: '/icons/notification-badge-96x96.png?v=1.26.3', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.26.4', badge: '/icons/notification-badge-96x96.png?v=1.26.4', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -9314,7 +9323,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.26.3"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.26.4"></script>
 <script>
 // ========== Loot Drop Modal ==========
 

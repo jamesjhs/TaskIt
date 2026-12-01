@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.26.3** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.26.4** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -406,7 +406,7 @@ Your top-XP skill also earns you a **dynamic title** shown on your profile, base
 
 ### 🕹️ TaskIt! Arcade
 
-The **TaskIt! Arcade** is an admin-managed catalogue of mini-games attached to achievement slots. Once you unlock an arcade slot, tap the game-ready badge in the **⭐ Progress** tab to open the Arcade and play. Press **Esc** or tap **↩ Back to Tasks** to return to the app at any time.
+The **TaskIt! Arcade** is an admin-managed catalogue of mini-games. The **⭐ Progress → Games** section shows all enabled games, with each name and description on separate lines. Locked games have dimmed icons and text, cannot be opened, and briefly show how many achievements you still need. Each earned achievement unlocks the next game in the catalogue. Tap an unlocked game to play. Press **Esc** or tap **↩ Back to Tasks** to return to the app at any time.
 
 Site administrators can add compatible JavaScript game modules through **Admin → Gamify → Arcade Games**. Contributor instructions are available at `/arcade-game-guide.html`.
 
@@ -530,4 +530,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.26.3 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.26.4 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

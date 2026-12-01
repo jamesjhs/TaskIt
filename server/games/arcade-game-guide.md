@@ -2,7 +2,7 @@
 
 Agent-readable Markdown companion to [the HTML guide](public/arcade-game-guide.html). This duplicates the guide content, including examples and integration requirements; keep both versions in sync when updating the contract. All repository paths below are relative to the repository root unless stated otherwise.
 
-v1.26.3 · a complete guide for contributors and coding agents
+v1.26.4 · a complete guide for contributors and coding agents
 
 **Contents**
 
@@ -179,7 +179,7 @@ Use **+ Add** at the bottom of the list to create a placeholder with “New game
 
 Use the ▴ and ▾ buttons beside a game to change its position. Games without a selected script can be saved and moved too. The list shows the position before each title; the buttons save the new order immediately. Use the pencil to edit a game or the red X to delete it; deletion still asks for confirmation.
 
-Ordinary users unlock the first N enabled games after earning N achievements. Sort order controls that sequence (ties sort by title); Admins can preview every game. Any earned achievement unlocks the next enabled game, regardless of its type. Unlocked games appear in their own section, independently of achievement badges.
+Ordinary users unlock the first N enabled games after earning N achievements. Sort order controls that sequence (ties sort by title); Admins can preview every game. Any earned achievement unlocks the next enabled game, regardless of its type. All enabled games appear in Progress → Games, independently of achievement badges, with names and descriptions on separate lines. Locked games are disabled, use the same dimmed icons and text as locked achievements, and show the remaining achievement count needed to unlock them.
 
 ### Include dependencies in the game code
 

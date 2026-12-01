@@ -173,9 +173,18 @@ body.arcade-open { overflow: hidden; }
   opacity: .85;
 }
 
-/* Game-ready: game slot is accessible by achievement count but this specific
-   achievement hasn't been earned yet. Purple tint to distinguish from both
-   the green (earned+playable) and grey (locked, no access) states. */
+/* Keep each game's title, description and unlock prompt on separate lines. */
+#gamifArcadeGamesList .gamif-ach-name,
+#gamifArcadeGamesList .gamif-ach-desc,
+#gamifArcadeGamesList .gamif-ach-date {
+  display: block;
+}
+
+.arcade-game-locked {
+  cursor: default;
+}
+
+/* Games accessible by achievement count use a purple tint. */
 .gamif-ach-game-ready {
   background: #f5f3ff;
   border-color: #a78bfa;

@@ -68,7 +68,7 @@
 <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
   <article class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 <h1>TaskIt! Arcade Game Creation and Integration Manual</h1>
-<p class="lead">v<span class="page-version">1.26.3</span> · a complete guide for contributors and coding agents</p>
+<p class="lead">v<span class="page-version">1.26.4</span> · a complete guide for contributors and coding agents</p>
 <nav class="toc" aria-label="Guide contents"><strong>Contents</strong><ol><li><a href="#mental-model">Mental Model</a></li>
 <li><a href="#prerequisites">Get TaskIt running</a></li>
 <li><a href="#file-placement">Know where everything goes</a></li>
@@ -227,7 +227,7 @@ npm run dev</code></pre>
 
 <p>Use the ▴ and ▾ buttons beside a game to change its position. Games without a selected script can be saved and moved too. The list shows the position before each title; the buttons save the new order immediately. Use the pencil to edit a game or the red X to delete it; deletion still asks for confirmation.</p>
 
-<p>Ordinary users unlock the first N enabled games after earning N achievements. Sort order controls that sequence (ties sort by title); Admins can preview every game. Any earned achievement unlocks the next enabled game, regardless of its type. Unlocked games appear in their own section, independently of achievement badges.</p>
+<p>Ordinary users unlock the first N enabled games after earning N achievements. Sort order controls that sequence (ties sort by title); Admins can preview every game. Any earned achievement unlocks the next enabled game, regardless of its type. All enabled games appear in Progress → Games, independently of achievement badges, with names and descriptions on separate lines. Locked games are disabled, use the same dimmed icons and text as locked achievements, and show the remaining achievement count needed to unlock them.</p>
 
 <h3 id="dependencies">Include dependencies in the game code</h3>
 
@@ -450,7 +450,7 @@ Explain which Title and Script File to select in Admin. No separate registration
 
 <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-6 mt-auto">
   <div class="max-w-5xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-slate-400">
-    <p>TaskIt! v<span class="page-version">1.26.3</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
+    <p>TaskIt! v<span class="page-version">1.26.4</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
   </div>
 </footer>
 <script src="/js/version.js"></script>

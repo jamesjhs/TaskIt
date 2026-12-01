@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.25.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.26.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -132,6 +132,12 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v1.26.1
+
+- A first-login welcome guide introduces tasks, optional gamification and arcade handles, groups, two-factor authentication, and app installation before opening the first-task form.
+- The guide is remembered per account from its first display, with coordinated startup prompts and navigation that follows the user's gamification choice.
+- Login and registration screens include a back button to the main splash page.
 
 ### v1.25.2
 

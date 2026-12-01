@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.25.2" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.25.2" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.26.1" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.26.1" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.25.2" />
+  <link rel="manifest" href="/manifest.json?v=1.26.1" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.25.2" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.25.2" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.26.1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.26.1" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.26.1" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -961,7 +961,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.26.1" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1082,7 +1082,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.25.2</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.26.1</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1967,8 +1967,8 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=1.25.2" width="48" height="48" alt="" /> TaskIt!</div>
-    <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 5 · A fresh start</p>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.26.1" width="48" height="48" alt="" /> TaskIt!</div>
+    <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
       <div class="welcome-illustration" aria-hidden="true">👋</div>
@@ -1996,9 +1996,33 @@
         <label><input type="radio" name="welcomeGamification" id="welcomeGamificationOn" value="on" checked /><span><strong>Yes, keep the fun on</strong><small>Celebrate the small wins along the way.</small></span></label>
         <label><input type="radio" name="welcomeGamification" id="welcomeGamificationOff" value="off" /><span><strong>Just tasks for me</strong><small>A simpler view, with your progress preserved.</small></span></label>
       </fieldset>
-      <p class="welcome-small">You can change this any time in Profile. If you keep gamification on, you can choose your handle next.</p>
+      <p class="welcome-small">You can change this any time in Profile. If you keep gamification on, we’ll explain the rewards and help you choose a handle.</p>
     </div>
     <div id="welcomeStep3" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">🌟</div>
+      <h2 tabindex="-1">Small wins, bigger adventures</h2>
+      <p>Getting things done is the goal. These little rewards make the journey more fun.</p>
+      <dl class="welcome-feature-list">
+        <div><dt>⚡ XP: points for progress</dt><dd>Earn experience points as you complete eligible tasks and take other steps forward.</dd></div>
+        <div><dt>📈 Levels: watch yourself grow</dt><dd>Your XP adds up. Earn enough and you’ll reach the next level, celebrating the effort you’ve put in.</dd></div>
+        <div><dt>🎁 Collectables: little surprises</dt><dd>Actions that earn XP can drop a collectable. Keep it for your collection or recycle it for bonus XP.</dd></div>
+        <div><dt>🏅 Achievements: milestones worth marking</dt><dd>Unlock badges as you reach goals, like completing your first task or building a streak.</dd></div>
+        <div><dt>🎮 Games: a playful break</dt><dd>Some achievements unlock arcade games. Levelling up also earns arcade tokens for extra play time.</dd></div>
+      </dl>
+      <p class="welcome-small">Visit Progress to see your XP, levels, achievements, collection, and unlocked games.</p>
+    </div>
+    <div id="welcomeStep4" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">👥</div>
+      <h2 tabindex="-1">Good things happen together</h2>
+      <p>Groups give your household, friends, or team a shared place to organise tasks. Think “Take the bins out” at home or “Plan our next get-together” with friends.</p>
+      <ol class="welcome-task-steps">
+        <li><strong>Create a group or join one</strong><span>Open Groups to create your own, or join using an invite from someone you know.</span></li>
+        <li><strong>Add a shared task</strong><span>When creating a task, choose your group instead of Personal. Add the details and assign group members so everyone knows who’s doing what.</span></li>
+        <li><strong>Keep the right people in the loop</strong><span>Shared tasks appear in the creator’s and assigned members’ task lists, making it easier to follow progress together.</span></li>
+      </ol>
+      <p class="welcome-small">Groups are optional. Leave a task set to Personal when it’s just for you.</p>
+    </div>
+    <div id="welcomeStep5" class="welcome-step hidden">
       <div class="welcome-illustration" aria-hidden="true">🏆</div>
       <h2 tabindex="-1">Put your name on the scoreboard</h2>
       <p>Choose a gamification handle for your arcade high scores. Your account username and email stay private.</p>
@@ -2008,7 +2032,14 @@
       </div>
       <p id="welcomeHandleHint" class="welcome-small">Use 2–10 letters, numbers, spaces, hyphens, or underscores. This is optional: leave it blank and tap Next to choose later in Profile.</p>
     </div>
-    <div id="welcomeStep4" class="welcome-step hidden">
+    <div id="welcomeStep6" class="welcome-step hidden">
+      <div class="welcome-illustration" aria-hidden="true">🔐</div>
+      <h2 tabindex="-1">A little extra protection</h2>
+      <p>We recommend keeping two-factor authentication (2FA) turned on. It’s enabled by default for new accounts.</p>
+      <div class="welcome-tip"><strong>Two simple checks when you sign in</strong><br />After you enter your password, we email you a short, one-time code. Enter that code to finish signing in. This helps keep someone out even if they know your password.</div>
+      <p class="welcome-small">No extra app needed. Just keep access to your email inbox. You can manage this in Profile under Two-Factor Authentication.</p>
+    </div>
+    <div id="welcomeStep7" class="welcome-step hidden">
       <div class="welcome-illustration" aria-hidden="true">📲</div>
       <h2 tabindex="-1">Make yourself at home</h2>
       <p>We recommend installing TaskIt! as an app for the best experience: a place on your home screen, a cleaner launch, and easy access every day.</p>
@@ -2047,7 +2078,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.26.1" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2115,7 +2146,7 @@
         <div class="form-group">
           <label>Group</label>
           <select id="taskGroup" class="select" onchange="loadGroupMembersForTask()">
-            <option value="">Personal (no group)</option>
+            <option value="">Personal (no groups created yet)</option>
           </select>
         </div>
         <!-- Sub-tasks section — sits directly below Group -->
@@ -2926,7 +2957,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '1.25.2';
+window.APP_VERSION = '1.26.1';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -3466,11 +3497,26 @@ let _welcomeStep = 0;
 let _welcomeBusy = false;
 let _welcomeDataReady = Promise.resolve();
 
+async function maybeStartWelcomeGuide(state) {
+  if (!state || state.seen || state.completed) return;
+  const requestToken = token;
+  const result = await api('POST', '/users/me/onboarding/seen');
+  if (result?.showGuide && token === requestToken && currentUser) {
+    startWelcomeGuide(state.gamificationEnabled);
+  }
+}
+
+function getWelcomeSteps() {
+  return document.getElementById('welcomeGamificationOn').checked
+    ? [0, 1, 2, 3, 4, 5, 6, 7]
+    : [0, 1, 2, 4, 6, 7];
+}
+
 function updateWelcomeProgress() {
-  const enabled = document.getElementById('welcomeGamificationOn').checked;
-  const total = enabled ? 5 : 4;
-  const position = _welcomeStep === 4 && !enabled ? 4 : _welcomeStep + 1;
-  const captions = ['A fresh start', 'Your first task', 'Your kind of motivation', 'Your scoreboard name', 'Ready when you are'];
+  const steps = getWelcomeSteps();
+  const total = steps.length;
+  const position = steps.indexOf(_welcomeStep) + 1;
+  const captions = ['A fresh start', 'Your first task', 'Your kind of motivation', 'How rewards work', 'Better together', 'Your scoreboard name', 'Keeping your account safe', 'Ready when you are'];
   document.getElementById('welcomeProgress').textContent = `Step ${position} of ${total} · ${captions[_welcomeStep]}`;
   document.getElementById('welcomeTrackFill').style.width = `${position / total * 100}%`;
 }
@@ -3479,9 +3525,9 @@ function showWelcomeStep(step) {
   _welcomeStep = step;
   updateWelcomeProgress();
   document.getElementById('welcomeBackBtn').hidden = step === 0;
-  document.getElementById('welcomeNextBtn').textContent = step === 4 ? 'Create my first task →' : 'Next →';
+  document.getElementById('welcomeNextBtn').textContent = step === 7 ? 'Create my first task →' : 'Next →';
   document.getElementById('welcomeError').hidden = true;
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 8; index++) {
     document.getElementById('welcomeStep' + index).classList.toggle('hidden', index !== step);
   }
   const heading = document.getElementById('welcomeStep' + step).querySelector('h1, h2');
@@ -3523,7 +3569,7 @@ async function advanceWelcomeGuide() {
         document.getElementById('welcomeHandle').value = arcadePseudonym || '';
       }
     }
-    if (_welcomeStep === 3) {
+    if (_welcomeStep === 5) {
       const name = normalizeArcadePseudonym(document.getElementById('welcomeHandle').value);
       if (name) {
         const error = validateArcadePseudonymInput(name);
@@ -3534,9 +3580,9 @@ async function advanceWelcomeGuide() {
         renderArcadePseudonymControls();
       }
     }
-    if (_welcomeStep < 4) {
-      const skipHandle = _welcomeStep === 2 && !document.getElementById('welcomeGamificationOn').checked;
-      showWelcomeStep(skipHandle ? 4 : _welcomeStep + 1);
+    if (_welcomeStep < 7) {
+      const steps = getWelcomeSteps();
+      showWelcomeStep(steps[steps.indexOf(_welcomeStep) + 1]);
     } else {
       await _welcomeDataReady;
       const saved = await api('POST', '/users/me/onboarding');
@@ -3596,8 +3642,8 @@ async function installFromWelcomeGuide() {
 document.getElementById('welcomeNextBtn').addEventListener('click', advanceWelcomeGuide);
 document.getElementById('welcomeBackBtn').addEventListener('click', () => {
   if (!_welcomeBusy && _welcomeStep > 0) {
-    const skipHandle = _welcomeStep === 4 && !document.getElementById('welcomeGamificationOn').checked;
-    showWelcomeStep(skipHandle ? 2 : _welcomeStep - 1);
+    const steps = getWelcomeSteps();
+    showWelcomeStep(steps[steps.indexOf(_welcomeStep) - 1]);
   }
 });
 document.getElementById('welcomeGamificationOn').addEventListener('change', updateWelcomeProgress);
@@ -3633,11 +3679,15 @@ async function initApp() {
   _startupPromptsPaused = true;
   const initToken = token;
   let welcomeState = null;
-  try { welcomeState = await api('GET', '/users/me/onboarding'); }
-  catch { toast('Could not load your welcome preferences. Reload to try again.', 'error'); }
+  try {
+    welcomeState = await api('GET', '/users/me/onboarding');
+    await maybeStartWelcomeGuide(welcomeState);
+  } catch {
+    welcomeState = null;
+    toast('Could not load your welcome preferences. Reload to try again.', 'error');
+  }
   if (token !== initToken || !currentUser) return;
-  _startupPromptsPaused = !welcomeState || !welcomeState.completed;
-  if (welcomeState && !welcomeState.completed) startWelcomeGuide(welcomeState.gamificationEnabled);
+  _startupPromptsPaused = !welcomeState || _onboardingActive;
   document.getElementById('landingPage').classList.add('hidden');
   document.getElementById('authPage').classList.add('hidden');
   document.getElementById('appPage').classList.remove('hidden');
@@ -8228,7 +8278,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.25.2', badge: '/icons/notification-badge-96x96.png?v=1.25.2', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.26.1', badge: '/icons/notification-badge-96x96.png?v=1.26.1', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -9141,7 +9191,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.25.2"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.26.1"></script>
 <script>
 // ========== Loot Drop Modal ==========
 

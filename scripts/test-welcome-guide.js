@@ -35,7 +35,7 @@ function browser() {
   const requests = [], storage = new Map(), opened = [];
   const context = vm.createContext({
     document: { getElementById: get }, navigator: { userAgent: 'test-browser' },
-    currentUser: { id: 'first-user' }, gamificationEnabled: true, arcadePseudonym: '',
+    currentUser: { id: 'first-user' }, token: 'test-token', gamificationEnabled: true, arcadePseudonym: '',
     PWA_INSTALL_PROMPTED_KEY: 'install', deferredPwaInstallPrompt: null,
     localStorage: { setItem: (key, value) => storage.set(key, value) },
     isRunningAsPwa: () => false, getPwaInstallPromptKey: () => 'install:first-user',
@@ -51,6 +51,24 @@ function browser() {
 }
 
 async function testBrowser() {
+  const firstLogin = browser();
+  firstLogin.context.api = async (method, url) => {
+    assert.equal(method, 'POST');
+    assert.equal(url, '/users/me/onboarding/seen');
+    return { showGuide: true };
+  };
+  await firstLogin.context.maybeStartWelcomeGuide({ completed: false, seen: false, gamificationEnabled: true });
+  assert.equal(firstLogin.run('_onboardingActive'), true);
+  for (const state of [{ completed: false, seen: true }, { completed: true, seen: true }, { completed: true }]) {
+    const returning = browser();
+    returning.context.api = async () => { throw Error('Seen guides must not be started again'); };
+    await returning.context.maybeStartWelcomeGuide(state);
+    assert.equal(returning.run('_onboardingActive'), false, 'Seen or completed guides never repeat');
+  }
+  const secondDevice = browser();
+  secondDevice.context.api = async () => ({ showGuide: false });
+  await secondDevice.context.maybeStartWelcomeGuide({ completed: false, seen: false, gamificationEnabled: true });
+  assert.equal(secondDevice.run('_onboardingActive'), false, 'A concurrent login cannot show an already claimed guide');
   for (const enabled of [true, false]) {
     const { context, get, requests, opened, run } = browser();
     context.startWelcomeGuide(true);
@@ -69,26 +87,48 @@ async function testBrowser() {
     assert.equal(context.gamificationEnabled, enabled);
     assert.equal(run('_welcomeStep'), enabled ? 3 : 4);
     if (enabled) {
-      assert.match(get('welcomeProgress').textContent, /Step 4 of 5/);
+      assert.match(get('welcomeProgress').textContent, /Step 4 of 8/);
+      for (const topic of ['XP: points', 'Levels:', 'Collectables:', 'Achievements:', 'Games:']) {
+        assert.ok(html.includes(topic), 'Rewards explain ' + topic);
+      }
+      await context.advanceWelcomeGuide();
+      assert.equal(run('_welcomeStep'), 4, 'Groups follow the rewards explanation');
+      get('welcomeBackBtn').listeners.click();
+      assert.equal(run('_welcomeStep'), 3, 'Back from groups returns to rewards when enabled');
+      await context.advanceWelcomeGuide();
+      await context.advanceWelcomeGuide();
+      assert.equal(run('_welcomeStep'), 5, 'Handle setup follows the explainers');
       get('welcomeHandle').value = ' TaskHero ';
       await context.advanceWelcomeGuide();
       assert.equal(context.arcadePseudonym, 'TaskHero');
       assert.equal(requests[1][1], '/gamification/arcade/pseudonym');
       assert.equal(requests[1][2].pseudonym, 'TaskHero');
-      assert.match(get('welcomeProgress').textContent, /Step 5 of 5/);
+      assert.match(get('welcomeProgress').textContent, /Step 7 of 8/);
     } else {
-      assert.match(get('welcomeProgress').textContent, /Step 4 of 4/);
+      assert.match(get('welcomeProgress').textContent, /Step 4 of 6/);
       get('welcomeBackBtn').listeners.click();
-      assert.equal(run('_welcomeStep'), 2, 'Back skips the handle step when gamification is off');
+      assert.equal(run('_welcomeStep'), 2, 'Back from groups skips rewards when gamification is off');
       await context.advanceWelcomeGuide();
+      assert.equal(run('_welcomeStep'), 4, 'Groups are explained even with gamification off');
+      await context.advanceWelcomeGuide();
+      assert.equal(run('_welcomeStep'), 6, 'Gamification opt-out skips handle setup');
     }
+    assert.equal(run('_welcomeStep'), 6, 'Both paths explain two-factor authentication before installation');
+    assert.match(html, /two-factor authentication \(2FA\) turned on/);
+    assert.match(html, /we email you a short, one-time code/);
+    await context.advanceWelcomeGuide();
+    assert.equal(run('_welcomeStep'), 7);
+    assert.match(get('welcomeProgress').textContent, enabled ? /Step 8 of 8/ : /Step 6 of 6/);
+    get('welcomeBackBtn').listeners.click();
+    assert.equal(run('_welcomeStep'), 6, 'Back from installation returns to the security explanation');
+    await context.advanceWelcomeGuide();
     // Both native prompt dismissal and unsupported browsers stay in the guide.
     await context.installFromWelcomeGuide();
     assert.match(get('welcomeInstallStatus').textContent, /browser menu/);
     context.deferredPwaInstallPrompt = { prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) };
     await context.installFromWelcomeGuide();
     assert.match(get('welcomeInstallStatus').textContent, /No problem/);
-    assert.equal(run('_welcomeStep'), 4);
+    assert.equal(run('_welcomeStep'), 7);
     await context.advanceWelcomeGuide();
     assert.equal(requests.at(-1)[1], '/users/me/onboarding');
     assert.equal(get('welcomeGuide').classList.contains('hidden'), true);
@@ -107,7 +147,7 @@ async function testBrowser() {
   assert.equal(run('_welcomeStep'), 2, 'Failed preferences cannot advance the guide');
   assert.equal(get('welcomeError').textContent, 'Connection lost');
   assert.equal(get('welcomeNextBtn').disabled, false);
-  context.showWelcomeStep(4);
+  context.showWelcomeStep(7);
   await context.advanceWelcomeGuide();
   assert.equal(run('_onboardingActive'), true, 'Failed completion can be retried');
   assert.equal(get('appPage').inert, true);
@@ -123,21 +163,21 @@ async function testBrowser() {
 
   const handle = browser();
   handle.context.startWelcomeGuide(true);
-  handle.context.showWelcomeStep(3);
+  handle.context.showWelcomeStep(5);
   handle.get('welcomeHandle').value = 'x';
   await handle.context.advanceWelcomeGuide();
-  assert.equal(handle.run('_welcomeStep'), 3, 'Invalid handles stay on the handle step');
+  assert.equal(handle.run('_welcomeStep'), 5, 'Invalid handles stay on the handle step');
   assert.match(handle.get('welcomeError').textContent, /at least 2/);
   handle.get('welcomeHandle').value = 'ValidName';
   handle.context.api = async () => { throw Error('Choose a different pseudonym'); };
   await handle.context.advanceWelcomeGuide();
-  assert.equal(handle.run('_welcomeStep'), 3, 'Server validation can be corrected inline');
+  assert.equal(handle.run('_welcomeStep'), 5, 'Server validation can be corrected inline');
   assert.equal(handle.get('welcomeError').textContent, 'Choose a different pseudonym');
   handle.get('welcomeHandle').value = '';
   await handle.context.advanceWelcomeGuide();
-  assert.equal(handle.run('_welcomeStep'), 4, 'A blank handle can be skipped without an API call');
+  assert.equal(handle.run('_welcomeStep'), 6, 'A blank handle can be skipped without an API call');
   handle.get('welcomeBackBtn').listeners.click();
-  assert.equal(handle.run('_welcomeStep'), 3, 'Back includes the handle step when gamification is on');
+  assert.equal(handle.run('_welcomeStep'), 5, 'Back includes the handle step when gamification is on');
 
   const installed = browser();
   installed.context.startWelcomeGuide(true);
@@ -189,18 +229,25 @@ async function main() {
     assert.equal(response.status, 200);
     return response.json();
   };
-  assert.deepEqual(await request('/users/me/onboarding'), { completed: false, gamificationEnabled: true });
+  assert.deepEqual(await request('/users/me/onboarding'), { completed: false, seen: false, gamificationEnabled: true });
+  assert.deepEqual(await request('/users/me/two-factor'), { enabled: true }, 'New accounts have 2FA enabled before the guide opens');
+  assert.deepEqual(await request('/users/me/onboarding/seen', 'POST'), { showGuide: true });
+  assert.deepEqual(await request('/users/me/onboarding/seen', 'POST'), { showGuide: false });
+  assert.deepEqual(await request('/users/me/onboarding'), { completed: false, seen: true, gamificationEnabled: true },
+    'First display is remembered even if the guide is abandoned before completion');
+  assert.equal(db.prepare('SELECT onboarding_seen FROM users WHERE id = ?').get('existing-user').onboarding_seen, 0);
   await request('/gamification/arcade/pseudonym', 'PUT', { pseudonym: 'TaskHero' });
   assert.equal((await request('/gamification/profile')).arcadePseudonym, 'TaskHero');
   await request('/gamification/opt-in', 'PATCH', { enabled: false });
-  assert.deepEqual(await request('/users/me/onboarding'), { completed: false, gamificationEnabled: false });
+  assert.deepEqual(await request('/users/me/onboarding'), { completed: false, seen: true, gamificationEnabled: false });
   await request('/users/me/onboarding', 'POST');
   await request('/users/me/onboarding', 'POST');
-  assert.deepEqual(await request('/users/me/onboarding'), { completed: true, gamificationEnabled: false });
+  assert.deepEqual(await request('/users/me/onboarding'), { completed: true, seen: true, gamificationEnabled: false });
   assert.equal((await request('/gamification/profile')).noticeSeen, true);
   assert.equal(db.prepare('SELECT gamification_notice_seen FROM users WHERE id = ?').get('existing-user').gamification_notice_seen, 0,
     'Completion is scoped to the authenticated account');
   assert.equal((await fetch(base + '/users/me/onboarding')).status, 401);
+  assert.equal((await fetch(base + '/users/me/onboarding/seen', { method: 'POST' })).status, 401);
   await testBrowser();
   console.log('Welcome guide registration, persistence, choices, quiet startup, installation, retries, and first-task handoff passed.');
 }

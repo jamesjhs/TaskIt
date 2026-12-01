@@ -25,13 +25,21 @@ function isValidTimeZone(value: unknown): value is string {
 router.use(authMiddleware);
 
 router.get('/me/onboarding', (req: Request, res: Response): void => {
-  const user = db.prepare('SELECT onboarding_completed, gamification_enabled FROM users WHERE id = ?')
-    .get(req.user!.id) as { onboarding_completed: number; gamification_enabled: number };
-  res.json({ completed: !!user.onboarding_completed, gamificationEnabled: !!user.gamification_enabled });
+  const user = db.prepare('SELECT onboarding_completed, onboarding_seen, gamification_enabled FROM users WHERE id = ?')
+    .get(req.user!.id) as { onboarding_completed: number; onboarding_seen: number; gamification_enabled: number };
+  res.json({ completed: !!user.onboarding_completed, seen: !!(user.onboarding_seen || user.onboarding_completed),
+    gamificationEnabled: !!user.gamification_enabled });
+});
+
+router.post('/me/onboarding/seen', (req: Request, res: Response): void => {
+  // Claim the first display atomically, including simultaneous logins on different devices.
+  const result = db.prepare('UPDATE users SET onboarding_seen = 1 WHERE id = ? AND onboarding_seen = 0 AND onboarding_completed = 0')
+    .run(req.user!.id);
+  res.json({ showGuide: result.changes === 1 });
 });
 
 router.post('/me/onboarding', (req: Request, res: Response): void => {
-  db.prepare('UPDATE users SET onboarding_completed = 1, gamification_notice_seen = 1 WHERE id = ?')
+  db.prepare('UPDATE users SET onboarding_completed = 1, onboarding_seen = 1, gamification_notice_seen = 1 WHERE id = ?')
     .run(req.user!.id);
   res.json({ completed: true });
 });

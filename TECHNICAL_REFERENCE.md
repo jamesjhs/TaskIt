@@ -1466,6 +1466,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `toggleLoginMode()` | Switches between magic-link and password login UI |
 | `handleMagicLinkSend(e)` | POST `/auth/magic-link` |
 | `handlePasswordLogin()` | POST `/auth/login`; shows OTP modal when required, otherwise stores the authenticated session directly |
+| `resetRegistrationTurnstile()` | Resets only the explicitly rendered registration widget after a failed signup; stale-widget errors are contained and trigger reinitialization. Successful signup never resets Turnstile. |
 | `handleOTPVerify()` | POST `/auth/verify-otp`; calls `storeAuth()` |
 | `cancelOTP()` | Hides OTP modal, clears `_otpSessionId` |
 | `handleLogin(e)` | Legacy combined login handler (delegates to magic/password) |

@@ -23,6 +23,7 @@
     "test:task-due-labels": "node scripts/test-task-due-labels.js",
     "test:dialog-dismissal": "node scripts/test-dialog-dismissal.js",
     "test:task-reminder-defaults": "npm run build -w server && node scripts/test-task-reminder-defaults.js",
+    "test:registration-turnstile": "node scripts/test-registration-turnstile.js",
     "test:task-rewards": "npm run build -w server && node scripts/test-task-rewards.js",
     "test:games": "npm run build -w server && node scripts/test-game-packages.js"
   },

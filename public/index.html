@@ -3105,6 +3105,18 @@ async function initTurnstile() {
   }
 }
 
+function resetRegistrationTurnstile() {
+  // Explicit rendering requires a real widget ID; never reset the implicit/default widget.
+  if (_turnstileWidgetId === null || !window.turnstile) return;
+  try {
+    window.turnstile.reset(_turnstileWidgetId);
+  } catch (err) {
+    console.warn('[Turnstile] Could not reset the registration widget; preparing a fresh challenge:', err);
+    _turnstileWidgetId = null;
+    if (_turnstileReady) initTurnstile();
+  }
+}
+
 async function handleRegister(e) {
   e.preventDefault();
   const password = document.getElementById('regPassword').value;
@@ -3132,21 +3144,12 @@ async function handleRegister(e) {
     console.debug('[Register] Registration succeeded:', data.message);
     // Registration no longer auto-logs in — user must verify email first
     document.getElementById('registerForm').reset();
-    if (_turnstileWidgetId !== null && window.turnstile) {
-      window.turnstile.reset(_turnstileWidgetId);
-    } else if (window.turnstile) {
-      window.turnstile.reset();
-    }
     showTab('login');
     toast(data.message || 'Registration successful! Check your email to verify your account.', 'info');
   } catch (err) {
     console.error('[Register] Registration error:', err.message || err);
     toast(err.message, 'error');
-    if (_turnstileWidgetId !== null && window.turnstile) {
-      window.turnstile.reset(_turnstileWidgetId);
-    } else if (window.turnstile) {
-      window.turnstile.reset();
-    }
+    resetRegistrationTurnstile();
   }
 }
 

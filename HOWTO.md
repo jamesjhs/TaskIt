@@ -32,7 +32,7 @@ Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ## Introduction
 
-**TaskIt!** is a self-hosted, collaborative task management application. It runs as a Node.js server with a built-in web front-end and an Android app. Features include:
+**TaskIt!** is a self-hosted, collaborative task management application. It runs as a Node.js server with a built-in web front-end and an installable PWA. Features include:
 
 - Personal and group task management with statuses, due dates, and assignees
 - Recurring tasks — automatically create the next occurrence when a task is completed

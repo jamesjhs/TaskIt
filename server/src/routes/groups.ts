@@ -532,7 +532,7 @@ router.delete('/:id', (req: Request, res: Response): void => {
   res.json({ message: 'Group deleted' });
 });
 
-// POST /api/groups/:id/members/:userId/promote  — promote a member to admin (Android convenience endpoint)
+// POST /api/groups/:id/members/:userId/promote — promote a member to admin
 router.post('/:id/members/:userId/promote', (req: Request, res: Response): void => {
   const requesterId = req.user!.id;
   const groupId = req.params.id;
@@ -563,7 +563,7 @@ router.post('/:id/members/:userId/promote', (req: Request, res: Response): void 
   res.json({ message: 'Member promoted to admin' });
 });
 
-// POST /api/groups/:id/members/:userId/demote  — demote an admin to member (Android convenience endpoint)
+// POST /api/groups/:id/members/:userId/demote — demote an admin to member
 router.post('/:id/members/:userId/demote', (req: Request, res: Response): void => {
   const requesterId = req.user!.id;
   const groupId = req.params.id;

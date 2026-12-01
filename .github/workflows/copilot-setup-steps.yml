@@ -29,16 +29,3 @@ jobs:
       - name: Install server dependencies
         run: |
           npm ci
-
-      - name: Set up Java for Android
-        uses: actions/setup-java@v4
-        with:
-          java-version: "21"
-          distribution: "temurin"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-levels: "35"
-          build-tools: "35.0.0"
-          ndk-version: "26.1.10909125"

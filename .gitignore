@@ -1,17 +1,10 @@
-# Gradle files
-.gradle/
+# Build output
 build/
-
-# Local configuration file (sdk path, etc)
-local.properties
 
 # Log/OS Files
 *.log
 
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
+# Generated artwork (keep web/PWA source assets and icons)
 *.png
 !public/og-image.png
 !public/RKlogo.png
@@ -20,27 +13,12 @@ captures/
 !public/favicon.png
 !public/icons/
 !public/icons/*.png
-*.aab
-*.apk
 public/collectables/
-output-metadata.json
 
 # IntelliJ
 *.iml
 .idea/
 misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
-
-# Keystore files
-*.jks
-*.keystore
-
-# Google Services (e.g. APIs or Firebase)
-google-services.json
-
-# Android Profiling
-*.hprof
 
 # Node.js
 node_modules/

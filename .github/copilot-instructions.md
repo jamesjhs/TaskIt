@@ -1,6 +1,6 @@
 # Copilot Instructions for TaskIt!
 
-**TaskIt!** is a self-hosted, cross-platform task management application with a Node.js/TypeScript backend, vanilla JS SPA frontend, and Android app.
+**TaskIt!** is a self-hosted task management web application with a Node.js/TypeScript backend, vanilla JS SPA frontend, and installable PWA.
 
 ## Build, Test & Lint Commands
 
@@ -76,12 +76,6 @@ For full schema, see `TECHNICAL_REFERENCE.md` § 4 — Database Schema.
 - `groups` — User's groups
 - `jwt` — JWT token (localStorage key: `jwt` or `jwt_persistent`)
 - `UI state vars` — `currentPage`, `selectedTaskId`, `currentGroupId`, etc.
-
-### Android App
-- Located in `android/` directory
-- Built with Android Studio, targets API 35
-- Connects to the same backend server
-- See `android/docs/` for detailed onboarding
 
 ## Key Conventions
 
@@ -174,10 +168,8 @@ db.prepare('UPDATE users SET xp = xp + ? WHERE id = ?').run(50, userId);
 
 - **Main docs:** `README.md` (features), `HOWTO.md` (deployment), `TECHNICAL_REFERENCE.md` (complete system ref)
 - **User docs:** `USER_GUIDE.md`, `public/user-guide.html`
-- **Android docs:** `android/docs/DeveloperOnboarding.md`, `TeacherOverview.md`, etc.
 - **Public assets:** `public/` (frontend + icons + PWA assets)
 - **Scripts:** `scripts/` directory for utilities
-- **Android:** `android/` directory with full Android Studio project
 
 ## Quick Start for Development
 
@@ -231,7 +223,7 @@ Open `TECHNICAL_REFERENCE.md` and update every section that describes something 
 - New environment variables → update § 3 (Configuration).
 - New services, middleware, or scheduled jobs → update the relevant architecture sections.
 - New frontend functions, global variables, or UI elements → update § 9 (Frontend Reference).
-- Changed Android integration points → update § 11 (Android).
+- Changed browser installation or PWA behavior → update § 18 (Web and PWA).
 
 If no changes were made to a section, leave it untouched.
 

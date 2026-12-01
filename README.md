@@ -2,7 +2,7 @@
 
 **Version 1.25.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
-A cross-platform task management application with a Node.js/TypeScript server, web frontend, and Android app.
+A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
 ## Features
 
@@ -29,7 +29,7 @@ A cross-platform task management application with a Node.js/TypeScript server, w
 - Group member access control — Personal (no group) tasks remain visible only to their creator; group tasks are shared only when a group is explicitly selected, and any group member can edit group task fields (title, due date, recurrence, notes, status, defer, archive); only the task creator or a group admin can delete a group task
 - **Date-only scheduling** — task due dates are date-only (no time component); all times default to midnight so you never have to think about hours. Native calendar pickers on mobile and desktop for easy date entry
 - **Relative date shortcuts** — on task date fields, type a number and choose days/weeks/months to quickly jump to *n* days/weeks/months from today; defer defaults to 1 week and previews the resulting calendar date automatically
-- **In-app Back/Forward navigation** — browser, Android, and PWA Back now closes active popup overlays from top to bottom, then returns to previous TaskIt! pages before leaving the app
+- **In-app Back/Forward navigation** — browser and PWA Back closes active popup overlays from top to bottom, then returns to previous TaskIt! pages before leaving the app
 - Calendar integration — private ICS feed for any calendar app
 - Date locale preference per user
 - User reporting and blocking
@@ -42,7 +42,7 @@ A cross-platform task management application with a Node.js/TypeScript server, w
 - **Game development** — game modules, wrapper, styles, assets, and creator guide live in `server/games`. Add the game entry script and its runtime dependencies, then select it in Admin; no manifest or companion registration file is required; start with [the game development guide](server/games/public/arcade-game-guide.html). Deploy `server/games` alongside `server/dist` and `public`.
 - **Admin-managed Arcade games** — arcade games are registered through Admin > Gamify > Arcade Games, loaded dynamically from compatible JavaScript modules, and documented for contributors in `/arcade-game-guide.html`
 - **Friends & Leaderboards** — connect with other users via invite link, QR code, or username + friend key; compete on XP leaderboards per group and across friends
-- **Persistent login** — web sessions now stay signed in by default for up to 30 days using browser storage; Android uses encrypted app storage
+- **Persistent login** — web and PWA sessions stay signed in by default for up to 30 days using browser storage
 - **Sporadic Tasks** — maintenance tasks with no fixed schedule that reappear after completion and show how long ago they were last done in friendly format with dd/mm/yyyy date (e.g. Haircut, Car service). Fully editable like regular tasks: change title, type, group, delete, or archive. Always visible at the top of the task list, collapsed by default
 - **Long-term Goals** — aspirational goals that live in a dedicated collapsible section at the bottom of the task list, outside the active task queue. Support groups, XP multipliers, and notes. Convert any goal to a deadline task with a single tap
 - **Search-ready marketing site** — landing page includes structured FAQ content, comparison copy, richer Open Graph / Twitter metadata, plus `robots.txt`, `sitemap.xml`, and `llms.txt` discovery assets
@@ -126,7 +126,6 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 | Database | SQLite via `better-sqlite3-multiple-ciphers` (SQLCipher) |
 | Auth     | JWT + bcryptjs + SQLCipher encryption at rest            |
 | Frontend | Vanilla JS, Tailwind CSS (build-time), `qrcode-generator` (client-side QR) |
-| Android  | Kotlin, Retrofit, DataStore                              |
 
 ## Security Checks
 
@@ -136,6 +135,7 @@ Run `npm run security:xss-sinks` before changing frontend rendering code. The sc
 
 ### v1.25.1
 
+- **Web/PWA focus** — removed the native Android project and Android build tooling; the app runs in the browser and can be installed as a PWA.
 - **Password login by default** — magic links remain available; users can disable or re-enable email two-factor authentication from Profile by confirming their current password.
 - **Gamification starts enabled** — the first XP gain or collectible drop shows a one-time note explaining the Profile opt-out. Disabling gamification stops new XP and drops while preserving progress.
 - **Task card status menu** — status badges sit at the top-right and offer Not started, Started, and Complete. Open menus remain above neighbouring cards, including on narrow screens.
@@ -535,12 +535,9 @@ The web frontend is served from the `public/` directory at the root URL.
 
 Open `http://localhost:3000` after starting the server. No separate build step needed.
 
-### Android
+### Installable PWA
 
-1. Open the `android/` folder in Android Studio.
-2. Sync Gradle.
-3. Run on an emulator (the app points to `http://10.0.2.2:3000` — the host machine's localhost).
-4. To use a physical device, update `BASE_URL` in `ApiClient.kt` to your machine's LAN IP.
+Open TaskIt! in your browser and use its install or Add to Home Screen option. The same web app works on desktop and mobile without a separate native build.
 
 ## API Endpoints
 
@@ -741,13 +738,12 @@ Audit date: **2026-07-27**. This section records the most common and most concer
 
 - [ ] **Medium: revisit static caching and service-worker cache invalidation.** Static JavaScript is served with `Cache-Control: public, max-age=31536000, immutable`, while filenames such as `/js/version.js`, `/js/qrcode.js`, and arcade game scripts are not generally content-hashed. The service worker versioning helps, and `/sw.js` is served with `no-cache`, but long-lived immutable caching on non-fingerprinted JavaScript can leave users running stale client code after a security fix, especially through a CDN or browser cache. Prefer filename fingerprinting for immutable assets, or reduce JavaScript cache lifetime and rely on ETags/revalidation until fingerprinting exists.
 
-- [ ] **Medium: add a security header checklist for hosting layers outside Express.** Helmet covers the Node response, but production deployments may add nginx, Cloudflare, platform static hosting, or Android WebView/browser paths. Ensure outer layers preserve `Content-Type`, `X-Content-Type-Options`, CSP, HSTS, referrer policy, permissions policy, and cache-control headers. Add HSTS at the TLS terminator if it is not already present, and verify redirects from HTTP to HTTPS before login or token-bearing routes are reachable.
+- [ ] **Medium: add a security header checklist for hosting layers outside Express.** Helmet covers the Node response, but production deployments may add nginx, Cloudflare, platform static hosting, or alternate browser hosting paths. Ensure outer layers preserve `Content-Type`, `X-Content-Type-Options`, CSP, HSTS, referrer policy, permissions policy, and cache-control headers. Add HSTS at the TLS terminator if it is not already present, and verify redirects from HTTP to HTTPS before login or token-bearing routes are reachable.
 
 - [ ] **Medium: treat public token URLs as credentials.** Calendar feeds, group invites, friend invites, magic links, and reset links are all bearer-style URLs. The code uses strong random tokens and short expiries for auth and invite flows, which is good. The concern is leakage through browser history, screenshots, logs, analytics, referrers, support tickets, and calendar clients. Continue using `Referrer-Policy` from Helmet, avoid logging full tokens in production, rotate ICS tokens on demand, and consider showing users a clearer warning that anyone with an active calendar URL can read dated task summaries until the token is rotated.
 
 - [ ] **Medium: make database encryption mandatory for production.** The README says plaintext SQLite is suitable for development but not recommended for production. That is accurate, but the code currently allows production to start without `DB_ENCRYPTION_KEY`. Because the database contains email addresses, task content, group membership, private calendar tokens, push subscriptions, hashed OTPs, password hashes, invite tokens, and SMTP/VAPID settings, production should either fail without encryption or print a very loud deployment warning that must be intentionally overridden.
 
-- [ ] **Low: set release hardening for Android.** The Android release build currently has `minifyEnabled false`, and `android:allowBackup="true"`. The app stores JWTs in `EncryptedSharedPreferences`, which is a good local control, but release builds should still enable shrinking/obfuscation, review backup behavior for token-adjacent metadata, and add a network security configuration if non-production endpoints are ever introduced. Keep the HTTPS-only production base URL, and avoid BODY-level HTTP logging outside debug builds; the current `BuildConfig.DEBUG` guard is the right pattern.
 
 ### Authentication and Authorization Weaknesses
 
@@ -778,7 +774,6 @@ Audit date: **2026-07-27**. This section records the most common and most concer
 - [ ] Add response-header tests for CSP, cache-control, `Service-Worker-Allowed`, JSON content type, static CSS/JS content type, and calendar feed `no-store`.
 - [ ] Add a production-startup configuration test that refuses missing `JWT_SECRET`, invalid/non-HTTPS `BASE_URL`, and optionally missing `DB_ENCRYPTION_KEY`.
 - [ ] Add frontend tests or lint rules for unsafe rendering sinks: new `innerHTML`, inline handlers, dynamic script paths, and user-controlled URL construction.
-- [ ] Add Android release checks for `allowBackup`, debug logging, minification, and token persistence behavior.
 
 ---
 

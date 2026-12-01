@@ -66,7 +66,7 @@
 15. [Email / SMTP System](#15-email--smtp-system)
 16. [Recurring Tasks — Spawn Logic](#16-recurring-tasks--spawn-logic)
 17. [ICS Calendar Feed](#17-ics-calendar-feed)
-18. [Android App](#18-android-app)
+18. [Web and PWA](#18-web-and-pwa)
 19. [Scripts Directory](#19-scripts-directory)
 20. [Build System & NPM Scripts](#20-build-system--npm-scripts)
 21. [Security Model Summary](#21-security-model-summary)
@@ -146,16 +146,6 @@ TaskIt/
 │       └── assets/vendor/three.min.js # Self-hosted Three.js r128 renderer
 │   └── icons/                  # PWA icons (72×72 to 512×512 PNG)
 │
-├── android/                    # Android WebView wrapper app (Gradle/Kotlin)
-│   ├── build.gradle
-│   ├── settings.gradle
-│   ├── gradle.properties
-│   ├── gradlew / gradlew.bat
-│   ├── docs/                   # Android publishing docs
-│   └── app/
-│       ├── build.gradle
-│       └── src/main/           # Kotlin source + AndroidManifest + resources
-│
 └── scripts/
     └── generate-icons.js       # Node script — generates all PWA icon sizes from source image
 ```
@@ -165,7 +155,7 @@ TaskIt/
 ## 2. Runtime Architecture & Data Flow
 
 ```
-Browser / Android WebView
+Browser / PWA
         │
         │  HTTPS (same-origin or configured CORS_ORIGIN)
         ▼
@@ -2091,22 +2081,11 @@ The `PATCH /:id/fast-forward` endpoint advances the due date by one interval **w
 
 ---
 
-## 18. Android App
+## 18. Web and PWA
 
-Location: `android/`
+The supported client is the web application in `public/`, served by the Node.js backend. It runs in desktop and mobile browsers and can be installed through the browser's install or Add to Home Screen option.
 
-The Android app is a minimal WebView wrapper. It loads the TaskIt! web app in a full-screen WebView component.
-
-| File | Description |
-|---|---|
-| `settings.gradle` | Gradle project settings |
-| `build.gradle` | Top-level build config |
-| `gradle.properties` | Gradle JVM args |
-| `app/build.gradle` | App module build config (applicationId, SDK versions, dependencies) |
-| `app/src/main/` | Kotlin source, AndroidManifest.xml, resources (layouts, icons, strings) |
-| `android/docs/` | Publishing documentation |
-
-The app does not contain any native backend logic — all data is fetched from the configured server URL.
+`public/manifest.json` supplies installation metadata and icons. `public/sw.js` supplies the service worker, offline cache fallback, and browser push handling. Installable PWA support uses the same application and build workflow as the website.
 
 ---
 

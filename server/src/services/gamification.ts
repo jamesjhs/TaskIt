@@ -10,6 +10,7 @@
  */
 
 import db from '../db';
+import { randomUUID } from 'crypto';
 
 // ---------------------------------------------------------------------------
 // Sporadic Tasks — Friendly Time Formatting
@@ -43,6 +44,7 @@ export function formatFriendlyTime(milliseconds: number): string {
 
 /** Describes a collectible item that has just dropped for a user. */
 export interface LootDropResult {
+  dropId: string;
   collectibleId: string;
   collectibleName: string;
   rarity: string;
@@ -181,6 +183,7 @@ function rollLootDrop(userId: string, xpGained: number): LootDropResult | null {
   if (!pick) return null;
 
   const result: LootDropResult = {
+    dropId: randomUUID(),
     collectibleId: pick.id,
     collectibleName: pick.name,
     rarity: pick.rarity,

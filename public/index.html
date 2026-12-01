@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.25.1" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.25.1" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.25.2" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.25.2" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.25.1" />
+  <link rel="manifest" href="/manifest.json?v=1.25.2" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.25.1" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.25.1" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.25.2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.25.2" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.25.1" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -960,7 +960,7 @@
   <div class="auth-card">
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.25.1" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1080,7 +1080,7 @@
         </div>
         <button type="submit" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.25.1</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.25.2</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1150,7 +1150,7 @@
     </div>
 
     <!-- Significantly Overdue Section -->
-    <section id="significantly-overdue-section" class="sporadic-container significantly-overdue-container">
+    <section id="significantly-overdue-section" class="sporadic-container significantly-overdue-container hidden">
       <div class="sporadic-header">
         <button id="significantly-overdue-toggle" class="toggle-btn significantly-overdue-toggle" aria-expanded="false">
           <span id="significantly-overdue-arrow">▶</span> Significantly overdue (<span id="significantly-overdue-count">0</span>)
@@ -1171,6 +1171,7 @@
     </section>
 
     <div id="taskGrid"><div class="loading">Loading tasks…</div></div>
+    <button type="button" id="taskListAddBtn" class="task-list-add-btn hidden">+ add task</button>
 
     <!-- Long-term Goals Section -->
     <section id="goals-section" class="sporadic-container" style="margin-top:16px">
@@ -1908,6 +1909,10 @@
         </div>
         <!-- Collectibles Inventory -->
         <p class="detail-section-title" style="margin-top:16px">🎒 My Collection</p>
+        <div id="pendingLootNotice" class="hidden" style="margin-bottom:12px">
+          <p style="font-size:.85rem;margin-bottom:8px">You have an unclaimed collectible.</p>
+          <button type="button" id="reviewPendingLootBtn" class="btn btn-outline btn-sm">View pending collectible</button>
+        </div>
         <div id="gamifInventoryList">
           <p style="font-size:.85rem;color:#9ca3af;font-style:italic">Complete tasks and keep loot drops to build your collection.</p>
         </div>
@@ -1981,7 +1986,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.25.1" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.25.2" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2020,7 +2025,6 @@
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
         <h2 class="modal-title" style="margin-bottom:0">Alerts</h2>
-        <button class="btn btn-sm btn-secondary" onclick="toggleNotifModal()">Close</button>
       </div>
       <div id="notificationList"><div class="loading">No alerts</div></div>
     </div>
@@ -2165,6 +2169,10 @@
               <td style="text-align:center"><input type="checkbox" id="notifyPopupOnday" style="width:16px;height:16px;accent-color:#7c3aed" /></td>
             </tr>
           </table>
+          <label id="saveTaskReminderDefaultsRow" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.78rem;color:#6b7280;cursor:pointer">
+            <span>[save as default for new tasks]</span>
+            <input type="checkbox" id="saveTaskReminderDefaults" style="width:16px;height:16px;accent-color:#7c3aed;flex-shrink:0" />
+          </label>
         </div>
       </form>
     </div>
@@ -2393,7 +2401,6 @@
         <button type="button" onclick="confirmStartTaskWithLimit(60)" class="btn btn-primary" style="min-width:84px">60 min</button>
       </div>
       <button id="startTaskBackButton" type="button" onclick="showStartTaskPrompt()" class="btn btn-secondary btn-sm hidden" style="margin-top:14px">← Back</button>
-      <button type="button" onclick="closeStartTaskModal()" class="btn btn-secondary btn-sm" style="margin-top:10px">Cancel</button>
     </div>
   </div>
 </div>
@@ -2612,7 +2619,7 @@ let activeArcadeGameInstance = null;
 let arcadeTokens = 0;
 let arcadeDailyPlayMinutes = 5;
 let arcadePseudonym = '';
-let _arcadePseudonymPromptShown = false;
+const _arcadePseudonymPromptsShown = new Set();
 let _pendingArcadeScore = null;
 
 function updateArcadeTokenDisplays(count = arcadeTokens) {
@@ -2668,8 +2675,12 @@ function validateArcadePseudonymInput(value) {
 }
 
 function maybeShowArcadePseudonymPrompt() {
-  if (!gamificationEnabled || arcadePseudonym || _arcadePseudonymPromptShown) return;
-  _arcadePseudonymPromptShown = true;
+  const userId = currentUser && currentUser.id;
+  if (!userId || !gamificationEnabled || arcadePseudonym || _arcadePseudonymPromptsShown.has(userId)) return;
+  const key = 'taskitArcadeNamePrompt:' + userId;
+  try { if (localStorage.getItem(key)) return; } catch {}
+  _arcadePseudonymPromptsShown.add(userId);
+  try { localStorage.setItem(key, '1'); } catch {}
   openArcadePseudonymModal();
 }
 
@@ -2811,8 +2822,49 @@ function enhanceMobileDatetimePickers() {
 function userLocale() { return (currentUser && currentUser.locale) || 'en-GB'; }
 function fmtDate(ts) { return new Date(ts).toLocaleDateString(userLocale()); }
 function fmtDateTime(ts) { return new Date(ts).toLocaleString(userLocale()); }
+
+// Compare local calendar days rather than elapsed hours, including across DST changes.
+function taskDueDay(ts) {
+  const date = new Date(ts);
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+}
+
+function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
+  const days = taskDueDay(ts) - taskDueDay(now);
+  if (!Number.isFinite(days)) return '';
+  if (days < 0) return status === 'complete' ? 'Due: ' + fmtDate(ts) : 'Overdue';
+  if (days === 0) return 'Due: Today';
+  if (days === 1) return 'Due: Tomorrow';
+  let period;
+  if (days < 7) {
+    period = days + ' days';
+  } else if (days < 14) {
+    const rest = days - 7;
+    period = '1 week' + (rest ? ' ' + rest + ' day' + (rest === 1 ? '' : 's') : '');
+  } else {
+    const today = new Date(taskDueDay(now) * 86400000);
+    const due = new Date(taskDueDay(ts) * 86400000);
+    const monthsAfter = amount => {
+      const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + amount, 1));
+      const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+      date.setUTCDate(Math.min(today.getUTCDate(), lastDay));
+      return date.getTime();
+    };
+    let months = (due.getUTCFullYear() - today.getUTCFullYear()) * 12 + due.getUTCMonth() - today.getUTCMonth();
+    if (monthsAfter(months) > due.getTime()) months--;
+    if (months >= 12) {
+      const years = Math.floor(months / 12);
+      period = (due.getTime() > monthsAfter(years * 12) ? 'Over ' : '') + years + ' year' + (years === 1 ? '' : 's');
+    } else if (months >= 1) {
+      period = (due.getTime() > monthsAfter(months) ? 'Over ' : '') + months + ' month' + (months === 1 ? '' : 's');
+    } else {
+      period = (days > 14 ? 'Over ' : '') + '2 weeks';
+    }
+  }
+  return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
+}
 let currentGroupId = null;
-window.APP_VERSION = '1.25.1';
+window.APP_VERSION = '1.25.2';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -3616,9 +3668,13 @@ function closeOverlayById(id) {
     else if (id === 'taskDetailModal') closeDetailModal({ updateHistory: false });
     else if (id === 'taskCompleteWarning') hideTaskCompleteWarning();
     else if (id === 'startTaskModal') closeStartTaskModal();
-    else if (id === 'lootDropModal') closeLootDropModal();
+    else if (id === 'lootDropModal') closeLootDropModal({ dismiss: true });
     else if (id === 'pwaInstallModal') dismissPwaInstallPrompt();
     else if (id === 'arcadePseudonymModal') dismissArcadePseudonymModal();
+    else if (id === 'otpModal') cancelOTP();
+    else if (id === 'setDeadlineModal') closeSetDeadlineModal();
+    else if (id === 'editSporadicLastDoneModal') closeEditSporadicLastDoneModal();
+    else if (id === 'deleteSporadicHistoryModal') closeDeleteSporadicHistoryModal();
     else el.classList.add('hidden');
   } finally {
     suppressOverlayHistory = false;
@@ -3652,6 +3708,23 @@ function initOverlayHistoryTracking() {
   });
   document.querySelectorAll('.modal-overlay').forEach(el => {
     overlayHistoryObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+function initDialogCloseButtons() {
+  document.querySelectorAll('.modal-overlay > .modal-sheet').forEach(sheet => {
+    if (sheet.querySelector('.modal-close-btn')) return;
+    const modal = sheet.parentElement;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'modal-close-btn';
+    button.textContent = '×';
+    button.setAttribute('aria-label', 'Close dialog');
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      closeOverlayById(modal.id);
+    });
+    sheet.prepend(button);
   });
 }
 
@@ -4002,8 +4075,9 @@ function renderTasks(tasks) {
 
   function buildCard(t) {
     const statusInfo = statusMeta(t.status);
-    const overdue = t.due_date && t.due_date < now && t.status !== 'complete';
-    const dueSoon = t.due_date && t.status !== 'complete' && t.due_date > now && t.due_date <= now + 24 * 60 * 60 * 1000;
+    const dueDays = t.due_date ? taskDueDay(t.due_date) - taskDueDay(now) : null;
+    const overdue = dueDays !== null && dueDays < 0 && t.status !== 'complete';
+    const dueSoon = dueDays !== null && dueDays >= 0 && dueDays <= 1 && t.status !== 'complete';
     const isUrgent = (t.type_name || '').toLowerCase() === 'urgent';
     const hasTimer = t.status === 'started' && !!t.time_limit_expires_at;
     let cardClass = 'task-card';
@@ -4044,7 +4118,7 @@ function renderTasks(tasks) {
           ${(t.recur_interval && t.recur_unit) ? `<span class="badge badge-recur">\ud83d\udd01 Every ${t.recur_interval} ${escHtml(t.recur_unit)}</span>` : ''}
         </div>
         ${t.assignees && t.assignees.length ? `<p class="task-card-meta">\ud83d\udc64 ${t.assignees.map(a => escHtml(a.username)).join(', ')}</p>` : ''}
-        ${t.due_date ? `<p class="task-card-meta ${overdue ? 'due-overdue' : ''}">\ud83d\udcc5 ${fmtDate(t.due_date)}</p>` : ''}
+        ${t.due_date ? `<p class="task-card-meta ${overdue ? 'due-overdue' : ''}" title="${escHtml(fmtDate(t.due_date))}">\ud83d\udcc5 ${escHtml(fmtTaskDueDate(t.due_date, now, t.status))}</p>` : ''}
         ${t.details ? `<p class="task-card-meta" style="margin-top:6px">${escHtml(t.details.length > 80 ? t.details.substring(0, 80) + '\u2026' : t.details)}</p>` : ''}
         ${subtaskBar}
       </div>
@@ -4052,10 +4126,12 @@ function renderTasks(tasks) {
   }
 
   if (overdueSection && overdueList && overdueCount) {
+    overdueSection.classList.toggle('hidden', significantlyOverdueTasks.length === 0);
     overdueCount.textContent = significantlyOverdueTasks.length;
     overdueList.innerHTML = significantlyOverdueTasks.map(buildCard).join('');
   }
 
+  document.getElementById('taskListAddBtn')?.classList.toggle('hidden', displayTasks.length === 0);
   if (!displayTasks.length) {
     grid.innerHTML = '<div class="loading"><div style="font-size:3rem;margin-bottom:12px">\ud83d\udccb</div><p>You have no tasks!</p><button type="button" id="emptyCreateTaskBtn" class="btn btn-primary" style="display:flex;margin:12px auto 0">Create task</button></div>';
     document.getElementById('emptyCreateTaskBtn').addEventListener('click', () => openTaskModalWithMode('task'));
@@ -4324,6 +4400,8 @@ async function confirmEditSporadicLastDone() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initDialogCloseButtons();
+  document.getElementById('reviewPendingLootBtn').addEventListener('click', reviewPendingLootDrop);
   const significantlyOverdueToggle = document.getElementById('significantly-overdue-toggle');
   document.addEventListener('click', handleTaskCardClick);
   document.addEventListener('keydown', handleTaskStatusMenuKeydown);
@@ -4333,6 +4411,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('taskCompleteCancel').addEventListener('click', hideTaskCompleteWarning);
   document.getElementById('taskCompleteWarning').addEventListener('keydown', handleTaskCompletionKeydown);
   document.getElementById('sporadicAddBtn')?.addEventListener('click', () => openTaskModalWithMode('sporadic'));
+  document.getElementById('taskListAddBtn').addEventListener('click', () => openTaskModalWithMode('task'));
   if (significantlyOverdueToggle) {
     significantlyOverdueToggle.addEventListener('click', () => {
       const list = document.getElementById('significantly-overdue-list');
@@ -4725,6 +4804,8 @@ function openTaskModalWithMode(mode) {
 // ========== Task Modal ==========
 function openTaskModal(task = null, options = {}) {
   resetSubtaskPanel();
+  document.getElementById('saveTaskReminderDefaults').checked = false;
+  document.getElementById('saveTaskReminderDefaultsRow').classList.toggle('hidden', !!task);
   const typeSelect = document.getElementById('taskType');
   typeSelect.innerHTML = '<option value="">Select type\u2026</option>';
   const sortedTypes = [...taskTypes].sort((a, b) => a.name.localeCompare(b.name));
@@ -4789,6 +4870,7 @@ function openTaskModal(task = null, options = {}) {
     }
   } else {
     document.getElementById('taskModalTitle').textContent = 'New Task';
+    typeSelect.value = sortedTypes.find(type => type.name === 'Routine' && !type.group_id && !type.created_by)?.id || '';
     editId.value = '';
     document.getElementById('taskTitle').value = '';
     document.getElementById('taskDetails').value = '';
@@ -4877,6 +4959,20 @@ async function loadGroupMembersForTask(selectedIds = []) {
     `).join('');
   } catch {
     container.innerHTML = '<span style="font-size:.9rem;color:#dc2626">Failed to load members</span>';
+  }
+}
+
+async function saveTaskReminderDefaults(body) {
+  const preferences = {
+    email: { notify_7day: body.notify7day, notify_1day: body.notify1day, notify_onday: body.notifyOnday },
+    popup: { notify_7day: body.notifyPopup7day, notify_1day: body.notifyPopup1day, notify_onday: body.notifyPopupOnday },
+  };
+  try {
+    const saved = await api('PATCH', '/users/me/notification-preferences', preferences);
+    if (!saved || !saved.prefs) throw new Error('Reminder defaults were not confirmed');
+    toast('Reminder defaults saved for new tasks.');
+  } catch (err) {
+    toast('Task saved, but reminder defaults could not be saved. Please update them from Profile.', 'error');
   }
 }
 
@@ -5038,6 +5134,7 @@ async function handleTaskSubmit(e) {
     body.isSporadic = !!isSporadic;
     body.isLongTermGoal = !!isLongTermGoal;
   }
+  const saveReminderDefaults = !editId && document.getElementById('saveTaskReminderDefaults').checked;
   try {
     if (editId) {
       await api('PATCH', '/tasks/' + editId, body);
@@ -5045,7 +5142,10 @@ async function handleTaskSubmit(e) {
       toast('Task updated!');
     } else {
       const created = await api('POST', '/tasks', body);
-      if (created && created.id) await createPendingSubtasks(created.id);
+      if (created && created.id) {
+        await createPendingSubtasks(created.id);
+        if (saveReminderDefaults) await saveTaskReminderDefaults(body);
+      }
       toast('Task created!');
     }
     resetSubtaskPanel();
@@ -5085,8 +5185,9 @@ function openDetail(task, options = {}) {
   const dueDateEl = document.getElementById('detailDueDate');
   if (task.due_date) {
     const now = Date.now();
-    const overdue = task.due_date < now && task.status !== 'complete';
-    dueDateEl.textContent = (overdue ? '\u26a0\ufe0f OVERDUE \u2014 was due: ' : '\ud83d\udcc5 Due: ') + fmtDate(task.due_date);
+    const overdue = taskDueDay(task.due_date) < taskDueDay(now) && task.status !== 'complete';
+    dueDateEl.textContent = '\ud83d\udcc5 ' + fmtTaskDueDate(task.due_date, now, task.status);
+    dueDateEl.title = fmtDate(task.due_date);
     dueDateEl.className = overdue ? 'due-overdue' : '';
     dueDateEl.style.fontSize = '.9rem'; dueDateEl.style.marginBottom = '12px';
     dueDateEl.classList.remove('hidden');
@@ -6078,10 +6179,11 @@ function showGamificationRewardNote(profile, hasDrop = false) {
   if (!userId || !profile || !profile.enabled || profile.noticeSeen ||
       (!hasDrop && !(profile.totalXp > 0)) || gamificationNotesShown.has(userId)) return;
   gamificationNotesShown.add(userId);
-  toast('Gamification is enabled. You can disable it any time from the Profile menu.', 'info', 10000);
-  api('POST', '/gamification/notice-seen').catch(() => {
-    gamificationNotesShown.delete(userId);
-  });
+  const key = 'taskitGamificationNote:' + userId;
+  let seen = false;
+  try { seen = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
+  if (!seen) toast('Gamification is enabled. You can disable it any time from the Profile menu.', 'info', 10000);
+  api('POST', '/gamification/notice-seen').catch(() => {});
 }
 
 // ========== Cookie / Storage Notice ==========
@@ -7837,7 +7939,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.25.1', badge: '/icons/notification-badge-96x96.png?v=1.25.1', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.25.2', badge: '/icons/notification-badge-96x96.png?v=1.25.2', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -8750,7 +8852,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.25.1"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.25.2"></script>
 <script>
 // ========== Loot Drop Modal ==========
 
@@ -8768,6 +8870,34 @@ let _pendingDrop = null;
 let _pendingDropRefreshTimer = null;
 let _lootDropActionInFlight = false;
 let _pendingDropRefreshVersion = 0;
+let _availablePendingDrop = null;
+const _dismissedLootDrops = new Set();
+
+function lootDropDismissalKey(drop) {
+  return (currentUser && currentUser.id || '') + ':' + (drop.dropId || drop.collectibleId);
+}
+
+function isLootDropDismissed(drop) {
+  const key = lootDropDismissalKey(drop);
+  if (_dismissedLootDrops.has(key)) return true;
+  try { return localStorage.getItem('taskitDismissedLoot:' + (currentUser && currentUser.id || '')) === key; }
+  catch { return false; }
+}
+
+function updatePendingLootNotice() {
+  const notice = document.getElementById('pendingLootNotice');
+  if (notice) notice.classList.toggle('hidden', !_availablePendingDrop || !isLootDropDismissed(_availablePendingDrop));
+}
+
+async function reviewPendingLootDrop() {
+  try {
+    const data = await api('GET', '/gamification/inventory/pending');
+    _availablePendingDrop = data && data.drop || null;
+    updatePendingLootNotice();
+    if (_availablePendingDrop) openLootDropModal(_availablePendingDrop);
+    else toast('There is no pending collectible. It may have expired.', 'info');
+  } catch (err) { toast(err.message, 'error'); }
+}
 
 // Defer until the action's own handler has finished closing/replacing its modals.
 function schedulePendingDropRefresh() {
@@ -8785,9 +8915,11 @@ async function refreshPendingDrop() {
       api('GET', '/gamification/profile').catch(() => null),
     ]);
     if (token !== requestToken || version !== _pendingDropRefreshVersion || _lootDropActionInFlight) return;
+    _availablePendingDrop = data && data.drop && (!profile || profile.enabled) ? data.drop : null;
+    updatePendingLootNotice();
     showGamificationRewardNote(profile, !!(data && data.drop));
-    if (data && data.drop && (!profile || profile.enabled)) openLootDropModal(data.drop);
-    else if (_pendingDrop) closeLootDropModal();
+    if (_availablePendingDrop && !isLootDropDismissed(_availablePendingDrop)) openLootDropModal(_availablePendingDrop);
+    else if (_pendingDrop && (!_availablePendingDrop || lootDropDismissalKey(_pendingDrop) !== lootDropDismissalKey(_availablePendingDrop))) closeLootDropModal();
   } catch (err) {
     // A recovery failure must not turn an otherwise successful action into an error.
     console.error('Failed to recover pending collectible:', err);
@@ -8835,11 +8967,17 @@ function openLootDropModal(drop) {
 }
 
 /** Closes the loot-drop modal and clears the pending drop reference. */
-function closeLootDropModal() {
+function closeLootDropModal(options = {}) {
+  if (options.dismiss && _pendingDrop) {
+    const key = lootDropDismissalKey(_pendingDrop);
+    _dismissedLootDrops.add(key);
+    try { localStorage.setItem('taskitDismissedLoot:' + (currentUser && currentUser.id || ''), key); } catch {}
+  }
   _pendingDrop = null;
   document.getElementById('lootDropModal').classList.add('hidden');
   // Reset icon to default state for next use
   document.getElementById('lootDropIcon').textContent = '🎁';
+  updatePendingLootNotice();
 }
 
 /**

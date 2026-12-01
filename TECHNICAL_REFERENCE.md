@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.25.1**
+**Version 1.25.2**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -1452,6 +1452,8 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `userLocale()` | Returns `currentUser.locale` or `'en-GB'` |
 | `fmtDate(ts)` | `toLocaleDateString(userLocale())` |
 | `fmtDateTime(ts)` | `toLocaleString(userLocale())` |
+| `taskDueDay(ts)` | Local calendar date expressed as a UTC day number for DST-safe date comparisons |
+| `fmtTaskDueDate(ts, now, status)` | Friendly card/detail due labels; days, weeks, calendar months/years, with exact dates beyond tomorrow; completed tasks are never labelled overdue |
 | `api(method, path, body)` | Wrapper for `fetch('/api' + path)` with JWT auth header; throws on non-OK; preserves `/auth/login` 401 as a friendly credentials error instead of logging out |
 | `toast(msg, type)` | Creates and auto-removes a toast notification (success/error/info) |
 | `escHtml(str)` | HTML-escapes a string (replaces `&`, `<`, `>`, `"`, `'`) |
@@ -1542,6 +1544,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `copyCurrentTaskToNew()` | Fetches source subtasks, completes the source normally, then opens a fresh task draft with its title and new subtask rows |
 | `handleTaskCardClick(event)` | Delegates status-menu and card clicks; Complete opens the popup directly without opening task detail |
 | `clearTaskFilters()` | Resets filter state and controls, collapses the panel, and reloads tasks |
+| `saveTaskReminderDefaults(body)` | After successful new-task creation, optionally PATCHes the six email/popup reminder choices to user notification preferences; preserves push settings and reports defaults failures without retrying task creation |
 | `editCurrentTask()` | Opens edit modal pre-filled with `currentDetailTask` |
 | `archiveCurrentTask()` | PATCH `/api/tasks/:id/archive` |
 | `toggleDeferSection()` | Shows/hides defer controls; defaults to 1 week from today and previews the resolved calendar date |
@@ -1578,6 +1581,9 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `removeFriend(friendId, username)` | DELETE `/api/friends/:friendId` |
 | `loadGroupLeaderboards()` | GET leaderboard for each group with gamification_enhanced |
 | `showGamificationRewardNote(profile, hasDrop)` | Shows the first-reward opt-out note once per account; POST `/api/gamification/notice-seen` persists acknowledgement |
+| `maybeShowArcadePseudonymPrompt()` | Shows the automatic arcade-name introduction once per account in this browser; localStorage remembers it across reloads |
+| `isLootDropDismissed(drop)` | Checks the per-account dismissal record for a unique reward `dropId`; later rewards remain independent even for the same collectible |
+| `reviewPendingLootDrop()` | Fetches and manually reopens an unclaimed reward from the My Collection notice |
 | `loadInventory()` | Renders owned catalogue items in colour; ignores stale loads and responses from a previous session; reports read failures instead of marking owned items unowned |
 | `renderArcadePseudonymControls()` | Syncs the Progress/Gamify arcade-name input and current-name badge from `arcadePseudonym` |
 | `saveGamifArcadePseudonym()` | Saves `/api/gamification/arcade/pseudonym` from the Progress/Gamify section; client tries PUT then PATCH/POST for compatibility |
@@ -1642,6 +1648,7 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `restoreAppState(state)` | Restores a page, task detail panel, or task editor from `popstate` history |
 | `showPage(page, options)` | Toggles the main SPA pages and writes page state unless history updates are skipped |
 | `initOverlayHistoryTracking()` | Observes `.modal-overlay` visibility changes and pushes overlay stack states into browser history |
+| `initDialogCloseButtons()` | Adds one accessible top-right × button to every dialog sheet; delegates to its existing close/cancel routine |
 | `initGlobalGestureGuards()` | Blocks multi-touch and iOS gesture events across the app shell to prevent pinch/browser gestures during game controls |
 | `closeTopOpenOverlay()` | Closes the most recently opened visible popup before app-page history is restored |
 | `openDetail(task, options)` | Opens the task detail modal and pushes `{ detailTaskId }` into history |
@@ -2261,5 +2268,5 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.25.1*
+*End of Technical Reference Manual — TaskIt! v1.25.2*
 

@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.25.1**
+**Version 1.25.2**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -302,7 +302,7 @@ When you tap **Started**, a popup asks "Set a time limit?":
 1. **No** — task starts immediately with a solid light-green card.
 2. **Yes** — pick **5**, **10**, **15**, or **60 minutes**. The card shows a pulsing green background and a live countdown below its title and status.
 3. Complete the task **before the timer expires** to earn **double XP**.
-4. Tap **Cancel** at any time to close the popup without changing the task's status.
+4. Use the top-right **×** to close the popup without changing the task's status.
 
 > If the task already has an active timer running, tapping "Started" again shows a notice instead of resetting the timer.
 
@@ -620,5 +620,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.25.1 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v1.25.2 – Copyright J Rowson 2026 | jahosi.co.uk*
 

@@ -201,6 +201,7 @@ html, body {
   padding: 0;
 }
 .modal-sheet {
+  position: relative;
   background: #fff;
   border-radius: 20px 20px 0 0;
   width: 100%;
@@ -222,6 +223,25 @@ html, body {
   flex-shrink: 0;
 }
 .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 12px; }
+.modal-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.modal-close-btn:hover { background: #e2e8f0; color: #1e293b; }
+.modal-sheet:has(> .modal-close-btn) .modal-title { padding-right: 34px; }
 
 @media (min-width: 640px) {
   .modal-overlay {
@@ -450,6 +470,20 @@ a:hover { text-decoration: underline; }
 .chip.active { background: #7c3aed; color: #fff; }
 
 /* Task card */
+.task-list-add-btn {
+  display: block;
+  width: 100%;
+  margin: 8px auto 0;
+  padding: 8px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.task-list-add-btn:hover { background: #ede9fe; color: #6d28d9; }
+
 .task-card {
   background: #fff;
   border-radius: 14px;

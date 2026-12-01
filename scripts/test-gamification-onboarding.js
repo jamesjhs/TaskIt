@@ -57,8 +57,10 @@ async function main() {
   const start = html.indexOf('const gamificationNotesShown = new Set();');
   const end = html.indexOf('// ========== Cookie / Storage Notice', start);
   const messages = [];
+  const savedPrompts = new Map();
   let acknowledgements = 0;
   const context = vm.createContext({
+    localStorage: { getItem: key => savedPrompts.get(key) || null, setItem: (key, value) => savedPrompts.set(key, value) },
     currentUser: { id: 'new-user' },
     toast: (...args) => messages.push(args),
     api: async (method, url) => { assert.equal(url, '/gamification/notice-seen'); acknowledgements++; },
@@ -80,6 +82,14 @@ async function main() {
   context.currentUser = { id: 'disabled-user' };
   show('{ enabled: false, totalXp: 10, noticeSeen: false }');
   assert.equal(messages.length, 2);
+
+  const reloaded = vm.createContext({
+    currentUser: { id: 'new-user' }, localStorage: context.localStorage,
+    toast: (...args) => messages.push(args), api: async () => {},
+  });
+  vm.runInContext(html.slice(start, end), reloaded);
+  vm.runInContext('showGamificationRewardNote({ enabled: true, totalXp: 10, noticeSeen: false });', reloaded);
+  assert.equal(messages.length, 2, 'The first-reward note must not repeat after reload, even before server acknowledgement');
 
   // Upgrade an old database and verify a later opt-out survives another startup.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'taskit-gamification-'));

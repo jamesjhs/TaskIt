@@ -30,6 +30,7 @@ async function main() {
   Math.random = () => 0; // Always pass the drop roll and select the common tier.
 
   const first = loot.awardEventXp('collector', 'create_task').drop;
+  assert.ok(first.dropId, 'Each pending reward needs a stable unique identity');
   assert.equal(first.collectibleId, 'new-common', 'Owned items must be excluded from the rolled tier');
   assert.equal(loot.awardEventXp('collector', 'complete_subtask').drop, null, 'Pending reward must not be overwritten');
 
@@ -46,10 +47,12 @@ async function main() {
   let response = await request('/inventory/pending');
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal((await response.json()).drop.collectibleId, first.collectibleId, 'Ignored event drops must be recoverable');
+  assert.equal((await (await request('/inventory/pending')).json()).drop.dropId, first.dropId);
   assert.equal((await request('/inventory/claim', 'POST')).status, 201);
   assert.equal((await request('/inventory/claim', 'POST')).status, 404, 'Repeated claims cannot add copies');
 
   const fallback = loot.awardEventXp('collector', 'complete_subtask').drop;
+  assert.notEqual(fallback.dropId, first.dropId, 'Separate rewards must not share a dismissal identity');
   assert.equal(fallback.collectibleId, 'new-epic', 'Exhausted tier must fall back to an unowned item');
   assert.equal(fallback.rarity, 'epic', 'Fallback must report the actual rarity');
   own('new-epic'); // Simulate ownership changing between selection and claim.
@@ -77,6 +80,7 @@ async function main() {
   let resolvePending;
   let delayPending = false;
   const context = vm.createContext({
+    currentUser: { id: 'collector' }, document: { getElementById: () => null },
     token: 'browser-token', console, RECYCLE_CONFIRM_RARITIES: new Set(['epic']),
     window: { confirm: () => true }, gamificationEnabled: false,
     toast() {}, escHtml: s => s, loadInventory() {}, logout() {}, showGamificationRewardNote() {},

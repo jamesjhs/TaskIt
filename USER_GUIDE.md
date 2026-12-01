@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.25.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.25.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -44,13 +44,15 @@ Web sessions now stay signed in automatically for up to **30 days**. You'll only
    - **🔄 Sporadic Task** — a maintenance task with no fixed schedule (e.g. Haircut, Car service)
    - **🎯 Long-term Goal** — an aspirational goal with no immediate deadline
 2. Tap the choice that fits. The **Create Task** form opens pre-configured with only the fields relevant to that type.
-3. Give your task a **title** and choose a **type** (e.g. Urgent, Routine, Hobby). You can also add a custom type by selecting *+ Add new type…* from the dropdown.
+3. Give your task a **title**. **Routine** is the default type; choose another (e.g. Urgent or Hobby) if needed. You can also add a custom type by selecting *+ Add new type…* from the dropdown.
 4. Optionally select a **Group**. Leave it as **Personal (no group)** for a task only you can see; choose a group only when you want other members of that group to see and work on it. Once a group is chosen, an **Assign To** section appears — tick the group members you want to assign the task to.
 5. To break the task into steps, click the **▶ Add Sub-tasks** toggle (directly below the Group field) and enter each step (see [Sub-tasks](#sub-tasks) below).
 6. To add free-text **Notes**, click the **▶ Notes** toggle to expand the notes field. When editing a task that already has notes, the field opens automatically.
 7. Set a **due date** if needed (defaults to one week from today). Tap the date field to open a calendar picker — on mobile this is a native date picker for easy one-thumb use.
    - **Shortcut:** Below the date field, use the *"or in X days/weeks/months from now"* helper and tap **Set** to auto-fill the date.
 8. To make the task repeat automatically, tick **Repeat Task** and choose the interval (e.g. every 2 weeks). When a recurring task is marked complete, a new copy is created for the next due date — including all of its sub-tasks (checklist items), reset and ready to be completed again.
+
+Below the reminder checkboxes, tick **[save as default for new tasks]** to reuse those email and popup reminder choices on future tasks. The defaults are saved when you successfully save this new task. The checkbox starts unchecked each time; leaving it unchecked applies the reminders only to this task.
 9. Click **Save Task**.
 
 > 💡 **No time needed** — TaskIt! doesn't attach a time to tasks. Dates default to midnight on the chosen day, and only the date is shown on task cards.
@@ -91,6 +93,8 @@ The status badge is at the **top-right of each regular task card**, beside the b
 
 The browser/PWA **Back** button is app-aware: it closes the active popup first, working from the topmost popup down if several are open, then steps back through previous TaskIt! pages instead of immediately closing the app or leaving the site.
 
+Every in-app dialog also has a **×** close button at the top-right.
+
 **Not Started** saves the status and closes the task. **Started** saves and closes after you choose whether to use a sprint timer. If saving fails, the task stays open.
 
 ### Completing or copying a task
@@ -115,6 +119,8 @@ When you tap **Started** on a task, a popup asks **"Set a time limit?"**
   - Once the countdown expires the pulse stops, indicating the bonus window has closed (you can still complete the task — just without the double XP).
 
 > 💡 **Tip:** If you open a task that already has an active timer running, tapping "Started" again shows a notice rather than accidentally resetting your timer.
+
+Use the top-right **×** to close the timer popup without changing the task's status.
 
 ### Sporadic Tasks
 
@@ -159,6 +165,8 @@ When you're ready to commit to a goal, tap **📅 Set Deadline** on the goal car
 You can also open the goal via **Edit**, uncheck *Long-term Goal*, set a due date, and save — this achieves the same result with full editing capabilities.
 
 ### Filtering your task list
+
+Task cards and details show friendly due-date countdowns: **Overdue**, **Due: Today**, **Due: Tomorrow**, then **Due: 2 days from now (date)**, **1 week**, **1 week 3 days**, **2 weeks**, or **Over 2 weeks**. Longer countdowns use calendar months and years, such as **Due: 1 month from now (date)** or **Due: Over 1 month from now (date)**. Dates beyond tomorrow include the calendar date in your chosen date format. Today stays Today until the calendar day ends; completed tasks are not labelled overdue.
 
 Tap the **⚙️ Filters** chip at the top of the Tasks page to expand the filter panel:
 
@@ -344,6 +352,8 @@ TaskIt! includes an optional gamification system that rewards consistent task co
 
 Start earning XP and collectibles immediately. With your first XP gain or collectible drop, a one-time note explains that you can disable gamification any time from **Profile → Gamification toggle**. Your progress is preserved if you turn it off.
 
+Gamification introductions and the automatic arcade-name prompt are remembered for each account in this browser, so they do not repeat after a reload. You can still choose or change your arcade name from Progress.
+
 ### ⭐ Progress tab
 
 All gamification content lives in the **⭐ Progress** tab in the bottom navigation. Here you can see:
@@ -465,6 +475,8 @@ Each time you mark a task **Complete**, the server may roll a loot drop for you 
 
 You have a short window (10 minutes) to decide — after that the pending drop expires and is removed automatically.
 
+Close the drop popup with **×** to stop that same reward reopening automatically, including after a reload. Until it expires, you can reopen it through **Progress → My Collection → View pending collectible** and choose Keep or Recycle. New rewards can still open their own popup.
+
 Drops can also follow other actions that earn XP, including signing up. You will not be offered an item you already own. If saving a kept item fails, the pending drop remains available to retry. Turning gamification off stops new XP and drops while keeping your existing progress and collection.
 
 #### My Collection
@@ -518,4 +530,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.25.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.25.2 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

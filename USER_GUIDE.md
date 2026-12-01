@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.26.4** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.27.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -195,6 +195,12 @@ Notes are visible to everyone involved with that task.
 
 ## 🔔 Notifications
 
+### Group invitations in Alerts
+
+In 1.27.1, a group admin can invite an existing friend by username. Open **Alerts** to **Accept** or **Refuse**, and choose whether to share your XP before accepting. Invitations expire after seven days. They remain actionable until resolved or expired, including when you have more than 50 ordinary alerts. Open Alerts to refresh immediately; the app also refreshes every five minutes while active.
+
+Group members can **Leave Group**, and admins can **Remove** other members from the members panel. The last admin must promote another admin first, or delete the group. Group tasks created by someone who leaves or is removed transfer to a remaining admin; personal tasks and earned XP are preserved. See [Friend invitations and membership changes](#friend-invitations-and-membership-changes).
+
 ### In-app bell
 
 The **bell icon** in the top navigation shows a red badge whenever you have tasks that are:
@@ -202,7 +208,7 @@ The **bell icon** in the top navigation shows a red badge whenever you have task
 - **Overdue** – the deadline has passed and the task isn't complete yet
 - **Due within 24 hours** – approaching fast!
 
-Click the bell to see what needs your attention, and click any item to jump straight to that task.
+Click the bell to see what needs your attention. Click a task alert to open the task; group invitation cards have their own Accept and Refuse buttons.
 
 ### Browser popup notifications
 
@@ -242,6 +248,16 @@ Groups let you collaborate with others — share tasks, assign work to teammates
 
 > 🔑 Both the invite word pair *and* the secret key are required — the word pair alone is not enough to join.
 
+### Friend invitations and membership changes
+
+A group admin can open **Manage / Invite**, type or select an existing friend's username under **Invite an existing friend**, and click **Send Invite**. No friend key, email, or shared group key is needed for this invitation.
+
+The recipient opens **Alerts**, chooses whether to **Share my XP with this group**, and clicks **Accept** or **Refuse**. Membership is created only after acceptance. Invitations expire after seven days and stay actionable even when there are more than 50 ordinary alerts. Alerts refresh when opened and every five minutes while the app is active. These invitations use in-app Alerts and do not require email or push configuration.
+
+Only group admins can invite their existing friends. Duplicate pending invitations and invitations to existing members are rejected. Blocking either user, removing the friendship, or demoting/removing the inviter cancels their pending invitations. Deleted groups and accounts remove associated invitations.
+
+Admins can click **Remove** beside another member. Any member can click **Leave Group**. The last admin must first promote another member, or delete the group instead; the last admin cannot be demoted either. Leaving or removal clears that person's group task assignments and transfers group tasks they created to a remaining admin, preserving the tasks while ending their access. Personal tasks and earned XP are preserved. If the group creator leaves, group ownership transfers to the remaining admin too. Pending invitations and existing email/QR links created by the departing person are cancelled. Removal is not a permanent ban: someone with valid shared joining credentials or another valid invitation can join again.
+
 ### Viewing members
 
 Click **Manage / Invite** on any group card to see who's in the group and their roles.
@@ -255,6 +271,8 @@ When you create a group you're automatically its **admin**. Other admins can be 
 From the **Manage / Invite** panel, admins can:
 
 - **Rename** the group — enter a new name and click *Rename*
+- **Invite an existing friend** by username — they accept or refuse in Alerts
+- **Remove** another member; members can also use **Leave Group**
 - **Invite by email** — enter an email address and click *Send Invite* to send a personalised invitation link
 - **Generate QR Code / Invite Link** — create a shareable QR code or link that anyone can scan or click to join (valid for 30 days)
 - **Promote** a member to admin, or **Demote** an admin back to member
@@ -530,4 +548,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.26.4 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.27.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

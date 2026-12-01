@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { authMiddleware } from '../middleware/auth';
 import db from '../db';
+import { refreshGroupInvitations } from '../services/group-invitations';
 import { BASE_URL } from '../config';
 import { generateFriendKey } from '../wordlists';
 import { awardEventXp } from '../services/gamification';
@@ -298,6 +299,7 @@ router.delete('/:friendId', (req: Request, res: Response): void => {
     'DELETE FROM user_friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)'
   ).run(userId, friendId, friendId, userId);
 
+  refreshGroupInvitations();
   res.json({ message: 'Friend removed' });
 });
 

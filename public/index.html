@@ -48,7 +48,7 @@
     "featureList": [
       "Recurring tasks with automatic next-occurrence spawning",
       "Sporadic maintenance tasks and long-term goals",
-      "Group collaboration with QR-code and email invites",
+      "Group collaboration with friend username, QR-code and email invites",
       "Per-task email and popup notification reminders",
       "ICS calendar feed integration",
       "Optional gamification with XP, achievements, streaks, and dynamic titles",
@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.26.4" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.26.4" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.27.1" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.27.1" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.26.4" />
+  <link rel="manifest" href="/manifest.json?v=1.27.1" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.26.4" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.26.4" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.27.1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.27.1" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -206,7 +206,7 @@
       </div>
       <ul class="lp-hero-proof" role="list" aria-label="TaskIt proof points">
         <li>Three task modes: scheduled tasks, sporadic maintenance, and long-term goals</li>
-        <li>Collaborate with groups, assignees, QR/email invites, progress notes, and subtasks</li>
+        <li>Collaborate with groups, assignees, friend username and QR/email invites, progress notes, and subtasks</li>
         <li>Stay ahead with reminders, in-app alerts, calendar feeds, and optional streak-based motivation</li>
       </ul>
       <div class="lp-hero-note">Best fit for households, small teams, and people who want productivity.</div>
@@ -961,7 +961,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1082,7 +1082,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.26.4</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.27.1</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1967,7 +1967,7 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=1.26.4" width="48" height="48" alt="" /> TaskIt!</div>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.27.1" width="48" height="48" alt="" /> TaskIt!</div>
     <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
@@ -2078,7 +2078,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.26.4" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.27.1" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2614,6 +2614,12 @@
           <input id="inviteEmailInput" type="email" placeholder="Invite by email address" class="input" style="flex:1" />
           <button onclick="sendEmailInvite()" class="btn btn-primary btn-sm">Send Invite</button>
         </div>
+        <label for="inviteFriendUsername">Invite an existing friend</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="inviteFriendUsername" type="text" list="groupFriendOptions" placeholder="Friend's username" class="input" style="flex:1" maxlength="200" />
+          <datalist id="groupFriendOptions"></datalist>
+          <button onclick="sendFriendGroupInvite(this)" class="btn btn-primary btn-sm">Send Invite</button>
+        </div>
         <button onclick="generateGroupQR()" class="btn btn-outline btn-sm btn-full" style="margin-bottom:8px">📷 Generate QR Code / Invite Link</button>
         <div id="groupQRArea" class="hidden" style="text-align:center;padding:12px;background:#f9fafb;border-radius:8px;margin-bottom:8px">
           <img id="groupQRImage" src="" alt="QR Code" style="width:200px;height:200px;display:block;margin:0 auto 8px" />
@@ -2636,6 +2642,7 @@
           </label>
         </div>
       </div>
+      <button onclick="removeGroupMember()" class="btn btn-danger btn-sm btn-full" style="margin-bottom:12px">Leave Group</button>
       <div id="groupMembersList"><div class="loading">Loading…</div></div>
       <!-- Per-user XP sharing preference -->
       <div id="groupMyXpSettings" style="margin-top:10px;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
@@ -2963,7 +2970,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '1.26.4';
+window.APP_VERSION = '1.27.1';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -6795,12 +6802,27 @@ async function openGroupMembers(groupId) {
   if (group) document.getElementById('renameGroupInput').value = group.name;
   // Reset invite/QR area
   document.getElementById('inviteEmailInput').value = '';
+  document.getElementById('inviteFriendUsername').value = '';
+  document.getElementById('groupFriendOptions').replaceChildren();
+  document.getElementById('groupAdminControls').classList.add('hidden');
   document.getElementById('groupQRArea').classList.add('hidden');
   try {
     const members = await api('GET', '/groups/' + groupId + '/members');
     const myMembership = members.find(m => currentUser && m.id === currentUser.id);
     const isAdmin = myMembership && myMembership.role === 'admin';
     document.getElementById('groupAdminControls').classList.toggle('hidden', !isAdmin);
+    if (isAdmin) {
+      api('GET', '/friends').then(friends => {
+        if (currentGroupId !== groupId) return;
+        const options = document.getElementById('groupFriendOptions');
+        options.replaceChildren();
+        for (const friend of friends.filter(f => !members.some(m => m.id === f.id))) {
+          const option = document.createElement('option');
+          option.value = friend.username;
+          options.appendChild(option);
+        }
+      }).catch(() => {});
+    }
     // Populate the gamification enhancements toggle for admins
     const gamifToggle = document.getElementById('groupGamifEnhancedToggle');
     if (gamifToggle) gamifToggle.checked = !!(group && group.gamification_enhanced);
@@ -6834,6 +6856,7 @@ async function openGroupMembers(groupId) {
           ${!isMe ? `
           <div class="member-actions">
             ${promoteBtn}
+            ${isAdmin ? `<button onclick="removeGroupMember(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(m.username))})" class="btn btn-sm btn-danger">Remove</button>` : ''}
             <button onclick="reportUser(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(m.username))})" class="btn btn-sm btn-danger">Report</button>
             <button onclick="${isBlocked ? 'unblockUser' : 'blockUser'}(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(groupId))})" class="btn btn-sm btn-secondary">
               ${isBlocked ? 'Unblock' : 'Block'}
@@ -6842,6 +6865,40 @@ async function openGroupMembers(groupId) {
         </div>`;
     }).join('');
   } catch (err) { listEl.innerHTML = `<div class="loading" style="color:#dc2626">${escHtml(err.message)}</div>`; }
+}
+
+async function sendFriendGroupInvite(button) {
+  if (!currentGroupId || button.disabled) return;
+  const username = document.getElementById('inviteFriendUsername').value.trim();
+  if (!username) { toast('Choose a friend by username', 'error'); return; }
+  const groupId = currentGroupId;
+  button.disabled = true;
+  try {
+    await api('POST', '/groups/' + encodeURIComponent(groupId) + '/friend-invites', { username });
+    if (currentGroupId === groupId) document.getElementById('inviteFriendUsername').value = '';
+    toast('Invitation sent to ' + username + ' in Alerts');
+  } catch (err) { toast(err.message, 'error'); }
+  finally { button.disabled = false; }
+}
+
+async function removeGroupMember(userId, username) {
+  if (!currentGroupId) return;
+  const leaving = !userId || userId === currentUser.id;
+  const message = leaving ? 'Leave this group?' : 'Remove ' + username + ' from this group?';
+  if (!confirm(message + ' Assignments will be removed and group tasks created by the departing member will transfer to a remaining admin.')) return;
+  const groupId = currentGroupId;
+  try {
+    await api('DELETE', '/groups/' + encodeURIComponent(groupId) + '/members/' + encodeURIComponent(leaving ? 'me' : userId));
+    if (leaving) {
+      document.getElementById('groupMembersModal').classList.add('hidden');
+      currentGroupId = null;
+      if (currentFilter.groupId === groupId) currentFilter.groupId = '';
+    } else if (currentGroupId === groupId) {
+      await openGroupMembers(groupId);
+    }
+    await loadGroups(); renderGroups(); await loadTasks(); await refreshNotifications();
+    toast(leaving ? 'Left group' : 'Member removed');
+  } catch (err) { toast(err.message, 'error'); }
 }
 
 async function sendEmailInvite() {
@@ -8410,7 +8467,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.26.4', badge: '/icons/notification-badge-96x96.png?v=1.26.4', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.27.1', badge: '/icons/notification-badge-96x96.png?v=1.27.1', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -8429,7 +8486,7 @@ async function refreshNotifications() {
       return;
     }
     const installHtml = buildPwaInstallReminderHtml();
-    const alertsHtml = unreadAlerts.map(a => `
+    const alertsHtml = unreadAlerts.filter(a => a.type !== 'group_invite').map(a => `
       <div class="notif-item" style="border-left:3px solid #7c3aed;background:#f5f3ff">
         <p class="notif-item-title">💬 ${escHtml(a.message)}</p>
         <p class="notif-item-sub" style="color:#6b7280">${fmtDateTime(a.created_at)}</p>
@@ -8453,10 +8510,50 @@ async function refreshNotifications() {
         </div>`;
     }).join('');
     listEl.innerHTML = installHtml + alertsHtml + taskHtml;
+    listEl.prepend(...unreadAlerts.filter(a => a.type === 'group_invite').map(buildGroupInvitationCard));
   } catch (err) {
     const listEl = document.getElementById('notificationList');
     listEl.innerHTML = '<div class="loading">No outstanding alerts</div>';
   }
+}
+
+function buildGroupInvitationCard(invite) {
+  const card = document.createElement('div');
+  card.className = 'notif-item';
+  const title = document.createElement('p');
+  title.className = 'notif-item-title';
+  title.textContent = invite.message;
+  const expiry = document.createElement('p');
+  expiry.className = 'notif-item-sub';
+  expiry.textContent = 'Expires ' + fmtDateTime(invite.expires_at);
+  const label = document.createElement('label');
+  const share = document.createElement('input');
+  share.type = 'checkbox';
+  share.checked = true;
+  label.append(share, document.createTextNode(' Share my XP with this group'));
+  const actions = document.createElement('div');
+  actions.className = 'notif-item-actions';
+  for (const action of ['accept', 'refuse']) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm ' + (action === 'accept' ? 'btn-primary' : 'btn-secondary');
+    button.textContent = action === 'accept' ? 'Accept' : 'Refuse';
+    button.addEventListener('click', async () => {
+      actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      try {
+        await api('POST', '/groups/friend-invites/' + encodeURIComponent(invite.invite_id) + '/respond', { action, xp_share: share.checked });
+        if (action === 'accept') { await loadGroups(); renderGroups(); await loadTasks(); }
+        toast(action === 'accept' ? 'Joined ' + invite.group_name : 'Invitation refused');
+        await refreshNotifications();
+      } catch (err) {
+        toast(err.message, 'error');
+        await refreshNotifications();
+      } finally { actions.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+    });
+    actions.appendChild(button);
+  }
+  card.append(title, expiry, label, actions);
+  return card;
 }
 
 async function dismissAlert(alertId) {
@@ -9323,7 +9420,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.26.4"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.27.1"></script>
 <script>
 // ========== Loot Drop Modal ==========
 

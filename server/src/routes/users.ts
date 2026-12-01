@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { authMiddleware } from '../middleware/auth';
 import db from '../db';
 import { ALLOWED_LOCALES } from '../constants';
+import { refreshGroupInvitations, pendingGroupInvitationAlerts } from '../services/group-invitations';
 
 const router = Router();
 const DEFAULT_PUSH_REMINDER_TIME = '09:00';
@@ -150,6 +151,7 @@ router.post('/:id/block', (req: Request, res: Response): void => {
     ).run(blockerId, blockedId, Date.now());
   }
 
+  refreshGroupInvitations();
   res.json({ message: 'User blocked' });
 });
 
@@ -290,7 +292,8 @@ router.get('/me/alerts', (req: Request, res: Response): void => {
   const alerts = db.prepare(
     'SELECT id, message, read_at, created_at FROM user_alerts WHERE user_id = ? ORDER BY created_at DESC LIMIT 50'
   ).all(userId);
-  res.json(alerts);
+  // Pending invitations must remain actionable even beyond the 50-message cap.
+  res.json([...pendingGroupInvitationAlerts(userId), ...alerts]);
 });
 
 router.patch('/me/alerts/:id/read', (req: Request, res: Response): void => {

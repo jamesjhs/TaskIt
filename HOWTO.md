@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.26.4**
+**Version 1.27.1**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -198,6 +198,14 @@ Make sure the `sqlite3` binary on your system supports the same cipher (SQLite3M
 
 ## Running the Application
 
+### Updating to 1.27.1
+
+The release adds existing-friend group invitations by username, Accept/Refuse actions in Alerts with an XP-sharing choice, admin member removal, and member leaving. See [Friend invitations and membership changes](#friend-invitations-and-membership-changes) for the workflow and task-ownership rules.
+
+After updating the files, run `npm run build`, then stop and restart the existing backend with `npm start` (or restart it through your process manager). Starting a second process does not update the process already listening on the application port. The invitation table and indexes are created automatically at startup.
+
+Check `GET /api/version` returns `{ "version": "1.27.1" }`, then reload the app. If sending an invitation returns **HTTP 404**, compare the backend version with the page version: a new frontend served by an older running backend cannot send the invitation, and the recipient receives nothing. Restart the rebuilt backend, then resend the failed invitation. No SMTP or push setup is needed for these in-app invitations.
+
 ### Development mode (auto-restart on code changes)
 
 ```bash
@@ -377,6 +385,16 @@ Groups allow multiple users to share tasks, assign work to each other, and colla
 2. Enter the **invite word pair** and **secret key** provided by the group admin.
 3. Click **Join**.
 
+### Friend invitations and membership changes
+
+A group admin can open **Manage / Invite**, type or select an existing friend's username under **Invite an existing friend**, and click **Send Invite**. No friend key, email, or shared group key is needed for this invitation.
+
+The recipient opens **Alerts**, chooses whether to **Share my XP with this group**, and clicks **Accept** or **Refuse**. Membership is created only after acceptance. Invitations expire after seven days and stay actionable even when there are more than 50 ordinary alerts. Alerts refresh when opened and every five minutes while the app is active. These invitations use in-app Alerts and do not require email or push configuration.
+
+Only group admins can invite their existing friends. Duplicate pending invitations and invitations to existing members are rejected. Blocking either user, removing the friendship, or demoting/removing the inviter cancels their pending invitations. Deleted groups and accounts remove associated invitations.
+
+Admins can click **Remove** beside another member. Any member can click **Leave Group**. The last admin must first promote another member, or delete the group instead; the last admin cannot be demoted either. Leaving or removal clears that person's group task assignments and transfers group tasks they created to a remaining admin, preserving the tasks while ending their access. Personal tasks and earned XP are preserved. If the group creator leaves, group ownership transfers to the remaining admin too. Pending invitations and existing email/QR links created by the departing person are cancelled. Removal is not a permanent ban: someone with valid shared joining credentials or another valid invitation can join again.
+
 **Viewing group members:**
 Click **Manage / Invite** on any group card to see who is in the group.
 
@@ -389,6 +407,8 @@ Group creators are automatically assigned the **admin** role.
 Admins can access controls from the **Manage / Invite** panel:
 
 - **Rename the group** – enter a new name and click *Rename*
+- **Invite an existing friend** by username — they accept or refuse in Alerts
+- **Remove** another member; members can also use **Leave Group**
 - **Invite by email** – enter an email address and click *Send Invite* to send a personalised invitation link by email
 - **Generate QR Code / Invite Link** – creates a multi-use invite link (valid 30 days) and displays a scannable QR code; sharing the link or QR code allows anyone to join without needing the secret key
 - **Promote / Demote members** – click *Promote* next to a member to make them an admin, or *Demote* to revert to member
@@ -620,5 +640,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.26.4 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v1.27.1 – Copyright J Rowson 2026 | jahosi.co.uk*
 

@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.26.4** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.27.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -21,6 +21,8 @@ A task management web application with a Node.js/TypeScript server, web frontend
 - Archive and delete tasks
 - Group collaboration with invite word pairs and shared secret keys
 - Email invites and QR code / shareable invite links for groups
+- Invite existing friends by username; accept or refuse seven-day invitations in Alerts, with an XP-sharing choice
+- Admin member removal and self-service group leaving, with last-admin protection and shared task ownership transfer
 - Assign tasks to group members
 - Progress notes on tasks
 - In-app alerts for overdue and due-soon tasks
@@ -133,7 +135,16 @@ Run `npm run security:xss-sinks` before changing frontend rendering code. The sc
 
 ## Changelog
 
-### v1.26.4
+### v1.27.1
+
+- Group admins can invite existing friends by username from **Manage / Invite**. Invitations appear in the recipient's **Alerts**, with **Accept**, **Refuse**, and an XP-sharing choice; membership starts only after acceptance.
+- Invitations expire after seven days, remain accessible beyond the 50-message Alerts limit, and prevent duplicate pending requests. Blocks, ended friendships, and loss of inviter admin status cancel pending requests.
+- Admins can **Remove** members, and members can **Leave Group**. The last admin must promote a replacement or delete the group. Departing users lose assignments and access to group tasks; their authored group tasks and group ownership transfer to a remaining admin.
+- Revoked multi-use invite links are rejected, and deleting populated groups cleans up dependent task records and invitations transactionally.
+- Added regression coverage for invitation actions, permissions, expiry, cancellation, retries, rollback, safe rendering, membership changes and access revocation.
+- Updated package versions, browser/PWA asset cache keys, user guides, API/database documentation and upgrade instructions. Rebuild and restart the backend when updating; replacing frontend files alone leaves the new routes unavailable.
+
+### v1.26.5
 
 - Progress now lists all enabled games in the Games section, with game names and descriptions on separate lines.
 - Locked games use the same dimmed icons and text as locked achievements, remain disabled, and show how many achievements are needed to unlock them.
@@ -610,6 +621,11 @@ Open TaskIt! in your browser and use its install or Add to Home Screen option. T
 | GET    | /api/groups/invite/:token               | Look up invite by token              |
 | POST   | /api/groups/invite/:token/accept        | Accept invite link                   |
 | DELETE | /api/groups/:id                         | Delete group (admin)                 |
+| POST | /api/groups/:id/friend-invites | Invite an existing friend by `{ username }` (admin) |
+| POST | /api/groups/friend-invites/:inviteId/respond | Recipient accepts/refuses with `{ action, xp_share }` |
+| DELETE | /api/groups/:id/members/:userId | Remove another member (admin); use `me` to leave |
+
+Friend invitations appear in Alerts until resolved or expired. Removing a member or leaving a group clears assignments and transfers their group tasks to a remaining admin. Promote another admin before the last admin leaves or is demoted. Removal is not a permanent ban; valid joining credentials can still be used. See [the user guide](USER_GUIDE.md#friend-invitations-and-membership-changes) for the full workflow.
 
 ### Task Types
 | Method | Path                | Description                       |

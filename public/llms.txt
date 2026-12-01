@@ -1,12 +1,15 @@
 # TaskIt!
 
+Current release: 1.27.1.
+
 TaskIt is a free, open-source, self-hosted task manager for individuals, households, and small teams.
 
 ## Core positioning
 - Self-hosted task management with privacy-first deployment
 - Optional gamification: XP, achievements, streaks, Freeze Credits, titles, friends, and leaderboards
 - Built-in support for recurring tasks, sporadic maintenance tasks, and long-term goals
-- Group collaboration with assignments, progress notes, and secure invite links / QR codes
+- Group collaboration with assignments, progress notes, secure invite links / QR codes, and existing-friend username invitations accepted or refused in Alerts
+- Admin member removal and member leaving with last-admin protection and shared task ownership transfer
 - Private ICS calendar feeds plus per-task email/browser reminders
 
 ## Public pages

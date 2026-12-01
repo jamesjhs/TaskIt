@@ -6,6 +6,8 @@ import { BASE_URL } from '../config';
 import { generateGroupName, generateSharedKey } from '../wordlists';
 import { sendGroupInvite } from '../services/mail';
 import { awardEventXp } from '../services/gamification';
+import { refreshGroupInvitations } from '../services/group-invitations';
+import { routeParam } from '../http';
 
 const router = Router();
 
@@ -51,7 +53,7 @@ router.get('/invite/:token', (req: Request, res: Response): void => {
     return;
   }
 
-  if ((!invite.multi_use && invite.used === 1) || invite.expires_at < Date.now()) {
+  if (invite.used === 1 || invite.expires_at < Date.now()) {
     res.status(410).json({ error: 'Invite has expired or already been used' });
     return;
   }
@@ -70,6 +72,108 @@ router.get('/invite/:token', (req: Request, res: Response): void => {
 
 // ─── All routes below require authentication ──────────────────────────────────
 router.use(authMiddleware);
+
+// A username is resolved only within the admin's existing friends.
+router.post('/:id/friend-invites', (req: Request, res: Response): void => {
+  const groupId = routeParam(req.params.id);
+  const userId = req.user!.id;
+  const { username } = req.body ?? {};
+  if (typeof username !== 'string' || !username.trim() || username.length > 200) {
+    res.status(400).json({ error: 'A friend username is required' }); return;
+  }
+  const admin = db.prepare("SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin'").get(groupId, userId);
+  if (!admin) { res.status(403).json({ error: 'Only group admins can invite members' }); return; }
+  const friend = db.prepare(`SELECT u.id FROM user_friends f JOIN users u ON u.id = f.friend_id
+    WHERE f.user_id = ? AND u.username = ?`).get(userId, username.trim()) as { id: string } | undefined;
+  if (!friend || friend.id === userId || db.prepare(`SELECT 1 FROM user_blocks
+    WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)`)
+    .get(userId, friend?.id ?? '', friend?.id ?? '', userId)) {
+    res.status(400).json({ error: 'Choose an existing friend who can receive invitations' }); return;
+  }
+  if (db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(groupId, friend.id)) {
+    res.status(409).json({ error: 'Already a member of this group' }); return;
+  }
+  refreshGroupInvitations();
+  if (db.prepare("SELECT 1 FROM group_friend_invites WHERE group_id = ? AND invited_user_id = ? AND status = 'pending'").get(groupId, friend.id)) {
+    res.status(409).json({ error: 'This friend already has a pending invitation' }); return;
+  }
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
+  db.prepare(`INSERT INTO group_friend_invites (id, group_id, invited_user_id, created_by, created_at, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?)`).run(id, groupId, friend.id, userId, now, expiresAt);
+  try { awardEventXp(userId, 'send_group_invite'); }
+  catch (err) { console.error('[groups/friend-invites] XP award failed:', err); }
+  res.status(201).json({ id, expires_at: expiresAt });
+});
+
+router.post('/friend-invites/:inviteId/respond', (req: Request, res: Response): void => {
+  const userId = req.user!.id;
+  const { action, xp_share } = req.body ?? {};
+  if (action !== 'accept' && action !== 'refuse') {
+    res.status(400).json({ error: 'action must be accept or refuse' }); return;
+  }
+  if (xp_share !== undefined && typeof xp_share !== 'boolean') {
+    res.status(400).json({ error: 'xp_share must be a boolean' }); return;
+  }
+  refreshGroupInvitations();
+  const invite = db.prepare('SELECT * FROM group_friend_invites WHERE id = ? AND invited_user_id = ?')
+    .get(routeParam(req.params.inviteId), userId) as { id: string; group_id: string; status: string } | undefined;
+  if (!invite) { res.status(404).json({ error: 'Invitation not found' }); return; }
+  const status = action === 'accept' ? 'accepted' : 'refused';
+  if (invite.status !== 'pending') {
+    if (invite.status === status) { res.json({ status, group_id: invite.group_id }); return; }
+    res.status(410).json({ error: 'Invitation is no longer pending' }); return;
+  }
+  db.transaction(() => {
+    if (action === 'accept') {
+      db.prepare(`INSERT INTO group_members (group_id, user_id, role, joined_at, xp_share)
+        VALUES (?, ?, 'member', ?, ?)`).run(invite.group_id, userId, Date.now(), xp_share === false ? 0 : 1);
+    }
+    db.prepare('UPDATE group_friend_invites SET status = ?, responded_at = ? WHERE id = ?')
+      .run(status, Date.now(), invite.id);
+  })();
+  res.json({ status, group_id: invite.group_id });
+});
+
+// Self-removal and admin removal share the same cleanup and last-admin guard.
+router.delete('/:id/members/:userId', (req: Request, res: Response): void => {
+  const groupId = routeParam(req.params.id);
+  const requesterId = req.user!.id;
+  const targetId = routeParam(req.params.userId) === 'me' ? requesterId : routeParam(req.params.userId);
+  const requester = db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?')
+    .get(groupId, requesterId) as { role: string } | undefined;
+  if (!requester || (targetId !== requesterId && requester.role !== 'admin')) {
+    res.status(403).json({ error: 'Only group admins can remove other members' }); return;
+  }
+  const target = db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?')
+    .get(groupId, targetId) as { role: string } | undefined;
+  if (!target) { res.status(404).json({ error: 'Group member not found' }); return; }
+  const successor = db.prepare("SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ? AND role = 'admin' ORDER BY joined_at, user_id LIMIT 1")
+    .get(groupId, targetId) as { user_id: string } | undefined;
+  if (!successor) {
+    res.status(409).json({ error: 'Promote another admin before leaving or removing the last admin' }); return;
+  }
+  db.transaction(() => {
+    // Creator access is independent of assignments: transfer it as well, so a
+    // departed member cannot continue reading or changing shared group tasks.
+    db.prepare('UPDATE tasks SET created_by = ?, updated_at = ? WHERE group_id = ? AND created_by = ?')
+      .run(successor.user_id, Date.now(), groupId, targetId);
+    db.prepare('DELETE FROM task_assignees WHERE user_id = ? AND task_id IN (SELECT id FROM tasks WHERE group_id = ?)')
+      .run(targetId, groupId);
+    db.prepare('UPDATE groups SET created_by = ? WHERE id = ? AND created_by = ?').run(successor.user_id, groupId, targetId);
+    db.prepare("UPDATE group_friend_invites SET status = 'cancelled', responded_at = ? WHERE group_id = ? AND (created_by = ? OR invited_user_id = ?) AND status = 'pending'")
+      .run(Date.now(), groupId, targetId, targetId);
+    db.prepare('UPDATE group_invites SET used = 1 WHERE group_id = ? AND created_by = ?').run(groupId, targetId);
+    db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(groupId, targetId);
+  })();
+  res.json({ message: targetId === requesterId ? 'Left group' : 'Member removed' });
+});
+
+function isLastAdmin(groupId: string, userId: string): boolean {
+  return !!db.prepare("SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin'").get(groupId, userId)
+    && !db.prepare("SELECT 1 FROM group_members WHERE group_id = ? AND user_id != ? AND role = 'admin'").get(groupId, userId);
+}
 
 // GET /api/groups
 router.get('/', (req: Request, res: Response): void => {
@@ -201,7 +305,7 @@ router.post('/invite/:token/accept', (req: Request, res: Response): void => {
     return;
   }
 
-  if ((!invite.multi_use && invite.used === 1) || invite.expires_at < Date.now()) {
+  if (invite.used === 1 || invite.expires_at < Date.now()) {
     res.status(410).json({ error: 'Invite has expired or already been used' });
     return;
   }
@@ -525,9 +629,17 @@ router.delete('/:id', (req: Request, res: Response): void => {
     return;
   }
 
-  db.prepare('DELETE FROM group_invites WHERE group_id = ?').run(groupId);
-  db.prepare('DELETE FROM group_members WHERE group_id = ?').run(groupId);
-  db.prepare('DELETE FROM groups WHERE id = ?').run(groupId);
+  db.transaction(() => {
+    for (const table of ['task_reminders_sent', 'task_push_reminders_sent', 'task_notes', 'task_history', 'task_subtasks', 'task_assignees']) {
+      db.prepare(`DELETE FROM ${table} WHERE task_id IN (SELECT id FROM tasks WHERE group_id = ?)`).run(groupId);
+    }
+    db.prepare('DELETE FROM tasks WHERE group_id = ?').run(groupId);
+    db.prepare('DELETE FROM group_invites WHERE group_id = ?').run(groupId);
+    db.prepare('DELETE FROM group_members WHERE group_id = ?').run(groupId);
+    // A former member may still own a personal task using a group-specific type.
+    db.prepare('UPDATE task_types SET group_id = NULL WHERE group_id = ?').run(groupId);
+    db.prepare('DELETE FROM groups WHERE id = ?').run(groupId);
+  })();
 
   res.json({ message: 'Group deleted' });
 });
@@ -587,9 +699,13 @@ router.post('/:id/members/:userId/demote', (req: Request, res: Response): void =
     return;
   }
 
+  if (isLastAdmin(routeParam(groupId), routeParam(targetUserId))) {
+    res.status(409).json({ error: 'Promote another admin before demoting the last admin' }); return;
+  }
   db.prepare(
     'UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?'
   ).run('member', groupId, targetUserId);
+  refreshGroupInvitations();
 
   res.json({ message: 'Admin demoted to member' });
 });
@@ -624,9 +740,13 @@ router.patch('/:id/members/:userId/role', (req: Request, res: Response): void =>
     return;
   }
 
+  if (role === 'member' && isLastAdmin(routeParam(groupId), routeParam(targetUserId))) {
+    res.status(409).json({ error: 'Promote another admin before demoting the last admin' }); return;
+  }
   db.prepare(
     'UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?'
   ).run(role, groupId, targetUserId);
+  refreshGroupInvitations();
 
   res.json({ message: 'Role updated' });
 });

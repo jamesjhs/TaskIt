@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.26.4**
+**Version 1.27.1**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -468,10 +468,24 @@ When `NODE_ENV=production`, `server/src/config.ts` performs a startup readiness 
 | `multi_use` | INTEGER NOT NULL DEFAULT 0 | 1 = reusable link (e.g. QR code) |
 | `created_by` | TEXT NOT NULL | FK → users.id |
 | `expires_at` | INTEGER NOT NULL | 7 days from creation |
-| `used` | INTEGER NOT NULL DEFAULT 0 | 1 for single-use tokens after first accept |
+| `used` | INTEGER NOT NULL DEFAULT 0 | 1 after single-use acceptance or revocation; revoked multi-use links are rejected too |
 | `created_at` | INTEGER NOT NULL | Unix ms |
 
 ---
+
+#### `group_friend_invites` (introduced in 1.26.5)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT PK | UUID; account-bound, not a bearer invite link |
+| `group_id` | TEXT NOT NULL | FK groups.id, ON DELETE CASCADE |
+| `invited_user_id` | TEXT NOT NULL | FK users.id, ON DELETE CASCADE |
+| `created_by` | TEXT NOT NULL | FK users.id, ON DELETE CASCADE |
+| `status` | TEXT NOT NULL | pending, accepted, refused, expired, cancelled |
+| `created_at`, `expires_at` | INTEGER NOT NULL | Unix ms; seven-day lifetime |
+| `responded_at` | INTEGER | Resolution timestamp |
+
+Created automatically on startup for new and existing databases. A partial unique index permits only one pending invite per group/recipient; a recipient/status index supports Alerts. `services/group-invitations.ts` expires pending invitations and cancels those whose inviter lost admin status, whose friendship ended, whose recipient joined another way, or whose participants blocked each other. Block/unfriend/demotion mutations also refresh this state immediately. Terminal states are retained until related account/group deletion.
 
 ### 4.4 Gamification Tables
 
@@ -864,18 +878,18 @@ Attached to `req.user` by `authMiddleware`.
 | `GET` | `/api/groups` | JWT | authed | List user's groups |
 | `POST` | `/api/groups` | JWT | authed | Create group |
 | `GET` | `/api/groups/invite/:token` | None | authed | Look up invite info |
-| `GET` | `/api/groups/:id` | JWT | authed | Get group details |
-| `PUT` | `/api/groups/:id` | JWT | authed | Rename group |
+| `PATCH` | `/api/groups/:id/name` | JWT | authed | Rename group |
 | `DELETE` | `/api/groups/:id` | JWT | authed | Delete group |
 | `GET` | `/api/groups/:id/members` | JWT | authed | List group members |
-| `POST` | `/api/groups/:id/join` | JWT | authed | Join by invite name + shared key |
+| `POST` | `/api/groups/join` | JWT | authed | Join by invite name + shared key |
 | `POST` | `/api/groups/:id/invite` | JWT | authed | Generate invite token |
-| `POST` | `/api/groups/:id/invite/email` | JWT | authed | Send email invite |
-| `POST` | `/api/groups/:id/invite/qr` | JWT | authed | Generate QR code invite |
+| `POST` | `/api/groups/:id/friend-invites` | JWT | authed | Invite friend by username (admin) |
+| `GET` | `/api/groups/:id/qr` | JWT | authed | Generate QR code invite |
+| `POST` | `/api/groups/friend-invites/:inviteId/respond` | JWT | authed | Recipient accepts or refuses |
+| `DELETE` | `/api/groups/:id/members/:userId` | JWT | authed | Admin removal or self leave (`me`) |
 | `POST` | `/api/groups/invite/:token/accept` | JWT | authed | Accept invite token |
 | `PATCH` | `/api/groups/:id/members/:userId/role` | JWT | authed | Change member role |
-| `DELETE` | `/api/groups/:id/members/:userId` | JWT | authed | Remove member |
-| `PATCH` | `/api/groups/:id/gamification` | JWT | authed | Toggle group gamification enhanced |
+| `PATCH` | `/api/groups/:id/gamification-enhanced` | JWT | authed | Toggle group gamification enhanced |
 | `PATCH` | `/api/groups/:id/members/me/xp-share` | JWT | authed | Toggle XP share for self |
 | `GET` | `/api/task-types` | JWT | authed | List task types |
 | `POST` | `/api/task-types` | JWT | authed | Create task type |
@@ -1054,15 +1068,30 @@ Attached to `req.user` by `authMiddleware`.
 | `GET /invite/:token` | Public — returns group name for pre-login invite display |
 | `GET /` | Lists user's groups with member count |
 | `POST /` | Creates group; generates unique `invite_name` (loop up to 1000 attempts); awards `create_group` XP |
-| `POST /:id/join` | Joins by `invite_name` + `shared_key` (case-insensitive match) |
-| `POST /:id/invite` | Generates single-use invite token; awards `send_group_invite` XP |
-| `POST /:id/invite/email` | Sends email invite via `sendGroupInvite()`; awards `send_group_invite` XP |
-| `POST /:id/invite/qr` | Generates multi-use invite; returns URL for QR rendering |
+| `POST /join` | Joins by `invite_name` + `shared_key` (case-insensitive match) |
+| `POST /:id/invite` | Optional `{ email }` sends via `sendGroupInvite()`; awards `send_group_invite` XP |
+| `GET /:id/qr` | Generates multi-use invite; returns URL for QR rendering |
 | `POST /invite/:token/accept` | Validates token, adds user as member |
-| `PATCH /:id/gamification` | Toggles `gamification_enhanced` on the group (admin only) |
+| `PATCH /:id/gamification-enhanced` | Toggles `gamification_enhanced` on the group (admin only) |
 | `PATCH /:id/members/me/xp-share` | Toggles `xp_share` for current user in the group |
 
 ---
+
+The group membership routes available in 1.27.1 are:
+
+| Method | Path | Behaviour |
+|---|---|---|
+| POST | `/api/groups/:id/friend-invites` | Admin only; `{ username }` resolves within their friends; 201 `{ id, expires_at }`; 400 invalid/unavailable friend; 409 member or duplicate pending invite |
+| POST | `/api/groups/friend-invites/:inviteId/respond` | Recipient only; `{ action: "accept" or "refuse", xp_share?: boolean }`; 200 `{ status, group_id }`; 404 for other accounts; 410 if resolved incompatibly, expired or cancelled |
+| DELETE | `/api/groups/:id/members/:userId` | Admin removes another member; any member uses `me` or own ID to leave; 409 if it would remove the last admin |
+
+Accept writes membership and response in one transaction. Repeating the same terminal response is idempotent and does not recreate membership after removal. XP sharing defaults to true. Invitations are separate from read/dismiss state and cannot be dismissed through `/me/alerts/:id/read`. All existing demotion routes protect the last admin.
+
+Leaving/removal atomically clears group task assignments, transfers tasks authored by the departing user and group ownership (if applicable) to a remaining admin, cancels pending invitations involving the departing member, and revokes email/QR tokens they created. Creator access otherwise survives membership deletion, so ownership transfer is required to revoke access. Removal is not a ban on rejoining with other valid credentials. Group deletion now transactionally removes tasks and their dependent records and cascades account-bound invitations; referenced task types are retained without the deleted group scope.
+
+Validation: `node scripts/test-group-membership.js` after building the server covers permissions, malformed input, duplicate/foreign/expired/resolved requests, Alerts overflow, XP opt-out, rollback, blocks, unfriend, demotion, leaving, removal, task access revocation, link revocation and populated group deletion. `node scripts/test-group-invitations-ui.js` checks invitation card actions and safe text rendering.
+
+Operational upgrade check for 1.27.1: build the server, restart the process serving requests, and verify `/api/version` reports `1.27.1`. `public/index.html` is read from disk while Express routes stay loaded in memory; replacing frontend files or rebuilding `server/dist` without restarting can expose new UI against old routes, producing a non-JSON 404 and no saved invitation. The database migration runs when the updated backend starts. Resend invitations whose original POST failed.
 
 ### 6.4 `routes/taskTypes.ts`
 
@@ -1089,7 +1118,7 @@ Three handlers:
 | `GET /me/two-factor` | Returns the authenticated user's `{ enabled }` preference |
 | `PATCH /me/two-factor` | Validates a boolean and current password, updates preference, and clears pending OTP sessions |
 | `DELETE /me` | Full account cascade delete in a transaction |
-| `GET /me/alerts` | Returns last 50 `user_alerts` |
+| `GET /me/alerts` | Pending account-bound group invitations followed by last 50 `user_alerts`; invitation cards include `type: group_invite`, `invite_id`, `group_id`, `group_name`, `inviter_username`, `message`, `read_at: null`, `created_at`, `expires_at` |
 | `PATCH /me/alerts/:id/read` | Sets `read_at` |
 | `GET /me/ics-token` | Returns existing or generates new 32-byte hex ICS token |
 | `POST /me/ics-token/rotate` | Always generates a new 32-byte hex ICS token |
@@ -1509,7 +1538,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 | `sendEmailInvite()` | POST `/api/groups/:id/invite/email` |
 | `generateGroupQR()` | POST `/api/groups/:id/invite/qr`; renders QR code |
 | `renameGroup()` | PUT `/api/groups/:id` |
-| `toggleGroupGamification(enabled)` | PATCH `/api/groups/:id/gamification` |
+| `toggleGroupGamification(enabled)` | PATCH `/api/groups/:id/gamification-enhanced` |
 | `updateMyXpShare(enabled)` | PATCH `/api/groups/:id/members/me/xp-share` |
 | `deleteGroup()` | DELETE `/api/groups/:id` |
 | `changeMemberRole(userId, newRole)` | PATCH `/api/groups/:id/members/:userId/role` |
@@ -2270,5 +2299,5 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.26.4*
+*End of Technical Reference Manual — TaskIt! v1.27.1*
 

@@ -236,6 +236,21 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
 
+  CREATE TABLE IF NOT EXISTS group_friend_invites (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    invited_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'refused', 'expired', 'cancelled')),
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    responded_at INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS group_friend_invites_pending
+    ON group_friend_invites(group_id, invited_user_id) WHERE status = 'pending';
+  CREATE INDEX IF NOT EXISTS group_friend_invites_recipient
+    ON group_friend_invites(invited_user_id, status);
+
   -- Gamification: per-user skill progress mapped from task_types
   CREATE TABLE IF NOT EXISTS user_skills (
     user_id TEXT NOT NULL,

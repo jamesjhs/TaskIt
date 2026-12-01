@@ -1,6 +1,6 @@
 {
   "description": "Reviewed XSS-sensitive frontend sink signatures. Run `npm run security:xss-sinks:update` only after reviewing intentional changes.",
-  "updatedAt": "2026-11-18T20:14:57.528Z",
+  "updatedAt": "2026-12-01T20:08:12.666Z",
   "entries": [
     {
       "file": "public/index.html",
@@ -8,9 +8,9 @@
       "line": "} catch (err) { listEl.innerHTML = `<div class=\"loading\" style=\"color:#dc2626\">${escHtml(err.message)}</div>`; }",
       "count": 5,
       "examples": [
-        6130,
-        6666,
-        6689
+        6867,
+        7437,
+        7460
       ]
     },
     {
@@ -19,7 +19,7 @@
       "line": "} catch { listEl.innerHTML = '<div style=\"font-size:.85rem;color:#dc2626\">Failed to load notes.</div>'; }",
       "count": 1,
       "examples": [
-        5019
+        5666
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line": "achEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic;grid-column:1/-1\">No achievements yet.</p>';",
       "count": 1,
       "examples": [
-        5678
+        6403
       ]
     },
     {
@@ -37,16 +37,7 @@
       "line": "achEl.innerHTML = profile.achievements.map(a => {",
       "count": 1,
       "examples": [
-        5636
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "html-render-sink",
-      "line": "achievementSelect.innerHTML = _adminArcadeAchievements.length",
-      "count": 1,
-      "examples": [
-        6817
+        6388
       ]
     },
     {
@@ -55,7 +46,7 @@
       "line": "banner.innerHTML = icon + ' ' + text;",
       "count": 1,
       "examples": [
-        8109
+        9164
       ]
     },
     {
@@ -64,7 +55,7 @@
       "line": "container.innerHTML = '<div class=\"loading\">No groups yet. Create or join one!</div>';",
       "count": 1,
       "examples": [
-        3841
+        4364
       ]
     },
     {
@@ -73,7 +64,7 @@
       "line": "container.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No collectibles available yet — check back after completing some tasks!</p>';",
       "count": 1,
       "examples": [
-        8514
+        9651
       ]
     },
     {
@@ -82,7 +73,7 @@
       "line": "container.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af\">Loading collection…</p>';",
       "count": 1,
       "examples": [
-        8495
+        9630
       ]
     },
     {
@@ -91,7 +82,7 @@
       "line": "container.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af\">No custom task types yet. Create one above!</p>';",
       "count": 1,
       "examples": [
-        3413
+        3908
       ]
     },
     {
@@ -100,7 +91,7 @@
       "line": "container.innerHTML = '<p style=\"font-size:.85rem;color:#ef4444\">Failed to load collection.</p>';",
       "count": 1,
       "examples": [
-        8567
+        9705
       ]
     },
     {
@@ -109,7 +100,7 @@
       "line": "container.innerHTML = '<span style=\"font-size:.9rem;color:#dc2626\">Failed to load members</span>';",
       "count": 1,
       "examples": [
-        4758
+        5383
       ]
     },
     {
@@ -118,7 +109,7 @@
       "line": "container.innerHTML = editHtml;",
       "count": 1,
       "examples": [
-        3450
+        3945
       ]
     },
     {
@@ -127,7 +118,7 @@
       "line": "container.innerHTML = groups.map(g => `",
       "count": 1,
       "examples": [
-        3844
+        4367
       ]
     },
     {
@@ -136,7 +127,7 @@
       "line": "container.innerHTML = html.join('') || '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">Your collection is empty — keep completing tasks!</p>';",
       "count": 1,
       "examples": [
-        8565
+        9702
       ]
     },
     {
@@ -145,7 +136,7 @@
       "line": "container.innerHTML = members.map(m => `",
       "count": 1,
       "examples": [
-        4750
+        5375
       ]
     },
     {
@@ -154,7 +145,7 @@
       "line": "container.innerHTML = userTypes",
       "count": 1,
       "examples": [
-        3416
+        3911
       ]
     },
     {
@@ -163,7 +154,7 @@
       "line": "content.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No members have gamification enabled yet.</p>';",
       "count": 1,
       "examples": [
-        5760
+        6508
       ]
     },
     {
@@ -172,7 +163,7 @@
       "line": "content.innerHTML = renderLeaderboardTable(rows, currentUser && currentUser.id);",
       "count": 1,
       "examples": [
-        5762
+        6510
       ]
     },
     {
@@ -181,7 +172,7 @@
       "line": "document.getElementById('assigneeContainer').innerHTML = '';",
       "count": 1,
       "examples": [
-        4690
+        5315
       ]
     },
     {
@@ -190,7 +181,7 @@
       "line": "document.getElementById('profileTaskTypesList').innerHTML = '<p style=\"color:#dc2626\">Error loading task types.</p>';",
       "count": 1,
       "examples": [
-        3429
+        3924
       ]
     },
     {
@@ -199,7 +190,7 @@
       "line": "el.innerHTML = '<p class=\"detail-section-title\" style=\"margin-top:0;margin-bottom:8px\">Friends Leaderboard</p>' +",
       "count": 1,
       "examples": [
-        5857
+        6605
       ]
     },
     {
@@ -208,7 +199,7 @@
       "line": "el.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">Could not load group leaderboards.</p>';",
       "count": 1,
       "examples": [
-        5900
+        6648
       ]
     },
     {
@@ -217,7 +208,7 @@
       "line": "el.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">Join a group to see how you rank against members.</p>';",
       "count": 1,
       "examples": [
-        5883
+        6631
       ]
     },
     {
@@ -226,7 +217,7 @@
       "line": "el.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No friends added yet. Share your invite link to start competing!</p>';",
       "count": 1,
       "examples": [
-        5854
+        6602
       ]
     },
     {
@@ -235,7 +226,7 @@
       "line": "el.innerHTML = html || '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No group members have gamification enabled yet.</p>';",
       "count": 1,
       "examples": [
-        5898
+        6646
       ]
     },
     {
@@ -244,7 +235,7 @@
       "line": "grid.innerHTML = '<div class=\"loading\" style=\"color:#dc2626\">' + escHtml(err.message) + '</div>';",
       "count": 1,
       "examples": [
-        3927
+        4450
       ]
     },
     {
@@ -253,7 +244,7 @@
       "line": "grid.innerHTML = '<div class=\"loading\"><div style=\"font-size:3rem;margin-bottom:12px\">\\ud83d\\udccb</div><p>You have no tasks!</p><button type=\"button\" id=\"emptyCreateTaskBtn\" class=\"btn btn-primary\" style=\"display:flex;margin:12px auto 0\">Create task</button></div>';",
       "count": 1,
       "examples": [
-        4025
+        4558
       ]
     },
     {
@@ -262,7 +253,7 @@
       "line": "grid.innerHTML = '<div class=\"loading\">Loading\\u2026</div>';",
       "count": 1,
       "examples": [
-        3915
+        4438
       ]
     },
     {
@@ -271,7 +262,7 @@
       "line": "grid.innerHTML = html;",
       "count": 1,
       "examples": [
-        4040
+        4574
       ]
     },
     {
@@ -280,7 +271,7 @@
       "line": "groupSelect.innerHTML = '<option value=\"\">Personal (no group)</option>';",
       "count": 1,
       "examples": [
-        4621
+        5245
       ]
     },
     {
@@ -289,8 +280,8 @@
       "line": "iconSel.innerHTML = '<option value=\"\">— No icon (use rarity emoji) —</option>';",
       "count": 2,
       "examples": [
-        7144,
-        7242
+        8159,
+        8257
       ]
     },
     {
@@ -299,7 +290,7 @@
       "line": "if (!events.length) { listEl.innerHTML = '<div class=\"loading\">No XP events found.</div>'; return; }",
       "count": 1,
       "examples": [
-        6958
+        7973
       ]
     },
     {
@@ -308,7 +299,7 @@
       "line": "if (!items.length) { listEl.innerHTML = '<div class=\"loading\">No feedback yet.</div>'; return; }",
       "count": 1,
       "examples": [
-        6701
+        7472
       ]
     },
     {
@@ -317,7 +308,7 @@
       "line": "if (!members.length) { listEl.innerHTML = '<div class=\"loading\">No members found.</div>'; return; }",
       "count": 1,
       "examples": [
-        6102
+        6838
       ]
     },
     {
@@ -326,7 +317,7 @@
       "line": "if (!reports.length) { listEl.innerHTML = '<div class=\"loading\">No reports.</div>'; return; }",
       "count": 1,
       "examples": [
-        6678
+        7449
       ]
     },
     {
@@ -335,7 +326,7 @@
       "line": "if (!users.length) { listEl.innerHTML = '<div class=\"loading\">No locked accounts.</div>'; return; }",
       "count": 1,
       "examples": [
-        6658
+        7429
       ]
     },
     {
@@ -344,7 +335,7 @@
       "line": "if (container) container.innerHTML = '';",
       "count": 1,
       "examples": [
-        4740
+        5365
       ]
     },
     {
@@ -353,8 +344,8 @@
       "line": "if (list) list.innerHTML = '';",
       "count": 2,
       "examples": [
-        5122,
-        5154
+        5770,
+        5802
       ]
     },
     {
@@ -363,7 +354,7 @@
       "line": "if (listEl) listEl.innerHTML = '<div class=\"loading\">Loading…</div>';",
       "count": 1,
       "examples": [
-        6788
+        7567
       ]
     },
     {
@@ -372,7 +363,7 @@
       "line": "if (listEl) listEl.innerHTML = '<p style=\"font-size:.85rem;color:#ef4444\">Failed to load arcade games.</p>';",
       "count": 1,
       "examples": [
-        6809
+        7578
       ]
     },
     {
@@ -381,8 +372,8 @@
       "line": "list.innerHTML = '';",
       "count": 2,
       "examples": [
-        4077,
-        4288
+        4673,
+        4898
       ]
     },
     {
@@ -391,8 +382,8 @@
       "line": "list.innerHTML = html;",
       "count": 2,
       "examples": [
-        4127,
-        4317
+        4723,
+        4927
       ]
     },
     {
@@ -401,7 +392,7 @@
       "line": "listEl.innerHTML = _adminArcadeGames.map((game, index) => {",
       "count": 1,
       "examples": [
-        6845
+        7643
       ]
     },
     {
@@ -410,7 +401,7 @@
       "line": "listEl.innerHTML = _adminCats.map(c => `",
       "count": 1,
       "examples": [
-        7026
+        8041
       ]
     },
     {
@@ -419,9 +410,9 @@
       "line": "listEl.innerHTML = '<div class=\"loading\">Loading\\u2026</div>';",
       "count": 5,
       "examples": [
-        6075,
-        6343,
-        6955
+        6796,
+        7114,
+        7970
       ]
     },
     {
@@ -430,8 +421,8 @@
       "line": "listEl.innerHTML = '<div class=\"loading\">No outstanding alerts</div>';",
       "count": 2,
       "examples": [
-        7470,
-        7500
+        8485,
+        8516
       ]
     },
     {
@@ -440,7 +431,7 @@
       "line": "listEl.innerHTML = '<div style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No progress notes yet.</div>';",
       "count": 1,
       "examples": [
-        5010
+        5657
       ]
     },
     {
@@ -449,7 +440,7 @@
       "line": "listEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic;padding:8px 0\">No users match the current filter.</p>';",
       "count": 1,
       "examples": [
-        6393
+        7164
       ]
     },
     {
@@ -458,7 +449,7 @@
       "line": "listEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No arcade games registered yet.</p>';",
       "count": 1,
       "examples": [
-        6841
+        7639
       ]
     },
     {
@@ -467,7 +458,7 @@
       "line": "listEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No categories yet.</p>';",
       "count": 1,
       "examples": [
-        7023
+        8038
       ]
     },
     {
@@ -476,7 +467,7 @@
       "line": "listEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">No items yet. Add one above or use Bulk Seed.</p>';",
       "count": 1,
       "examples": [
-        7077
+        8092
       ]
     },
     {
@@ -485,9 +476,9 @@
       "line": "listEl.innerHTML = `<div class=\"loading\" style=\"color:#dc2626\">${escHtml(err.message)}</div>`;",
       "count": 3,
       "examples": [
-        6348,
-        7033,
-        7117
+        7119,
+        8048,
+        8132
       ]
     },
     {
@@ -496,7 +487,7 @@
       "line": "listEl.innerHTML = events.map(ev => `",
       "count": 1,
       "examples": [
-        6959
+        7974
       ]
     },
     {
@@ -505,7 +496,7 @@
       "line": "listEl.innerHTML = html.join('');",
       "count": 1,
       "examples": [
-        7115
+        8130
       ]
     },
     {
@@ -514,7 +505,7 @@
       "line": "listEl.innerHTML = installHtml + alertsHtml + taskHtml;",
       "count": 1,
       "examples": [
-        7497
+        8512
       ]
     },
     {
@@ -523,7 +514,7 @@
       "line": "listEl.innerHTML = items.map(f => {",
       "count": 1,
       "examples": [
-        6702
+        7473
       ]
     },
     {
@@ -532,7 +523,7 @@
       "line": "listEl.innerHTML = members.map(m => {",
       "count": 1,
       "examples": [
-        6103
+        6839
       ]
     },
     {
@@ -541,7 +532,7 @@
       "line": "listEl.innerHTML = notes.map(n => `",
       "count": 1,
       "examples": [
-        5013
+        5660
       ]
     },
     {
@@ -550,7 +541,7 @@
       "line": "listEl.innerHTML = reports.map(r => `",
       "count": 1,
       "examples": [
-        6679
+        7450
       ]
     },
     {
@@ -559,7 +550,7 @@
       "line": "listEl.innerHTML = subtasks.map(s => `",
       "count": 1,
       "examples": [
-        5235
+        5927
       ]
     },
     {
@@ -568,7 +559,7 @@
       "line": "listEl.innerHTML = users.map(u => {",
       "count": 1,
       "examples": [
-        6399
+        7170
       ]
     },
     {
@@ -577,7 +568,7 @@
       "line": "listEl.innerHTML = users.map(u => `",
       "count": 1,
       "examples": [
-        6659
+        7430
       ]
     },
     {
@@ -586,7 +577,7 @@
       "line": "overdueList.innerHTML = significantlyOverdueTasks.map(buildCard).join('');",
       "count": 1,
       "examples": [
-        4021
+        4553
       ]
     },
     {
@@ -595,7 +586,7 @@
       "line": "resultEl.innerHTML =",
       "count": 1,
       "examples": [
-        7389
+        8404
       ]
     },
     {
@@ -604,16 +595,7 @@
       "line": "row.innerHTML = `",
       "count": 1,
       "examples": [
-        5091
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "html-render-sink",
-      "line": "scriptSelect.innerHTML = '<option value=\"\">— No script yet —</option>' +",
-      "count": 1,
-      "examples": [
-        6834
+        5739
       ]
     },
     {
@@ -622,7 +604,7 @@
       "line": "section.innerHTML = `",
       "count": 1,
       "examples": [
-        5973
+        6694
       ]
     },
     {
@@ -631,7 +613,7 @@
       "line": "sel.innerHTML = _adminCats.length",
       "count": 1,
       "examples": [
-        7016
+        8031
       ]
     },
     {
@@ -640,7 +622,7 @@
       "line": "sel.innerHTML = '<option value=\"\">All Types</option>';",
       "count": 1,
       "examples": [
-        3744
+        4263
       ]
     },
     {
@@ -649,7 +631,7 @@
       "line": "skillsEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">Complete tasks to earn XP and see your breakdown.</p>';",
       "count": 1,
       "examples": [
-        5617
+        6377
       ]
     },
     {
@@ -658,7 +640,7 @@
       "line": "skillsEl.innerHTML = `<div style=\"display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap\">${svgChart}<div style=\"flex:1;min-width:160px\">${legendRows}</div></div>`;",
       "count": 1,
       "examples": [
-        5615
+        6375
       ]
     },
     {
@@ -667,7 +649,7 @@
       "line": "streaksEl.innerHTML = '<p style=\"font-size:.85rem;color:#9ca3af;font-style:italic\">Create recurring tasks and complete them on time to build streaks.</p>';",
       "count": 1,
       "examples": [
-        5716
+        6423
       ]
     },
     {
@@ -676,7 +658,7 @@
       "line": "streaksEl.innerHTML = streaks.map(s => `",
       "count": 1,
       "examples": [
-        5704
+        6411
       ]
     },
     {
@@ -685,8 +667,8 @@
       "line": "typeSelect.innerHTML = '<option value=\"\">Select type\\u2026</option>';",
       "count": 2,
       "examples": [
-        3773,
-        4608
+        4293,
+        5232
       ]
     },
     {
@@ -695,16 +677,7 @@
       "line": ": '<button onclick=\"handleApplyFreeze()\" class=\"btn btn-outline btn-sm\" style=\"font-size:.8rem;white-space:nowrap\">\\u2744\\uFE0F Apply<br>Freeze</button>'}",
       "count": 1,
       "examples": [
-        5982
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "? `<button onclick=\"adminTestArcadeGame('${escHtml(game.achievementKey)}')\" class=\"btn btn-sm btn-secondary\" style=\"white-space:nowrap\">Test</button>`",
-      "count": 1,
-      "examples": [
-        6851
+        6703
       ]
     },
     {
@@ -713,7 +686,7 @@
       "line": "? `<button onclick=\"adminToggleUserRole('${escHtml(u.id)}', '${u.role}')\"",
       "count": 1,
       "examples": [
-        6429
+        7200
       ]
     },
     {
@@ -722,7 +695,7 @@
       "line": "? `<button onclick=\"adminUnlockUser('${escHtml(u.id)}')\" class=\"btn btn-sm btn-secondary\" style=\"white-space:nowrap\">Unlock</button>`",
       "count": 1,
       "examples": [
-        6437
+        7208
       ]
     },
     {
@@ -731,7 +704,7 @@
       "line": "? `<img src=\"/collectables/${item.icon_filename.split('/').map(encodeURIComponent).join('/')}\" alt=\"\" style=\"width:1.5rem;height:1.5rem;object-fit:contain\" data-fb=\"${escHtml(emojiIcon)}\" onerror=\"this.replaceWith(document.createTextNode(this.dataset.fb))\" />`",
       "count": 1,
       "examples": [
-        8538
+        9675
       ]
     },
     {
@@ -740,7 +713,7 @@
       "line": "? `<img src=\"/collectables/${item.icon_filename.split('/').map(encodeURIComponent).join('/')}\" alt=\"\" style=\"width:28px;height:28px;object-fit:contain;border-radius:4px;border:1px solid #e5e7eb;background:#f9fafb;flex-shrink:0\" onerror=\"this.style.display='none'\" />`",
       "count": 1,
       "examples": [
-        7100
+        8115
       ]
     },
     {
@@ -749,7 +722,7 @@
       "line": "'<button onclick=\"removeFriend(' + escHtml(JSON.stringify(r.id)) + ',' + escHtml(JSON.stringify(r.username)) + ')\" ' +",
       "count": 1,
       "examples": [
-        5861
+        6609
       ]
     },
     {
@@ -764,19 +737,10 @@
     {
       "file": "public/index.html",
       "kind": "inline-event-handler",
-      "line": "<button class=\"btn btn-sm btn-secondary\" onclick=\"toggleNotifModal()\">Close</button>",
-      "count": 1,
-      "examples": [
-        2066
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
       "line": "<button class=\"chip active\" onclick=\"setUserFilter('all')\" id=\"userChipAll\">All</button>",
       "count": 1,
       "examples": [
-        1531
+        1552
       ]
     },
     {
@@ -785,7 +749,7 @@
       "line": "<button class=\"chip\" onclick=\"setUserFilter('admins')\" id=\"userChipAdmins\">Admins</button>",
       "count": 1,
       "examples": [
-        1532
+        1553
       ]
     },
     {
@@ -794,7 +758,7 @@
       "line": "<button class=\"chip\" onclick=\"setUserFilter('locked')\" id=\"userChipLocked\">🔒 Locked</button>",
       "count": 1,
       "examples": [
-        1533
+        1554
       ]
     },
     {
@@ -803,7 +767,7 @@
       "line": "<button class=\"chip\" onclick=\"setUserFilter('reported')\" id=\"userChipReported\">⚠️ Reported</button>",
       "count": 1,
       "examples": [
-        1534
+        1555
       ]
     },
     {
@@ -812,7 +776,7 @@
       "line": "<button class=\"cookie-notice-close\" onclick=\"dismissCookieNotice()\">Got it</button>",
       "count": 1,
       "examples": [
-        8610
+        9748
       ]
     },
     {
@@ -821,7 +785,7 @@
       "line": "<button class=\"nav-btn active\" id=\"navTasks\" onclick=\"showPage('tasks')\">",
       "count": 1,
       "examples": [
-        1964
+        1944
       ]
     },
     {
@@ -830,7 +794,7 @@
       "line": "<button class=\"nav-btn hidden\" id=\"navAdmin\" onclick=\"showPage('admin')\">",
       "count": 1,
       "examples": [
-        1981
+        1961
       ]
     },
     {
@@ -839,7 +803,7 @@
       "line": "<button class=\"nav-btn nav-btn-notif\" id=\"navNotifBtn\" onclick=\"toggleNotifModal()\">",
       "count": 1,
       "examples": [
-        1970
+        1950
       ]
     },
     {
@@ -848,7 +812,7 @@
       "line": "<button class=\"nav-btn\" id=\"navGroups\" onclick=\"showPage('groups')\">",
       "count": 1,
       "examples": [
-        1967
+        1947
       ]
     },
     {
@@ -857,7 +821,7 @@
       "line": "<button class=\"nav-btn\" id=\"navProfile\" onclick=\"showPage('profile')\">",
       "count": 1,
       "examples": [
-        1978
+        1958
       ]
     },
     {
@@ -866,7 +830,7 @@
       "line": "<button class=\"nav-btn\" id=\"navProgress\" onclick=\"showPage('progress')\">",
       "count": 1,
       "examples": [
-        1975
+        1955
       ]
     },
     {
@@ -875,7 +839,7 @@
       "line": "<button class=\"tab-btn active\" id=\"tabLoginBtn\" onclick=\"showTab('login')\">Login</button>",
       "count": 1,
       "examples": [
-        970
+        971
       ]
     },
     {
@@ -884,7 +848,7 @@
       "line": "<button class=\"tab-btn\" id=\"tabRegisterBtn\" onclick=\"showTab('register')\">Register</button>",
       "count": 1,
       "examples": [
-        971
+        972
       ]
     },
     {
@@ -893,7 +857,7 @@
       "line": "<button id=\"arcadeSpendTokenBtn\" class=\"arcade-spend-token-btn\" onclick=\"arcadeSpendToken()\" disabled>",
       "count": 1,
       "examples": [
-        8593
+        9731
       ]
     },
     {
@@ -902,7 +866,7 @@
       "line": "<button id=\"detailDeleteBtn\" onclick=\"deleteCurrentTask()\" class=\"btn btn-danger btn-sm\" style=\"flex:1\">Delete</button>",
       "count": 1,
       "examples": [
-        2399
+        2463
       ]
     },
     {
@@ -911,7 +875,7 @@
       "line": "<button id=\"fabNewTask\" onclick=\"toggleFabMenu()\" class=\"fab-btn\" aria-label=\"New Task\" title=\"New Task\">+</button>",
       "count": 1,
       "examples": [
-        1946
+        1926
       ]
     },
     {
@@ -920,7 +884,7 @@
       "line": "<button id=\"filterToggleBtn\" onclick=\"toggleFilterPanel()\" class=\"chip\" style=\"display:flex;align-items:center;gap:4px\">",
       "count": 1,
       "examples": [
-        1116
+        1118
       ]
     },
     {
@@ -929,7 +893,7 @@
       "line": "<button id=\"groupLeaderboardToggle\" onclick=\"toggleGroupLeaderboard()\" class=\"btn btn-outline btn-sm btn-full\">🏆 Show Leaderboard</button>",
       "count": 1,
       "examples": [
-        2574
+        2658
       ]
     },
     {
@@ -938,7 +902,7 @@
       "line": "<button id=\"startTaskBackButton\" type=\"button\" onclick=\"showStartTaskPrompt()\" class=\"btn btn-secondary btn-sm hidden\" style=\"margin-top:14px\">← Back</button>",
       "count": 1,
       "examples": [
-        2423
+        2502
       ]
     },
     {
@@ -947,7 +911,7 @@
       "line": "<button onclick=\"${isBlocked ? 'unblockUser' : 'blockUser'}(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(groupId))})\" class=\"btn btn-sm btn-secondary\">",
       "count": 1,
       "examples": [
-        6124
+        6861
       ]
     },
     {
@@ -956,7 +920,7 @@
       "line": "<button onclick=\"addFriendByKey()\" class=\"btn btn-primary btn-sm\">Add Friend</button>",
       "count": 1,
       "examples": [
-        1914
+        1890
       ]
     },
     {
@@ -965,16 +929,7 @@
       "line": "<button onclick=\"addProfileTaskType()\" class=\"btn btn-primary btn-sm\" style=\"white-space:nowrap\">+ Add</button>",
       "count": 1,
       "examples": [
-        1372
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"adminClearArcadeGameForm()\" class=\"btn btn-secondary btn-sm\">Clear</button>",
-      "count": 1,
-      "examples": [
-        1793
+        1393
       ]
     },
     {
@@ -983,7 +938,7 @@
       "line": "<button onclick=\"adminClearCollectibleForm()\" class=\"btn btn-secondary btn-sm\">Clear</button>",
       "count": 1,
       "examples": [
-        1684
+        1705
       ]
     },
     {
@@ -992,16 +947,7 @@
       "line": "<button onclick=\"adminCreateCategory()\" class=\"btn btn-primary btn-sm\" style=\"white-space:nowrap\">+ Add</button>",
       "count": 1,
       "examples": [
-        1623
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"adminDeleteArcadeGame('${escHtml(game.id)}')\" class=\"btn btn-sm btn-danger\" style=\"white-space:nowrap\">Delete</button>",
-      "count": 1,
-      "examples": [
-        6867
+        1644
       ]
     },
     {
@@ -1010,7 +956,7 @@
       "line": "<button onclick=\"adminDeleteCategory('${escHtml(c.id)}', '${escHtml(c.name)}')\" class=\"btn btn-sm btn-danger\" style=\"flex-shrink:0\">Delete</button>",
       "count": 1,
       "examples": [
-        7030
+        8045
       ]
     },
     {
@@ -1019,16 +965,7 @@
       "line": "<button onclick=\"adminDeleteCollectible('${escHtml(item.id)}', '${escHtml(item.name)}')\" class=\"btn btn-sm btn-danger\" style=\"white-space:nowrap;flex-shrink:0\">Delete</button>",
       "count": 1,
       "examples": [
-        7111
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"adminEditArcadeGame('${escHtml(game.id)}')\" class=\"btn btn-sm btn-outline\" style=\"white-space:nowrap\">Edit</button>",
-      "count": 1,
-      "examples": [
-        6866
+        8126
       ]
     },
     {
@@ -1037,7 +974,7 @@
       "line": "<button onclick=\"adminEditCollectible('${escHtml(item.id)}')\" class=\"btn btn-sm btn-outline\" style=\"white-space:nowrap;flex-shrink:0\">Edit</button>",
       "count": 1,
       "examples": [
-        7110
+        8125
       ]
     },
     {
@@ -1046,16 +983,7 @@
       "line": "<button onclick=\"adminRenameCategory('${escHtml(c.id)}')\" class=\"btn btn-sm btn-outline\" style=\"flex-shrink:0\">Rename</button>",
       "count": 1,
       "examples": [
-        7029
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"adminSaveArcadeGame()\" class=\"btn btn-primary btn-sm\" style=\"flex:1\">Save Game</button>",
-      "count": 1,
-      "examples": [
-        1792
+        8044
       ]
     },
     {
@@ -1064,7 +992,7 @@
       "line": "<button onclick=\"adminSaveCollectible()\" class=\"btn btn-primary btn-sm\" style=\"flex:1\">Save Item</button>",
       "count": 1,
       "examples": [
-        1683
+        1704
       ]
     },
     {
@@ -1073,7 +1001,7 @@
       "line": "<button onclick=\"adminSeedCollectibles()\" class=\"btn btn-primary btn-full\" style=\"margin-top:10px\">🌱 Run Seed</button>",
       "count": 1,
       "examples": [
-        1712
+        1733
       ]
     },
     {
@@ -1082,7 +1010,7 @@
       "line": "<button onclick=\"changeMemberRole('${escHtml(m.id)}', '${m.role === 'admin' ? 'member' : 'admin'}')\" class=\"btn btn-sm btn-outline\">",
       "count": 1,
       "examples": [
-        6111
+        6847
       ]
     },
     {
@@ -1091,7 +1019,7 @@
       "line": "<button onclick=\"closeCreateGroupModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2265
+        2322
       ]
     },
     {
@@ -1100,7 +1028,7 @@
       "line": "<button onclick=\"closeDetailModal()\" class=\"btn btn-secondary btn-sm\">✕</button>",
       "count": 1,
       "examples": [
-        2400
+        2464
       ]
     },
     {
@@ -1109,7 +1037,7 @@
       "line": "<button onclick=\"closeFabMenu(true); openTaskModalWithMode('goal')\" class=\"fab-menu-item\" role=\"menuitem\" aria-label=\"Create long-term goal\">",
       "count": 1,
       "examples": [
-        1951
+        1931
       ]
     },
     {
@@ -1118,7 +1046,7 @@
       "line": "<button onclick=\"closeFabMenu(true); openTaskModalWithMode('sporadic')\" class=\"fab-menu-item\" role=\"menuitem\" aria-label=\"Create sporadic task\">",
       "count": 1,
       "examples": [
-        1954
+        1934
       ]
     },
     {
@@ -1127,7 +1055,7 @@
       "line": "<button onclick=\"closeFabMenu(true); openTaskModalWithMode('task')\" class=\"fab-menu-item\" role=\"menuitem\" aria-label=\"Create new task\">",
       "count": 1,
       "examples": [
-        1957
+        1937
       ]
     },
     {
@@ -1136,7 +1064,7 @@
       "line": "<button onclick=\"closeJoinGroupModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2296
+        2353
       ]
     },
     {
@@ -1145,7 +1073,7 @@
       "line": "<button onclick=\"completeSporadicTask('${escHtml(task.id)}')\" class=\"sporadic-complete-btn\">✓ Mark done</button>",
       "count": 1,
       "examples": [
-        4120
+        4716
       ]
     },
     {
@@ -1154,7 +1082,7 @@
       "line": "<button onclick=\"confirmDefer()\" class=\"btn btn-primary btn-sm\">Confirm</button>",
       "count": 1,
       "examples": [
-        2375
+        2439
       ]
     },
     {
@@ -1163,7 +1091,7 @@
       "line": "<button onclick=\"confirmDeleteAccount()\" class=\"btn btn-danger btn-full\">Delete My Account</button>",
       "count": 1,
       "examples": [
-        1410
+        1431
       ]
     },
     {
@@ -1172,7 +1100,7 @@
       "line": "<button onclick=\"copyIcsLink()\" class=\"btn btn-secondary btn-sm\">Copy</button>",
       "count": 1,
       "examples": [
-        1304
+        1325
       ]
     },
     {
@@ -1181,7 +1109,7 @@
       "line": "<button onclick=\"copyInviteLink()\" class=\"btn btn-secondary btn-full\" id=\"copyInviteBtn\">",
       "count": 1,
       "examples": [
-        1293
+        1314
       ]
     },
     {
@@ -1190,7 +1118,7 @@
       "line": "<button onclick=\"copyToClipboard(${escHtml(JSON.stringify(g.invite_name))})\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        3855
+        4378
       ]
     },
     {
@@ -1199,7 +1127,7 @@
       "line": "<button onclick=\"copyToClipboard(${escHtml(JSON.stringify(g.shared_key))})\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        3863
+        4386
       ]
     },
     {
@@ -1208,7 +1136,7 @@
       "line": "<button onclick=\"copyToClipboard(document.getElementById('friendInviteLink').value)\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        1925
+        1901
       ]
     },
     {
@@ -1217,7 +1145,7 @@
       "line": "<button onclick=\"copyToClipboard(document.getElementById('friendInviteMessage').value)\" class=\"btn btn-sm btn-secondary\" style=\"align-self:flex-end\">Copy</button>",
       "count": 1,
       "examples": [
-        1930
+        1906
       ]
     },
     {
@@ -1226,7 +1154,7 @@
       "line": "<button onclick=\"copyToClipboard(document.getElementById('friendMyKey').textContent)\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        1904
+        1880
       ]
     },
     {
@@ -1235,7 +1163,7 @@
       "line": "<button onclick=\"copyToClipboard(document.getElementById('friendMyUsername').textContent)\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        1899
+        1875
       ]
     },
     {
@@ -1244,7 +1172,7 @@
       "line": "<button onclick=\"copyToClipboard(document.getElementById('groupQRLink').value)\" class=\"btn btn-sm btn-secondary\">Copy</button>",
       "count": 1,
       "examples": [
-        2546
+        2629
       ]
     },
     {
@@ -1253,7 +1181,7 @@
       "line": "<button onclick=\"deleteGroup()\" class=\"btn btn-danger btn-sm btn-full\">Delete Group</button>",
       "count": 1,
       "examples": [
-        2550
+        2633
       ]
     },
     {
@@ -1262,7 +1190,7 @@
       "line": "<button onclick=\"dismissAlert('${escHtml(a.id)}')\" class=\"btn btn-sm btn-secondary\" style=\"margin-top:4px\">Dismiss</button>",
       "count": 1,
       "examples": [
-        7478
+        8493
       ]
     },
     {
@@ -1271,7 +1199,7 @@
       "line": "<button onclick=\"document.getElementById('createGroupForm').requestSubmit()\" class=\"btn btn-primary\" style=\"flex:1\">Create</button>",
       "count": 1,
       "examples": [
-        2266
+        2323
       ]
     },
     {
@@ -1280,7 +1208,7 @@
       "line": "<button onclick=\"document.getElementById('deferSection').classList.add('hidden')\" class=\"btn btn-secondary btn-sm\">✕</button>",
       "count": 1,
       "examples": [
-        2376
+        2440
       ]
     },
     {
@@ -1289,7 +1217,7 @@
       "line": "<button onclick=\"document.getElementById('groupMembersModal').classList.add('hidden')\" class=\"btn btn-secondary btn-full\">Close</button>",
       "count": 1,
       "examples": [
-        2579
+        2663
       ]
     },
     {
@@ -1298,7 +1226,7 @@
       "line": "<button onclick=\"document.getElementById('joinGroupForm').requestSubmit()\" class=\"btn btn-primary\" style=\"flex:1\">Join</button>",
       "count": 1,
       "examples": [
-        2297
+        2354
       ]
     },
     {
@@ -1307,7 +1235,7 @@
       "line": "<button onclick=\"editCurrentTask()\" class=\"btn btn-outline btn-sm\" style=\"flex:1\">Edit</button>",
       "count": 1,
       "examples": [
-        2398
+        2462
       ]
     },
     {
@@ -1316,7 +1244,7 @@
       "line": "<button onclick=\"generateFriendInvite()\" class=\"btn btn-outline btn-sm btn-full\" style=\"margin-bottom:10px\">📤 Generate Invite Link &amp; QR Code</button>",
       "count": 1,
       "examples": [
-        1919
+        1895
       ]
     },
     {
@@ -1325,7 +1253,7 @@
       "line": "<button onclick=\"generateGroupQR()\" class=\"btn btn-outline btn-sm btn-full\" style=\"margin-bottom:8px\">📷 Generate QR Code / Invite Link</button>",
       "count": 1,
       "examples": [
-        2540
+        2623
       ]
     },
     {
@@ -1379,34 +1307,7 @@
       "line": "<button onclick=\"handleChangePassword()\" class=\"btn btn-primary\" style=\"flex:1\">Update Password</button>",
       "count": 1,
       "examples": [
-        1283
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"handleGamifOptInNo()\" class=\"btn btn-secondary btn-full\">Maybe Later</button>",
-      "count": 1,
-      "examples": [
-        1998
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"handleGamifOptInYes()\" class=\"btn btn-primary btn-full\" style=\"margin-bottom:10px\">🚀 Enable Gamification</button>",
-      "count": 1,
-      "examples": [
-        1997
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button onclick=\"handleOTPVerify()\" class=\"btn btn-primary btn-full\">Verify Code</button>",
-      "count": 1,
-      "examples": [
-        2486
+        1304
       ]
     },
     {
@@ -1415,7 +1316,7 @@
       "line": "<button onclick=\"handleResetPassword()\" class=\"btn btn-primary btn-full\">Set New Password</button>",
       "count": 1,
       "examples": [
-        2518
+        2595
       ]
     },
     {
@@ -1424,7 +1325,7 @@
       "line": "<button onclick=\"keepDrop()\" class=\"btn btn-primary\" style=\"flex:1\">🎒 Keep</button>",
       "count": 1,
       "examples": [
-        2054
+        2108
       ]
     },
     {
@@ -1433,7 +1334,7 @@
       "line": "<button onclick=\"logout()\" class=\"btn btn-danger btn-full\">Sign Out</button>",
       "count": 1,
       "examples": [
-        1206
+        1211
       ]
     },
     {
@@ -1442,7 +1343,7 @@
       "line": "<button onclick=\"openCreateGroupModal()\" class=\"btn btn-primary btn-sm\">+ New</button>",
       "count": 1,
       "examples": [
-        1191
+        1196
       ]
     },
     {
@@ -1451,7 +1352,7 @@
       "line": "<button onclick=\"openDetailById('${escHtml(goal.id)}')\" class=\"btn btn-outline btn-sm\" style=\"padding:0.5rem 1rem;font-size:0.9rem\">Details</button>",
       "count": 1,
       "examples": [
-        4311
+        4921
       ]
     },
     {
@@ -1460,7 +1361,7 @@
       "line": "<button onclick=\"openGroupMembers(${escHtml(JSON.stringify(g.id))})\" class=\"btn btn-secondary btn-full btn-sm\">${g.role === 'admin' ? 'Manage / Invite' : 'View Members'}</button>",
       "count": 1,
       "examples": [
-        3866
+        4389
       ]
     },
     {
@@ -1469,7 +1370,7 @@
       "line": "<button onclick=\"openJoinGroupModal()\" class=\"btn btn-outline btn-sm\">Join</button>",
       "count": 1,
       "examples": [
-        1190
+        1195
       ]
     },
     {
@@ -1478,7 +1379,7 @@
       "line": "<button onclick=\"openNewGoalModal()\" class=\"btn goals-add-btn btn-sm\" style=\"margin-left:auto\" aria-label=\"Add goal\">+ add</button>",
       "count": 1,
       "examples": [
-        1179
+        1184
       ]
     },
     {
@@ -1487,7 +1388,7 @@
       "line": "<button onclick=\"openSetDeadlineModal('${escHtml(goal.id)}')\" class=\"btn btn-primary btn-sm\" style=\"padding:0.5rem 1rem;font-size:0.9rem\">📅 Set Deadline</button>",
       "count": 1,
       "examples": [
-        4310
+        4920
       ]
     },
     {
@@ -1496,7 +1397,7 @@
       "line": "<button onclick=\"openTaskModal(sporadicMap.get('${escHtml(task.id)}'))\" class=\"btn btn-outline btn-sm\" style=\"padding: 0.5rem 1rem; font-size: 0.9rem;\">📅 Edit</button>",
       "count": 1,
       "examples": [
-        4121
+        4717
       ]
     },
     {
@@ -1514,7 +1415,7 @@
       "line": "<button onclick=\"quickStatus('complete')\" class=\"status-btn status-btn-complete\">Complete</button>",
       "count": 1,
       "examples": [
-        2357
+        2421
       ]
     },
     {
@@ -1523,7 +1424,7 @@
       "line": "<button onclick=\"quickStatus('not_started')\" class=\"status-btn status-btn-not-started\">Not Started</button>",
       "count": 1,
       "examples": [
-        2355
+        2419
       ]
     },
     {
@@ -1532,7 +1433,7 @@
       "line": "<button onclick=\"quickStatus('started')\" class=\"status-btn status-btn-started\">Started</button>",
       "count": 1,
       "examples": [
-        2356
+        2420
       ]
     },
     {
@@ -1541,7 +1442,16 @@
       "line": "<button onclick=\"recycleDrop()\" class=\"btn btn-secondary\" style=\"flex:1\">♻️ Recycle (+XP)</button>",
       "count": 1,
       "examples": [
-        2055
+        2109
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "kind": "inline-event-handler",
+      "line": "<button onclick=\"removeGroupMember()\" class=\"btn btn-danger btn-sm btn-full\" style=\"margin-bottom:12px\">Leave Group</button>",
+      "count": 1,
+      "examples": [
+        2645
       ]
     },
     {
@@ -1550,7 +1460,7 @@
       "line": "<button onclick=\"renameGroup()\" class=\"btn btn-primary btn-sm\">Rename</button>",
       "count": 1,
       "examples": [
-        2534
+        2611
       ]
     },
     {
@@ -1559,7 +1469,7 @@
       "line": "<button onclick=\"reportUser(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(m.username))})\" class=\"btn btn-sm btn-danger\">Report</button>",
       "count": 1,
       "examples": [
-        6123
+        6860
       ]
     },
     {
@@ -1568,7 +1478,7 @@
       "line": "<button onclick=\"rotateIcsToken()\" class=\"btn btn-outline btn-sm\" style=\"font-size:.8rem\">🔄 Regenerate Link</button>",
       "count": 1,
       "examples": [
-        1306
+        1327
       ]
     },
     {
@@ -1577,7 +1487,7 @@
       "line": "<button onclick=\"saveLocale()\" class=\"btn btn-primary btn-full\">Save Format</button>",
       "count": 1,
       "examples": [
-        1260
+        1265
       ]
     },
     {
@@ -1586,7 +1496,7 @@
       "line": "<button onclick=\"saveNotificationPreferences()\" class=\"btn btn-primary btn-full\">Save Preferences</button>",
       "count": 1,
       "examples": [
-        1363
+        1384
       ]
     },
     {
@@ -1595,7 +1505,7 @@
       "line": "<button onclick=\"saveRecurChange()\" class=\"btn btn-primary btn-sm\">Save</button>",
       "count": 1,
       "examples": [
-        2332
+        2389
       ]
     },
     {
@@ -1604,7 +1514,7 @@
       "line": "<button onclick=\"saveXpEvent('${escHtml(ev.key)}')\" class=\"btn btn-sm btn-primary\" style=\"white-space:nowrap\">Save</button>",
       "count": 1,
       "examples": [
-        6974
+        7989
       ]
     },
     {
@@ -1613,7 +1523,7 @@
       "line": "<button onclick=\"sendEmailInvite()\" class=\"btn btn-primary btn-sm\">Send Invite</button>",
       "count": 1,
       "examples": [
-        2538
+        2615
       ]
     },
     {
@@ -1622,7 +1532,16 @@
       "line": "<button onclick=\"sendFeedbackReply('${escHtml(f.id)}')\" class=\"btn btn-sm btn-primary\">Send</button>",
       "count": 1,
       "examples": [
-        6715
+        7486
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "kind": "inline-event-handler",
+      "line": "<button onclick=\"sendFriendGroupInvite(this)\" class=\"btn btn-primary btn-sm\">Send Invite</button>",
+      "count": 1,
+      "examples": [
+        2621
       ]
     },
     {
@@ -1631,7 +1550,7 @@
       "line": "<button onclick=\"setFilter('status','')\" id=\"filterAll\" class=\"chip active\">All</button>",
       "count": 1,
       "examples": [
-        1124
+        1127
       ]
     },
     {
@@ -1640,7 +1559,7 @@
       "line": "<button onclick=\"setFilter('status','not_started')\" id=\"filterNotStarted\" class=\"chip\">Not Started</button>",
       "count": 1,
       "examples": [
-        1125
+        1128
       ]
     },
     {
@@ -1649,7 +1568,7 @@
       "line": "<button onclick=\"setFilter('status','started')\" id=\"filterStarted\" class=\"chip\">Started</button>",
       "count": 1,
       "examples": [
-        1126
+        1129
       ]
     },
     {
@@ -1658,7 +1577,7 @@
       "line": "<button onclick=\"showAdminTab('feedback')\" id=\"adminTabFeedback\" class=\"tab-btn\">Feedback</button>",
       "count": 1,
       "examples": [
-        1440
+        1461
       ]
     },
     {
@@ -1667,7 +1586,7 @@
       "line": "<button onclick=\"showAdminTab('gamify')\" id=\"adminTabGamify\" class=\"tab-btn\">🎮 Gamify</button>",
       "count": 1,
       "examples": [
-        1441
+        1462
       ]
     },
     {
@@ -1676,7 +1595,7 @@
       "line": "<button onclick=\"showAdminTab('smtp')\" id=\"adminTabSmtp\" class=\"tab-btn active\">SMTP</button>",
       "count": 1,
       "examples": [
-        1438
+        1459
       ]
     },
     {
@@ -1685,7 +1604,7 @@
       "line": "<button onclick=\"showAdminTab('users')\" id=\"adminTabUsers\" class=\"tab-btn\">👥 Users</button>",
       "count": 1,
       "examples": [
-        1439
+        1460
       ]
     },
     {
@@ -1694,7 +1613,7 @@
       "line": "<button onclick=\"showPage('profile')\" class=\"btn btn-primary btn-full\">Enable in Profile →</button>",
       "count": 1,
       "examples": [
-        1810
+        1784
       ]
     },
     {
@@ -1703,7 +1622,7 @@
       "line": "<button onclick=\"showPage('progress')\" class=\"btn btn-secondary btn-full btn-sm\">⭐ View Progress &amp; Achievements →</button>",
       "count": 1,
       "examples": [
-        1387
+        1408
       ]
     },
     {
@@ -1712,7 +1631,7 @@
       "line": "<button onclick=\"stopRecurring()\" class=\"btn btn-outline btn-sm\" style=\"color:#dc2626;border-color:#dc2626\">⊘ Cancel Future Recurrences</button>",
       "count": 1,
       "examples": [
-        2335
+        2392
       ]
     },
     {
@@ -1721,7 +1640,7 @@
       "line": "<button onclick=\"submitFeedback()\" class=\"btn btn-primary btn-full\">Send Feedback</button>",
       "count": 1,
       "examples": [
-        1403
+        1424
       ]
     },
     {
@@ -1730,7 +1649,7 @@
       "line": "<button onclick=\"submitNote()\" class=\"btn btn-primary btn-sm\" style=\"flex:1\">Save Note</button>",
       "count": 1,
       "examples": [
-        2388
+        2452
       ]
     },
     {
@@ -1739,7 +1658,7 @@
       "line": "<button onclick=\"toggleAddNoteForm()\" class=\"btn btn-secondary btn-sm\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2387
+        2451
       ]
     },
     {
@@ -1748,7 +1667,7 @@
       "line": "<button onclick=\"toggleAddNoteForm()\" class=\"btn btn-sm btn-outline\">+ Add Note</button>",
       "count": 1,
       "examples": [
-        2382
+        2446
       ]
     },
     {
@@ -1757,7 +1676,7 @@
       "line": "<button onclick=\"toggleChangePassword()\" class=\"btn btn-outline btn-full\">Change Password</button>",
       "count": 1,
       "examples": [
-        1267
+        1288
       ]
     },
     {
@@ -1766,7 +1685,7 @@
       "line": "<button onclick=\"toggleChangePassword()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        1284
+        1305
       ]
     },
     {
@@ -1775,7 +1694,7 @@
       "line": "<button onclick=\"toggleDeferSection()\" class=\"btn btn-outline btn-sm\" style=\"flex:1\">Defer</button>",
       "count": 1,
       "examples": [
-        2397
+        2461
       ]
     },
     {
@@ -1784,7 +1703,7 @@
       "line": "<button onclick=\"toggleRecurChangeForm()\" class=\"btn btn-secondary btn-sm\">✕</button>",
       "count": 1,
       "examples": [
-        2333
+        2390
       ]
     },
     {
@@ -1793,7 +1712,7 @@
       "line": "<button onclick=\"toggleRecurChangeForm()\" class=\"btn btn-sm btn-outline\">Change</button>",
       "count": 1,
       "examples": [
-        2320
+        2377
       ]
     },
     {
@@ -1802,7 +1721,7 @@
       "line": "<button type=\"button\" class=\"btn btn-sm btn-primary\" onclick=\"deferNotificationTask('${escHtml(t.id)}', 1, event)\">1 day</button>",
       "count": 1,
       "examples": [
-        7491
+        8506
       ]
     },
     {
@@ -1811,7 +1730,7 @@
       "line": "<button type=\"button\" class=\"btn btn-sm btn-primary\" onclick=\"deferNotificationTask('${escHtml(t.id)}', 7, event)\">1 week</button>",
       "count": 1,
       "examples": [
-        7492
+        8507
       ]
     },
     {
@@ -1820,7 +1739,7 @@
       "line": "<button type=\"button\" class=\"btn btn-sm btn-secondary\" onclick=\"toggleNotificationDefer('${escHtml(t.id)}', event)\">Defer</button>",
       "count": 1,
       "examples": [
-        7489
+        8504
       ]
     },
     {
@@ -1829,7 +1748,7 @@
       "line": "<button type=\"button\" class=\"subtask-add-item-btn\" onclick=\"addSubtaskFormRow()\">+ Add item</button>",
       "count": 1,
       "examples": [
-        2106
+        2159
       ]
     },
     {
@@ -1838,7 +1757,7 @@
       "line": "<button type=\"button\" class=\"subtask-add-toggle\" onclick=\"toggleNotesPanel()\" id=\"notesToggleBtn\" aria-expanded=\"false\" aria-controls=\"notesPanel\">",
       "count": 1,
       "examples": [
-        2117
+        2170
       ]
     },
     {
@@ -1847,7 +1766,7 @@
       "line": "<button type=\"button\" class=\"subtask-add-toggle\" onclick=\"toggleSubtaskPanel()\" id=\"subtaskToggleBtn\" aria-expanded=\"false\" aria-controls=\"subtaskFormPanel\">",
       "count": 1,
       "examples": [
-        2101
+        2154
       ]
     },
     {
@@ -1856,7 +1775,7 @@
       "line": "<button type=\"button\" class=\"subtask-form-remove\" onclick=\"${deleteHandler}\" title=\"Remove\">✕</button>",
       "count": 1,
       "examples": [
-        5097
+        5745
       ]
     },
     {
@@ -1865,7 +1784,7 @@
       "line": "<button type=\"button\" class=\"task-card-delete-btn\" onclick=\"deleteTaskFromCard(event, ${jsArg(goal.id)})\" aria-label=\"Delete ${escHtml(goal.title)}\" title=\"Delete goal\">&#128465;</button>",
       "count": 1,
       "examples": [
-        4305
+        4915
       ]
     },
     {
@@ -1874,7 +1793,7 @@
       "line": "<button type=\"button\" class=\"task-card-delete-btn\" onclick=\"deleteTaskFromCard(event, ${jsArg(t.id)})\" aria-label=\"Delete ${escHtml(t.title)}\" title=\"Delete task\">&#128465;</button>",
       "count": 1,
       "examples": [
-        4002
+        4525
       ]
     },
     {
@@ -1883,7 +1802,7 @@
       "line": "<button type=\"button\" class=\"task-card-delete-btn\" onclick=\"deleteTaskFromCard(event, ${jsArg(task.id)})\" aria-label=\"Delete ${escHtml(task.title)}\" title=\"Delete task\">&#128465;</button>",
       "count": 1,
       "examples": [
-        4108
+        4704
       ]
     },
     {
@@ -1892,7 +1811,7 @@
       "line": "<button type=\"button\" id=\"taskSaveBtn\" onclick=\"document.getElementById('taskForm').requestSubmit()\" class=\"btn btn-primary\" style=\"flex:1\">Save Task</button>",
       "count": 1,
       "examples": [
-        2216
+        2273
       ]
     },
     {
@@ -1901,7 +1820,7 @@
       "line": "<button type=\"button\" onclick=\"adminClearCollectibleIcon()\" class=\"btn btn-sm btn-danger\" style=\"padding:2px 8px;font-size:.75rem\">✕ Remove</button>",
       "count": 1,
       "examples": [
-        1672
+        1693
       ]
     },
     {
@@ -1910,7 +1829,7 @@
       "line": "<button type=\"button\" onclick=\"adminLoadServerIcons()\" class=\"btn btn-sm btn-secondary\" style=\"white-space:nowrap\">Refresh</button>",
       "count": 1,
       "examples": [
-        1667
+        1688
       ]
     },
     {
@@ -1919,7 +1838,7 @@
       "line": "<button type=\"button\" onclick=\"adminUploadCollectibleIcon()\" class=\"btn btn-sm btn-primary\" style=\"white-space:nowrap\">Upload</button>",
       "count": 1,
       "examples": [
-        1679
+        1700
       ]
     },
     {
@@ -1928,7 +1847,7 @@
       "line": "<button type=\"button\" onclick=\"cancelAddNewType()\" class=\"btn btn-secondary btn-sm\">✕</button>",
       "count": 1,
       "examples": [
-        2090
+        2143
       ]
     },
     {
@@ -1937,7 +1856,7 @@
       "line": "<button type=\"button\" onclick=\"cancelEditTaskType('${typeId}')\" class=\"btn btn-sm btn-secondary\" style=\"padding:4px 8px;font-size:.75rem\">Cancel</button>",
       "count": 1,
       "examples": [
-        3447
+        3942
       ]
     },
     {
@@ -1946,7 +1865,7 @@
       "line": "<button type=\"button\" onclick=\"cancelOTP()\" class=\"link-btn\" style=\"font-size:.8rem\">Cancel</button>",
       "count": 1,
       "examples": [
-        2489
+        2566
       ]
     },
     {
@@ -1955,7 +1874,7 @@
       "line": "<button type=\"button\" onclick=\"closeDeleteSporadicHistoryModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Keep Date</button>",
       "count": 1,
       "examples": [
-        2459
+        2537
       ]
     },
     {
@@ -1964,7 +1883,7 @@
       "line": "<button type=\"button\" onclick=\"closeEditSporadicLastDoneModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2442
+        2520
       ]
     },
     {
@@ -1973,16 +1892,7 @@
       "line": "<button type=\"button\" onclick=\"closeSetDeadlineModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2245
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<button type=\"button\" onclick=\"closeStartTaskModal()\" class=\"btn btn-secondary btn-sm\" style=\"margin-top:10px\">Cancel</button>",
-      "count": 1,
-      "examples": [
-        2424
+        2302
       ]
     },
     {
@@ -1991,7 +1901,7 @@
       "line": "<button type=\"button\" onclick=\"closeTaskModal()\" class=\"btn btn-secondary\" style=\"flex:1\">Cancel</button>",
       "count": 1,
       "examples": [
-        2215
+        2272
       ]
     },
     {
@@ -2000,7 +1910,7 @@
       "line": "<button type=\"button\" onclick=\"confirmAddNewType()\" class=\"btn btn-primary btn-sm\">Add</button>",
       "count": 1,
       "examples": [
-        2089
+        2142
       ]
     },
     {
@@ -2009,7 +1919,7 @@
       "line": "<button type=\"button\" onclick=\"confirmDeleteSporadicHistory()\" class=\"btn btn-danger\" style=\"flex:1\">Remove</button>",
       "count": 1,
       "examples": [
-        2460
+        2538
       ]
     },
     {
@@ -2018,7 +1928,7 @@
       "line": "<button type=\"button\" onclick=\"confirmEditSporadicLastDone()\" class=\"btn btn-primary\" style=\"flex:1\">Save</button>",
       "count": 1,
       "examples": [
-        2443
+        2521
       ]
     },
     {
@@ -2027,7 +1937,7 @@
       "line": "<button type=\"button\" onclick=\"confirmSetDeadline()\" class=\"btn btn-primary\" style=\"flex:1\">Convert</button>",
       "count": 1,
       "examples": [
-        2246
+        2303
       ]
     },
     {
@@ -2036,7 +1946,7 @@
       "line": "<button type=\"button\" onclick=\"confirmStartTaskNoLimit()\" class=\"btn btn-secondary\" style=\"min-width:110px\">No</button>",
       "count": 1,
       "examples": [
-        2414
+        2493
       ]
     },
     {
@@ -2045,7 +1955,7 @@
       "line": "<button type=\"button\" onclick=\"confirmStartTaskWithLimit(10)\" class=\"btn btn-primary\" style=\"min-width:84px\">10 min</button>",
       "count": 1,
       "examples": [
-        2419
+        2498
       ]
     },
     {
@@ -2054,7 +1964,7 @@
       "line": "<button type=\"button\" onclick=\"confirmStartTaskWithLimit(15)\" class=\"btn btn-primary\" style=\"min-width:84px\">15 min</button>",
       "count": 1,
       "examples": [
-        2420
+        2499
       ]
     },
     {
@@ -2063,7 +1973,7 @@
       "line": "<button type=\"button\" onclick=\"confirmStartTaskWithLimit(5)\" class=\"btn btn-primary\" style=\"min-width:84px\">5 min</button>",
       "count": 1,
       "examples": [
-        2418
+        2497
       ]
     },
     {
@@ -2072,7 +1982,7 @@
       "line": "<button type=\"button\" onclick=\"confirmStartTaskWithLimit(60)\" class=\"btn btn-primary\" style=\"min-width:84px\">60 min</button>",
       "count": 1,
       "examples": [
-        2421
+        2500
       ]
     },
     {
@@ -2081,7 +1991,7 @@
       "line": "<button type=\"button\" onclick=\"deleteProfileTaskType('${t.id}')\" class=\"btn btn-sm btn-secondary\" style=\"padding:4px 8px;font-size:.75rem\">Delete</button>",
       "count": 1,
       "examples": [
-        3423
+        3918
       ]
     },
     {
@@ -2090,7 +2000,7 @@
       "line": "<button type=\"button\" onclick=\"dismissPwaInstallPrompt()\" class=\"btn btn-secondary btn-full\">Maybe Later</button>",
       "count": 1,
       "examples": [
-        2033
+        2087
       ]
     },
     {
@@ -2108,7 +2018,7 @@
       "line": "<button type=\"button\" onclick=\"handleForgotPassword()\" class=\"btn btn-primary btn-full\">Send Reset Link</button>",
       "count": 1,
       "examples": [
-        1006
+        1007
       ]
     },
     {
@@ -2117,7 +2027,7 @@
       "line": "<button type=\"button\" onclick=\"handlePasswordLogin()\" class=\"btn btn-primary btn-full\">Sign In</button>",
       "count": 1,
       "examples": [
-        991
+        992
       ]
     },
     {
@@ -2126,7 +2036,7 @@
       "line": "<button type=\"button\" onclick=\"handleVapidGenerate()\" class=\"btn btn-secondary\">Generate New Keys</button>",
       "count": 1,
       "examples": [
-        1505
+        1526
       ]
     },
     {
@@ -2135,7 +2045,7 @@
       "line": "<button type=\"button\" onclick=\"hideForgotPassword()\" class=\"link-btn\">Back to sign in</button>",
       "count": 1,
       "examples": [
-        1008
+        1009
       ]
     },
     {
@@ -2144,7 +2054,7 @@
       "line": "<button type=\"button\" onclick=\"saveEditTaskType('${typeId}')\" class=\"btn btn-sm btn-primary\" style=\"padding:4px 8px;font-size:.75rem\">Save</button>",
       "count": 1,
       "examples": [
-        3446
+        3941
       ]
     },
     {
@@ -2153,7 +2063,7 @@
       "line": "<button type=\"button\" onclick=\"setRelativeDueDate('setDeadlineDueDate','deadlineRelativeNum','deadlineRelativeUnit')\" class=\"btn btn-secondary btn-sm\">Set</button>",
       "count": 1,
       "examples": [
-        2240
+        2297
       ]
     },
     {
@@ -2162,7 +2072,7 @@
       "line": "<button type=\"button\" onclick=\"setRelativeDueDate('taskDueDate','dueDateRelativeNum','dueDateRelativeUnit')\" class=\"btn btn-secondary btn-sm\">Set</button>",
       "count": 1,
       "examples": [
-        2136
+        2189
       ]
     },
     {
@@ -2171,7 +2081,7 @@
       "line": "<button type=\"button\" onclick=\"showForgotPassword()\" class=\"link-btn\">Forgot password?</button>",
       "count": 1,
       "examples": [
-        995
+        996
       ]
     },
     {
@@ -2180,7 +2090,7 @@
       "line": "<button type=\"button\" onclick=\"showStartTaskLimitChoices()\" class=\"btn btn-primary\" style=\"min-width:110px\">Yes</button>",
       "count": 1,
       "examples": [
-        2415
+        2494
       ]
     },
     {
@@ -2189,7 +2099,7 @@
       "line": "<button type=\"button\" onclick=\"startPwaInstall()\" class=\"btn btn-primary btn-full\" style=\"margin-bottom:10px\">Install App</button>",
       "count": 1,
       "examples": [
-        2032
+        2086
       ]
     },
     {
@@ -2198,7 +2108,7 @@
       "line": "<button type=\"button\" onclick=\"startPwaInstall()\" class=\"btn btn-sm btn-primary\" style=\"margin-top:8px\">Install App</button>",
       "count": 1,
       "examples": [
-        3305
+        3532
       ]
     },
     {
@@ -2207,7 +2117,7 @@
       "line": "<button type=\"button\" onclick=\"toggleEditTaskType('${t.id}')\" class=\"btn btn-sm btn-secondary\" style=\"padding:4px 8px;font-size:.75rem\">Edit</button>",
       "count": 1,
       "examples": [
-        3422
+        3917
       ]
     },
     {
@@ -2216,7 +2126,7 @@
       "line": "<button type=\"button\" onclick=\"toggleLoginMode()\" class=\"link-btn\">Use magic link instead</button>",
       "count": 1,
       "examples": [
-        993
+        994
       ]
     },
     {
@@ -2225,7 +2135,7 @@
       "line": "<button type=\"button\" onclick=\"toggleLoginMode()\" class=\"link-btn\">Use password instead</button>",
       "count": 1,
       "examples": [
-        983
+        984
       ]
     },
     {
@@ -2234,7 +2144,7 @@
       "line": "<button type=\"button\" onclick=\"toggleSporadicHistory('${escHtml(task.id)}')\" class=\"sporadic-history-toggle\" aria-expanded=\"false\">",
       "count": 1,
       "examples": [
-        4112
+        4708
       ]
     },
     {
@@ -2243,7 +2153,7 @@
       "line": "<div class=\"notif-item-actions\" onclick=\"event.stopPropagation()\">",
       "count": 1,
       "examples": [
-        7488
+        8503
       ]
     },
     {
@@ -2252,7 +2162,7 @@
       "line": "<div id=\"fabMenuOverlay\" class=\"fab-menu-overlay hidden\" onclick=\"closeFabMenu()\"></div>",
       "count": 1,
       "examples": [
-        1949
+        1929
       ]
     },
     {
@@ -2261,7 +2171,7 @@
       "line": "<div id=\"tasksGamifStrip\" class=\"gamif-strip hidden\" onclick=\"showPage('progress')\" role=\"button\" tabindex=\"0\" aria-label=\"View progress\">",
       "count": 1,
       "examples": [
-        1099
+        1101
       ]
     },
     {
@@ -2270,16 +2180,7 @@
       "line": "<div onclick=\"openDetailById('${escHtml(t.id)}'); toggleNotifModal();\" class=\"notif-item\">",
       "count": 1,
       "examples": [
-        7483
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "<div onclick=\"openDetailById('${escHtml(t.id)}')\" class=\"${cardClass}\">",
-      "count": 1,
-      "examples": [
-        4000
+        8498
       ]
     },
     {
@@ -2288,7 +2189,7 @@
       "line": "<div style=\"margin-top:10px\"><button onclick=\"unlockAccount('${escHtml(u.id)}')\" class=\"btn btn-sm btn-primary\">Unlock</button></div>",
       "count": 1,
       "examples": [
-        6664
+        7435
       ]
     },
     {
@@ -2297,7 +2198,7 @@
       "line": "<form id=\"createGroupForm\" onsubmit=\"handleCreateGroup(event)\">",
       "count": 1,
       "examples": [
-        2257
+        2314
       ]
     },
     {
@@ -2306,7 +2207,7 @@
       "line": "<form id=\"joinGroupForm\" onsubmit=\"handleJoinGroup(event)\">",
       "count": 1,
       "examples": [
-        2277
+        2334
       ]
     },
     {
@@ -2315,7 +2216,7 @@
       "line": "<form id=\"loginForm\" onsubmit=\"handleMagicLinkSend(event)\">",
       "count": 1,
       "examples": [
-        975
+        976
       ]
     },
     {
@@ -2324,7 +2225,7 @@
       "line": "<form id=\"registerForm\" class=\"hidden\" onsubmit=\"handleRegister(event)\">",
       "count": 1,
       "examples": [
-        1014
+        1015
       ]
     },
     {
@@ -2333,7 +2234,7 @@
       "line": "<form id=\"taskForm\" onsubmit=\"handleTaskSubmit(event)\">",
       "count": 1,
       "examples": [
-        2078
+        2131
       ]
     },
     {
@@ -2342,7 +2243,7 @@
       "line": "<form onsubmit=\"handleSmtpSave(event)\">",
       "count": 1,
       "examples": [
-        1449
+        1470
       ]
     },
     {
@@ -2351,7 +2252,7 @@
       "line": "<form onsubmit=\"handleVapidSave(event)\">",
       "count": 1,
       "examples": [
-        1490
+        1511
       ]
     },
     {
@@ -2360,7 +2261,7 @@
       "line": "<form onsubmit=\"saveArcadeSettings(event)\">",
       "count": 1,
       "examples": [
-        1724
+        1745
       ]
     },
     {
@@ -2369,7 +2270,7 @@
       "line": "<img id=\"collectibleIconPreviewImg\" src=\"\" alt=\"Icon preview\" style=\"width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #e5e7eb;background:#f9fafb\" onerror=\"this.parentElement.style.display='none'\" />",
       "count": 1,
       "examples": [
-        1670
+        1691
       ]
     },
     {
@@ -2378,7 +2279,7 @@
       "line": "<input id=\"deferRelativeNum\" type=\"number\" min=\"1\" max=\"999\" value=\"1\" class=\"input\" style=\"width:60px;flex-shrink:0;padding:6px 8px\" aria-label=\"Number of time units\" oninput=\"updateDeferRelativeDate()\" />",
       "count": 1,
       "examples": [
-        2365
+        2429
       ]
     },
     {
@@ -2387,7 +2288,7 @@
       "line": "<input type=\"checkbox\" id=\"filterArchived\" onchange=\"applyFilters()\" />",
       "count": 1,
       "examples": [
-        1137
+        1140
       ]
     },
     {
@@ -2396,7 +2297,7 @@
       "line": "<input type=\"checkbox\" id=\"filterAssignedToMe\" onchange=\"applyFilters()\" />",
       "count": 1,
       "examples": [
-        1141
+        1144
       ]
     },
     {
@@ -2405,7 +2306,7 @@
       "line": "<input type=\"checkbox\" id=\"filterShowGroupTasks\" onchange=\"applyFilters()\" checked />",
       "count": 1,
       "examples": [
-        1145
+        1148
       ]
     },
     {
@@ -2414,7 +2315,7 @@
       "line": "<input type=\"checkbox\" id=\"gamifToggle\" onchange=\"handleGamifToggle(this.checked)\" />",
       "count": 1,
       "examples": [
-        1382
+        1403
       ]
     },
     {
@@ -2423,7 +2324,7 @@
       "line": "<input type=\"checkbox\" id=\"groupGamifEnhancedToggle\" onchange=\"toggleGroupGamification(this.checked)\" style=\"width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0;margin-top:2px\" aria-label=\"Enable gamification enhancements\" />",
       "count": 1,
       "examples": [
-        2554
+        2637
       ]
     },
     {
@@ -2432,7 +2333,7 @@
       "line": "<input type=\"checkbox\" id=\"myXpShareToggle\" onchange=\"updateMyXpShare(this.checked)\" style=\"width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0;margin-top:1px\" />",
       "count": 1,
       "examples": [
-        2567
+        2651
       ]
     },
     {
@@ -2441,7 +2342,7 @@
       "line": "<input type=\"checkbox\" id=\"taskLongTermGoal\" onchange=\"onLongTermGoalChange()\" style=\"width:16px;height:16px;accent-color:#7c3aed;flex-shrink:0\" />",
       "count": 1,
       "examples": [
-        2160
+        2213
       ]
     },
     {
@@ -2450,7 +2351,7 @@
       "line": "<input type=\"checkbox\" id=\"taskRecurEnabled\" onchange=\"toggleRecurFields()\" style=\"width:16px;height:16px;accent-color:#7c3aed;flex-shrink:0\" />",
       "count": 1,
       "examples": [
-        2167
+        2220
       ]
     },
     {
@@ -2459,7 +2360,7 @@
       "line": "<input type=\"checkbox\" id=\"taskSporadic\" onchange=\"onSporadicChange()\" style=\"width:16px;height:16px;accent-color:#7c3aed;flex-shrink:0\" />",
       "count": 1,
       "examples": [
-        2149
+        2202
       ]
     },
     {
@@ -2468,7 +2369,7 @@
       "line": "<select id=\"collectibleIconSelect\" class=\"select\" style=\"flex:1\" onchange=\"adminPreviewCollectibleIcon()\">",
       "count": 1,
       "examples": [
-        1664
+        1685
       ]
     },
     {
@@ -2477,7 +2378,7 @@
       "line": "<select id=\"deferRelativeUnit\" class=\"select\" style=\"flex:1;min-width:90px\" aria-label=\"Time unit (days, weeks, or months)\" onchange=\"updateDeferRelativeDate()\">",
       "count": 1,
       "examples": [
-        2366
+        2430
       ]
     },
     {
@@ -2486,7 +2387,7 @@
       "line": "<select id=\"filterGroup\" onchange=\"applyFilters()\" class=\"filter-select\">",
       "count": 1,
       "examples": [
-        1129
+        1132
       ]
     },
     {
@@ -2495,7 +2396,7 @@
       "line": "<select id=\"filterType\" onchange=\"applyFilters()\" class=\"filter-select\">",
       "count": 1,
       "examples": [
-        1133
+        1136
       ]
     },
     {
@@ -2504,7 +2405,7 @@
       "line": "<select id=\"taskGroup\" class=\"select\" onchange=\"loadGroupMembersForTask()\">",
       "count": 1,
       "examples": [
-        2095
+        2148
       ]
     },
     {
@@ -2513,7 +2414,7 @@
       "line": "<select id=\"taskType\" required class=\"select\" onchange=\"handleTypeSelectChange()\"><option value=\"\">Select type…</option></select>",
       "count": 1,
       "examples": [
-        2086
+        2139
       ]
     },
     {
@@ -2522,7 +2423,7 @@
       "line": "<select onchange=\"setFeedbackStatus('${escHtml(f.id)}', this.value)\" class=\"select\" style=\"font-size:.85rem;padding:4px 8px;height:auto\">",
       "count": 1,
       "examples": [
-        6719
+        7490
       ]
     },
     {
@@ -2531,7 +2432,7 @@
       "line": "${!r.resolved ? `<div style=\"margin-top:10px\"><button onclick=\"resolveReport('${escHtml(r.id)}')\" class=\"btn btn-sm btn-primary\">Resolve</button></div>` : ''}",
       "count": 1,
       "examples": [
-        6687
+        7458
       ]
     },
     {
@@ -2540,7 +2441,16 @@
       "line": "${canEdit && !isComplete ? `<button class=\"subtask-delete-btn\" onclick=\"deleteSubtask('${escHtml(s.id)}')\" title=\"Remove sub-task\" aria-label=\"Delete sub-task\">✕</button>` : ''}",
       "count": 1,
       "examples": [
-        5242
+        5934
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "kind": "inline-event-handler",
+      "line": "${isAdmin ? `<button onclick=\"removeGroupMember(${escHtml(JSON.stringify(m.id))}, ${escHtml(JSON.stringify(m.username))})\" class=\"btn btn-sm btn-danger\">Remove</button>` : ''}",
+      "count": 1,
+      "examples": [
+        6859
       ]
     },
     {
@@ -2549,7 +2459,7 @@
       "line": "const oneWeek = new Date(); oneWeek.setDate(oneWeek.getDate() + 7);",
       "count": 1,
       "examples": [
-        4676
+        5301
       ]
     },
     {
@@ -2558,7 +2468,7 @@
       "line": "html += `<button class=\"task-far-future-toggle\" onclick=\"toggleFarFuture()\">${arrow} Tasks due more than two weeks from now (${count})</button>`;",
       "count": 1,
       "examples": [
-        4034
+        4568
       ]
     },
     {
@@ -2567,7 +2477,7 @@
       "line": "onchange=\"toggleSubtask('${escHtml(s.id)}', this.checked)\"",
       "count": 1,
       "examples": [
-        5239
+        5931
       ]
     },
     {
@@ -2576,7 +2486,7 @@
       "line": "onclick=\"openDeleteSporadicHistoryModal(${jsArg(task.id)}, ${jsArg(historyId)}, ${jsArg(label)})\"",
       "count": 1,
       "examples": [
-        4097
+        4693
       ]
     },
     {
@@ -2585,7 +2495,7 @@
       "line": "oninput=\"_pendingSubtasks[${idx}].title = this.value\"",
       "count": 1,
       "examples": [
-        5095
+        5743
       ]
     },
     {
@@ -2594,7 +2504,7 @@
       "line": "oninput=\"filterUsersList()\" style=\"font-size:.9rem\" />",
       "count": 1,
       "examples": [
-        1527
+        1548
       ]
     },
     {
@@ -2603,16 +2513,7 @@
       "line": "onkeydown=\"if(event.key==='Enter' && !this.disabled){event.preventDefault();addSubtaskFormRow();}\" />",
       "count": 1,
       "examples": [
-        5096
-      ]
-    },
-    {
-      "file": "public/index.html",
-      "kind": "inline-event-handler",
-      "line": "onkeydown=\"if(event.key==='Enter') handleOTPVerify()\"",
-      "count": 1,
-      "examples": [
-        2483
+        5744
       ]
     },
     {
@@ -2621,7 +2522,7 @@
       "line": "set('⚠️', 'Push notification service could not start in this browser session. <a href=\"#\" onclick=\"pushBannerRepairService();return false;\" style=\"color:#92400e;text-decoration:underline\">Repair push</a> or <a href=\"#\" onclick=\"refreshPushStatusBanner(true);return false;\" style=\"color:#92400e;text-decoration:underline\">check again</a>.' + adminDebug, '#fef3c7', '#92400e');",
       "count": 1,
       "examples": [
-        8171
+        9226
       ]
     },
     {
@@ -2630,7 +2531,7 @@
       "line": "set('❓', 'Notification permission has not been granted yet. <a href=\"#\" onclick=\"pushBannerGrantPermission();return false;\" style=\"color:#7c3aed;text-decoration:underline\">Grant permission</a> to enable popup and background push reminders.', '#fffbeb', '#78350f');",
       "count": 1,
       "examples": [
-        8130
+        9185
       ]
     },
     {
@@ -2639,7 +2540,7 @@
       "line": "set('🔄', 'Push notification permission is granted but this device is not yet subscribed. <a href=\"#\" onclick=\"pushBannerSubscribeNow();return false;\" style=\"color:#7c3aed;text-decoration:underline\">Subscribe now</a> or reload the page.', '#eff6ff', '#1e40af');",
       "count": 1,
       "examples": [
-        8155
+        9210
       ]
     },
     {
@@ -2648,16 +2549,7 @@
       "line": "set('ℹ️', 'Push notification service is still starting up. <a href=\"#\" onclick=\"refreshPushStatusBanner(true);return false;\" style=\"color:#1d4ed8;text-decoration:underline\">Check again</a> once the page has fully loaded, or try reloading.', '#eff6ff', '#1e3a8a');",
       "count": 1,
       "examples": [
-        8165
-      ]
-    },
-    {
-      "file": "server/games/public/arcade-game-guide.html",
-      "kind": "html-render-sink",
-      "line": "frame.innerHTML = '';",
-      "count": 1,
-      "examples": [
-        161
+        9220
       ]
     },
     {
@@ -2666,8 +2558,8 @@
       "line": "const script = document.createElement('script');",
       "count": 2,
       "examples": [
-        159,
-        177
+        169,
+        191
       ]
     },
     {
@@ -2676,7 +2568,7 @@
       "line": "script.src = arcadeScriptSrc(game);",
       "count": 1,
       "examples": [
-        178
+        192
       ]
     },
     {
@@ -2685,7 +2577,7 @@
       "line": "script.src = src;",
       "count": 1,
       "examples": [
-        160
+        170
       ]
     },
     {

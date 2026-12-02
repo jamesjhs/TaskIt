@@ -1,3 +1,4 @@
+import { getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import db from '../db';
 import { routeParam } from '../http';
@@ -25,7 +26,7 @@ router.get('/opt-out/:token', (req: Request, res: Response): void => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>TaskIt! email opt-out</title>
+  <title>${getBrand(req).name} email opt-out</title>
   <style>
     body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8fafc;color:#111827;margin:0;padding:32px}
     main{max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
@@ -37,7 +38,7 @@ router.get('/opt-out/:token', (req: Request, res: Response): void => {
 <body>
   <main>
     <h1>You have opted out</h1>
-    <p>Promotional emails for this TaskIt! account have been disabled.</p>
+    <p>Promotional emails for this ${getBrand(req).name} account have been disabled.</p>
     <p><a href="/privacy-policy.html">Privacy Policy</a></p>
   </main>
 </body>

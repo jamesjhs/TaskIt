@@ -1,24 +1,13 @@
+import { getBaseUrl, getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { authMiddleware } from '../middleware/auth';
 import db from '../db';
 import { refreshGroupInvitations } from '../services/group-invitations';
-import { BASE_URL } from '../config';
 import { generateFriendKey } from '../wordlists';
 import { awardEventXp } from '../services/gamification';
 
 const router = Router();
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-
-function getBaseUrl(req: Request): string | null {
-  if (BASE_URL) return BASE_URL;
-  if (process.env.NODE_ENV !== 'production' && LOOPBACK_HOSTS.has(req.hostname)) {
-    const host = req.get('host');
-    if (host) return `${req.protocol}://${host}`;
-  }
-  return null;
-}
 
 // ─── Public routes (no auth required) ────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 /**
- * TaskIt! Arcade — Labyrinth
+ * __BRAND_NAME__ Arcade — Labyrinth
  * Loads the ported Jahosi single-page game in an iframe and bridges only the
- * TaskIt-owned operations: anonymous scores and arcade-token hint purchases.
+ * __BRAND_NAME__-owned operations: anonymous scores and arcade-token hint purchases.
  */
 (function () {
   'use strict';
@@ -38,7 +38,7 @@
   }
 
   async function spendTokenForHint() {
-    if (typeof api !== 'function') throw new Error('TaskIt API is unavailable');
+    if (typeof api !== 'function') throw new Error('__BRAND_NAME__ API is unavailable');
     const data = await api('POST', '/gamification/arcade/spend-token');
     if (data && typeof data.arcadeTokens === 'number') {
       arcadeTokens = data.arcadeTokens;
@@ -70,9 +70,9 @@
         return;
       }
 
-      sendToFrame(msg.id, false, null, 'Unknown TaskIt Labyrinth request');
+      sendToFrame(msg.id, false, null, 'Unknown __BRAND_NAME__ Labyrinth request');
     } catch (err) {
-      sendToFrame(msg.id, false, null, err && err.message ? err.message : 'TaskIt request failed');
+      sendToFrame(msg.id, false, null, err && err.message ? err.message : '__BRAND_NAME__ request failed');
     }
   }
 
@@ -110,7 +110,7 @@
     frame.replaceChildren();
 
     iframe = document.createElement('iframe');
-    iframe.title = 'TaskIt Labyrinth game';
+    iframe.title = '__BRAND_NAME__ Labyrinth game';
     iframe.src = frameSrcWithVersion();
     iframe.setAttribute('allow', 'fullscreen; pointer-lock');
     iframe.style.width = '100%';

@@ -1,3 +1,5 @@
+import { getBrand } from './branding';
+import { renderBrandAsset } from './brand-assets';
 import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import fs from 'fs';
@@ -5,7 +7,7 @@ import path from 'path';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import db from './db'; // initialize database
-import { APP_VERSION, BASE_URL, CORS_ORIGIN, JWT_SECRET, PORT, TRUST_PROXY } from './config';
+import { APP_VERSION, CORS_ORIGIN, JWT_SECRET, PORT, TRUST_PROXY } from './config';
 import { routeParam } from './http';
 import { reconfigureWebpush } from './webpush-config';
 import { startScheduler } from './services/scheduler';
@@ -166,6 +168,9 @@ app.use(helmet({
   // Cloudflare Turnstile CAPTCHA script and iframe are allowed from challenges.cloudflare.com
   contentSecurityPolicy: {
     directives: {
+      // Local HTTP previews need HTTP assets; public production pages keep
+      // Helmet's HTTPS-upgrade safeguard, including when served via a tunnel.
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com"],
       scriptSrcAttr: ["'unsafe-inline'"],
@@ -217,6 +222,7 @@ app.get('/calendar/:token/tasks.ics', generalLimiter, (req, res): void => {
     return;
   }
 
+  const brand = getBrand(req);
   const userId = user.id;
 
   const tasks = db.prepare(`
@@ -266,10 +272,10 @@ app.get('/calendar/:token/tasks.ics', generalLimiter, (req, res): void => {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//TaskIt!//TaskIt! Task Manager//EN',
+    `PRODID:-//${brand.name}//${brand.name} Task Manager//EN`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:TaskIt! – ${escIcs(user.username)}`,
+    `X-WR-CALNAME:${brand.name} – ${escIcs(user.username)}`,
     'X-WR-TIMEZONE:UTC',
   ];
 
@@ -279,7 +285,7 @@ app.get('/calendar/:token/tasks.ics', generalLimiter, (req, res): void => {
     const dtDue = toIcsDate(t.due_date);
     const dtCreated = toIcsDate(t.created_at);
     const dtStamp = toIcsDate(t.updated_at);
-    const uidDomain = BASE_URL ? BASE_URL.replace(/^https?:\/\//, '') : 'taskit.jahosi.co.uk';
+    const uidDomain = new URL(brand.baseUrl).hostname;
     const uid = `${t.id}@${uidDomain}`;
     const descParts: string[] = [];
     if (t.details) descParts.push(t.details);
@@ -304,7 +310,7 @@ app.get('/calendar/:token/tasks.ics', generalLimiter, (req, res): void => {
   const body = lines.join('\r\n') + '\r\n';
 
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="taskit-tasks.ics"');
+  res.setHeader('Content-Disposition', `attachment; filename="${brand.id}-tasks.ics"`);
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.send(body);
 });
@@ -335,22 +341,46 @@ app.use('/api/push', authenticatedLimiter, pushRoutes);
 // match CACHE_NAME, so changing the name on each deploy automatically cleans
 // up the previous version's cached assets — even if checkVersion() never
 // runs (e.g. on a first load after an update, or while offline).
-let swContent: string;
-try {
-  swContent = fs
-    .readFileSync(path.join(__dirname, '..', '..', 'public', 'sw.js'), 'utf8')
-    .replace(/__APP_VERSION__/g, APP_VERSION);
-} catch (err) {
-  console.error('Failed to read public/sw.js:', err);
-  swContent = '/* sw.js not found */';
-}
-
-app.get('/sw.js', (_req, res) => {
+app.get('/sw.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=UTF-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Service-Worker-Allowed', '/');
-  res.send(swContent);
+  res.send(renderBrandAsset('sw.js', getBrand(req)).replace(/__APP_VERSION__/g, APP_VERSION));
 });
+
+// Render the original source templates before the static middleware can serve
+// them. Both / and /index.html use the same handler as the SPA fallback.
+function sendApp(req: Request, res: Response): void {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(renderBrandAsset('index.html', getBrand(req)));
+}
+// Public copy and SEO metadata are served verbatim from their static source.
+// Existing emailed and shared links still reach the app's token/invite handlers.
+const appEntryParameters = ['auth', 'token', 'resetToken', 'invite', 'friend', 'referral', 'page', 'task', 'arcadePreview'];
+app.get(['/', '/index.html'], staticLimiter, (req, res) => {
+  if (getBrand(req).id === 'taskwhack' && !appEntryParameters.some(key => Object.prototype.hasOwnProperty.call(req.query, key))) {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, '..', '..', 'public', 'taskwhack-homepage.html'));
+    return;
+  }
+  sendApp(req, res);
+});
+app.get('/app', staticLimiter, sendApp);
+app.get('/og-image.png', staticLimiter, (req, res) => {
+  const filename = getBrand(req).id === 'taskwhack' ? 'taskwhack-og-image.png' : 'og-image.png';
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, '..', '..', 'public', filename));
+});
+for (const [filename, contentType] of [
+  ['privacy-policy.html', 'text/html'], ['user-guide.html', 'text/html'],
+  ['manifest.json', 'application/manifest+json'], ['llms.txt', 'text/plain'],
+  ['robots.txt', 'text/plain'], ['sitemap.xml', 'application/xml'],
+]) {
+  app.get('/' + filename, staticLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type(contentType).send(renderBrandAsset(filename, getBrand(req)));
+  });
+}
 
 // Serve static frontend files.
 // Uses a dedicated high-limit rate-limiter (staticLimiter) rather than the
@@ -360,15 +390,22 @@ app.get('/sw.js', (_req, res) => {
 // all upstream clients under a single IP address.
 // Only games/public is web-accessible; server-side files stay private.
 const gamesPublicDir = path.join(__dirname, '..', 'games', 'public');
+for (const [filename, contentType, routes] of [
+  ['games/arcade-game-guide.html', 'text/html', ['/arcade-game-guide.html', '/games/arcade-game-guide.html']],
+  ['games/labyrinth/labyrinth.html', 'text/html', ['/labyrinth/labyrinth.html', '/games/labyrinth/labyrinth.html']],
+  ['games/js/game-labyrinth.js', 'application/javascript', ['/js/game-labyrinth.js', '/games/js/game-labyrinth.js']],
+] as const) {
+  app.get([...routes], staticLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type(contentType).send(renderBrandAsset(filename, getBrand(req)));
+  });
+}
 const gameAssets = express.static(gamesPublicDir, {
   setHeaders: (res) => { res.setHeader('Cache-Control', 'no-cache'); },
 });
 app.use('/games', staticLimiter, gameAssets, (_req, res) => { res.sendStatus(404); });
 // Compatibility for cached clients and existing links, without duplicate files.
 app.use('/labyrinth', staticLimiter, express.static(path.join(gamesPublicDir, 'labyrinth')));
-app.get('/arcade-game-guide.html', staticLimiter, (_req, res) => {
-  res.sendFile(path.join(gamesPublicDir, 'arcade-game-guide.html'));
-});
 app.get(/^\/js\/(game-[a-zA-Z0-9_-]+\.js)$/, staticLimiter, (req, res, next) => {
   const filename = routeParam(req.params[0]);
   res.sendFile(path.join(gamesPublicDir, 'js', filename), err => { if (err) next(err); });
@@ -407,9 +444,7 @@ app.use(staticLimiter, express.static(path.join(__dirname, '..', '..', 'public')
 }));
 
 // SPA fallback
-app.get(/.*/, generalLimiter, (_req, res) => {
-  res.sendFile(path.join(__dirname, '..', '..', 'public', 'index.html'));
-});
+app.get(/.*/, generalLimiter, sendApp);
 
 startScheduler();
 

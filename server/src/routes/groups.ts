@@ -1,8 +1,8 @@
+import { getBaseUrl, getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { authMiddleware } from '../middleware/auth';
 import db from '../db';
-import { BASE_URL } from '../config';
 import { generateGroupName, generateSharedKey } from '../wordlists';
 import { sendGroupInvite } from '../services/mail';
 import { awardEventXp } from '../services/gamification';
@@ -10,18 +10,6 @@ import { refreshGroupInvitations } from '../services/group-invitations';
 import { routeParam } from '../http';
 
 const router = Router();
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-
-// Resolve a safe base URL for outbound invites.
-function getBaseUrl(req: Request): string | null {
-  if (BASE_URL) return BASE_URL;
-  if (process.env.NODE_ENV !== 'production' && LOOPBACK_HOSTS.has(req.hostname)) {
-    const host = req.get('host');
-    if (host) return `${req.protocol}://${host}`;
-  }
-  return null;
-}
 
 // Basic email format guard using only string operations (no regex) to avoid any ReDoS risk.
 function isValidEmail(email: string): boolean {
@@ -473,7 +461,7 @@ router.post('/:id/invite', async (req: Request, res: Response): Promise<void> =>
   if (invitedEmail) {
     const inviter = db.prepare('SELECT username FROM users WHERE id = ?').get(userId) as { username: string } | undefined;
     try {
-      await sendGroupInvite(invitedEmail, group.name, inviteUrl, inviter?.username);
+      await sendGroupInvite(invitedEmail, group.name, inviteUrl, inviter?.username, getBrand(req));
     } catch (err) {
       console.error('[groups] Failed to send invite email:', err);
     }

@@ -65,7 +65,7 @@ function copySequences(source: Database.Database, destination: Database.Database
 
 export async function decryptDatabase(data: Buffer, password: string): Promise<Buffer> {
   validatePassword(password);
-  if (data.length < 54 || !data.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Select a TaskIt encrypted database backup.');
+  if (data.length < 54 || !data.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Select an encrypted database backup.');
   try {
     const offset = MAGIC.length;
     const decipher = createDecipheriv('aes-256-gcm', await deriveKey(password, data.subarray(offset, offset + 16)), data.subarray(offset + 16, offset + 28));
@@ -83,10 +83,10 @@ export function restoreDatabase(db: Database.Database, snapshot: Buffer): void {
     if (source.pragma('integrity_check', { simple: true }) !== 'ok') throw new Error('Database integrity check failed.');
     const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map(row => row.name);
     const sourceTables = (source.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map(row => row.name);
-    if (JSON.stringify(tables) !== JSON.stringify(sourceTables)) throw new Error('Database backup must match this TaskIt database schema.');
+    if (JSON.stringify(tables) !== JSON.stringify(sourceTables)) throw new Error('Database backup must match this application database schema.');
     for (const table of tables) {
       const columns = (connection: Database.Database) => connection.prepare(`PRAGMA table_info(${quote(table)})`).all();
-      if (JSON.stringify(columns(db)) !== JSON.stringify(columns(source))) throw new Error('Database backup must match this TaskIt database schema.');
+      if (JSON.stringify(columns(db)) !== JSON.stringify(columns(source))) throw new Error('Database backup must match this application database schema.');
     }
     if ((source.pragma('foreign_key_check') as unknown[]).length) throw new Error('Database contains invalid references.');
     if (!source.prepare("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").get()) throw new Error('Database backup must contain an administrator account.');
@@ -147,7 +147,7 @@ export function exportFolder(root: string, kind: FolderKind): Buffer {
 
 export function restoreFolder(root: string, kind: FolderKind, data: Buffer): void {
   const archive = JSON.parse(gunzipSync(data, { maxOutputLength: BACKUP_LIMIT }).toString('utf8')) as FolderBackup;
-  if (archive.version !== 1 || archive.kind !== kind || !Array.isArray(archive.files) || archive.files.length > 20000) throw new Error('Select the matching TaskIt folder backup.');
+  if (archive.version !== 1 || archive.kind !== kind || !Array.isArray(archive.files) || archive.files.length > 20000) throw new Error('Select the matching application folder backup.');
   const directories = archive.directories ?? [];
   if (!Array.isArray(directories) || directories.length + archive.files.length > 20000) throw new Error('Folder backup contains too many paths.');
   if (fs.existsSync(root) && fs.lstatSync(root).isSymbolicLink()) throw new Error('Restore folder cannot be a symbolic link.');

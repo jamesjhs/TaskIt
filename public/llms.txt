@@ -1,14 +1,8 @@
-# TaskIt!
+# __BRAND_NAME__
 
-Current release: 1.28.2.
+Current release: 2.0.1.
 
-TaskIt is a free-to-use task manager for individuals, households, and small teams. Create an account at https://taskit.jahosi.co.uk/ to get started.
-
-## Homepage and product summary
-- Browser-based task manager, installable as a PWA on supported devices
-- Personal tasks, shared group work, XP rewards and friends/group leaderboards
-- Create a free account, verify your email address, and add your first task
-- Homepage includes a clearly labelled interactive example, with no saved tasks or actual rewards
+__BRAND_NAME__ is a free, open-source, self-hosted task manager for individuals, households, and small teams.
 
 ## Latest interface updates
 - All seven arcade games share anonymous high-score tables and finer scoring; Hangman uses a centred QWERTY layout, Job Search uses a 10×10 grid, both word games favour 6–8 letters, and Whac-A-Bug ramps difficulty every 15 seconds
@@ -17,7 +11,7 @@ TaskIt is a free-to-use task manager for individuals, households, and small team
 - Friends leaderboard has [Remove] links beside names and an explicit Remove/Cancel confirmation popup
 
 ## Core positioning
-- Personal and collaborative task management
+- Self-hosted task management with privacy-first deployment
 - Optional gamification: XP, achievements, streaks, Freeze Credits, titles, friends, and leaderboards
 - Built-in support for recurring tasks, sporadic maintenance tasks, and long-term goals
 - Group collaboration with assignments, progress notes, secure invite links / QR codes, and existing-friend username invitations accepted or refused in Alerts
@@ -25,14 +19,14 @@ TaskIt is a free-to-use task manager for individuals, households, and small team
 - Private ICS calendar feeds plus per-task email/browser reminders
 
 ## Public pages
-- Landing page: https://taskit.jahosi.co.uk/
-- User guide: https://taskit.jahosi.co.uk/user-guide.html
-- Arcade game creator guide: https://taskit.jahosi.co.uk/arcade-game-guide.html
-- Privacy policy: https://taskit.jahosi.co.uk/privacy-policy.html
+- Landing page: __BRAND_URL__/
+- User guide: __BRAND_URL__/user-guide.html
+- Deployment guide: __BRAND_URL__/howto.html
+- Arcade game creator guide: __BRAND_URL__/arcade-game-guide.html
+- Privacy policy: __BRAND_URL__/privacy-policy.html
 
 ## Accuracy notes
-- TaskIt installs as a PWA, but live task data still requires a connection to the hosted server
-- Gamification starts enabled and can be disabled in Profile; existing progress is preserved
+- __BRAND_NAME__ installs as a PWA, but live task data still requires a connection to the hosted server
+- Gamification is opt-in, not mandatory
 - Arcade games are admin-managed modules registered with the TaskItArcade JavaScript wrapper
-- TaskIt is free to use, with no subscription tier
-- Copyright J Rowson and R Shaw, 2026. All rights reserved. See the repository LICENSE for software terms.
+- __BRAND_NAME__ is free and open source, with no subscription tier

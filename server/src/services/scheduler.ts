@@ -1,10 +1,11 @@
+import { brandForOrigin } from '../branding';
 import cron from 'node-cron';
 import webpush from 'web-push';
 import db from '../db';
 import { sendTaskReminder } from './mail';
 import { resetOverdueStreaks } from './gamification';
 import { getVapidFromDb } from '../webpush-config';
-import { APP_VERSION, BASE_URL } from '../config';
+import { APP_VERSION } from '../config';
 
 interface TaskRow {
   id: string;
@@ -22,6 +23,7 @@ interface TaskRow {
 }
 
 interface UserRow {
+  brand_origin: string | null;
   id: string;
   email: string;
   push_notifications_enabled: number;
@@ -30,6 +32,7 @@ interface UserRow {
 }
 
 interface PushSubscriptionRow {
+  brand_origin: string | null;
   id: string;
   endpoint: string;
   keys_p256dh: string;
@@ -67,34 +70,32 @@ const REMINDER_WINDOWS: ReminderWindow[] = [
  * Send web push notifications for a specific task reminder to all subscribed browsers for a user.
  * Returns `true` if at least one push notification was successfully delivered.
  */
-async function sendPushNotificationsForUser(userId: string, taskId: string, taskTitle: string, windowLabel: string): Promise<boolean> {
+export async function sendPushNotificationsForUser(userId: string, taskId: string, taskTitle: string, windowLabel: string): Promise<boolean> {
   const { publicKey, privateKey } = getVapidFromDb();
   if (!publicKey || !privateKey) return false;
 
   const subscriptions = db.prepare(
-    'SELECT id, endpoint, keys_p256dh, keys_auth FROM push_subscriptions WHERE user_id = ?'
+    'SELECT id, endpoint, keys_p256dh, keys_auth, brand_origin FROM push_subscriptions WHERE user_id = ?'
   ).all(userId) as PushSubscriptionRow[];
 
   if (subscriptions.length === 0) return false;
 
-  const appUrl = BASE_URL || '';
-  const iconPath = `/icons/icon-192x192.png?v=${APP_VERSION}`;
-  const badgePath = `/icons/notification-badge-96x96.png?v=${APP_VERSION}`;
-  const iconUrl = appUrl ? `${appUrl}${iconPath}` : iconPath;
-  const badgeUrl = appUrl ? `${appUrl}${badgePath}` : badgePath;
-  const payload = JSON.stringify({
-    title: 'TaskIt! Reminder',
-    body: `"${taskTitle}" is due in ${windowLabel}.`,
-    icon: iconUrl,
-    badge: badgeUrl,
-    url: `${appUrl}/?task=${taskId}`,
-  });
+  const payloadFor = (sub: PushSubscriptionRow) => {
+    const brand = brandForOrigin(sub.brand_origin);
+    return JSON.stringify({
+      title: `${brand.name} Reminder`,
+      body: `"${taskTitle}" is due in ${windowLabel}.`,
+      icon: `${brand.baseUrl}/icons/icon-192x192.png?v=${APP_VERSION}`,
+      badge: `${brand.baseUrl}/icons/notification-badge-96x96.png?v=${APP_VERSION}`,
+      url: `${brand.baseUrl}/?task=${taskId}`,
+    });
+  };
 
   const results = await Promise.allSettled(
     subscriptions.map(sub =>
       webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.keys_p256dh, auth: sub.keys_auth } },
-        payload,
+        payloadFor(sub),
         { TTL: 60 * 60 * 24, urgency: 'normal' }
       ).catch((err: unknown) => {
         const httpStatus = (err as { statusCode?: number }).statusCode;
@@ -289,13 +290,13 @@ async function sendReminders(): Promise<void> {
       let emailDelivered = false;
       for (const userId of recipientIds) {
         const user = db.prepare(
-          'SELECT id, email, push_notifications_enabled, push_reminder_time, push_time_zone FROM users WHERE id = ?'
+          'SELECT id, email, push_notifications_enabled, push_reminder_time, push_time_zone, brand_origin FROM users WHERE id = ?'
         ).get(userId) as UserRow | undefined;
         if (!user) continue;
 
         if (shouldSendEmail) {
           try {
-            await sendTaskReminder(user.email, { title: task.title, due_date: task.due_date }, window.label);
+            await sendTaskReminder(user.email, { title: task.title, due_date: task.due_date }, window.label, brandForOrigin(user.brand_origin));
             emailDelivered = true;
           } catch (err) {
             console.error(`[scheduler] Failed to send reminder to ${user.email}:`, err);

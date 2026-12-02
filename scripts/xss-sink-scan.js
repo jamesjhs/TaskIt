@@ -8,6 +8,7 @@ const BASELINE_PATH = path.join(ROOT, 'scripts', 'xss-sink-baseline.json');
 
 const SCAN_PATHS = [
   'public/index.html',
+  'public/taskwhack-homepage.html',
   'public/user-guide.html',
   'public/privacy-policy.html',
   'server/games/public',

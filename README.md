@@ -1,10 +1,58 @@
 # TaskIt! – Task Management App
 
-**Version 1.28.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.0.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
-Copyright (c) 2026 J Rowson and R Shaw. All rights reserved. See [LICENSE](LICENSE) for software terms.
+## Domain branding
+
+One deployment and database serve both brands. `taskwhack.com` and
+`www.taskwhack.com` show **TaskWhack!**, with the full marketing homepage.
+The existing TaskIt domain keeps **TaskIt!**, with a placeholder homepage and
+sign-in access. Accounts, tasks, groups and administrator settings are shared.
+
+The TaskWhack public homepage is `public/taskwhack-homepage.html`, served
+verbatim on both TaskWhack hosts. Its copy, metadata, structured data, FAQ answers
+and links are static HTML; its styles are in `public/taskwhack-homepage.css`.
+The small `public/js/taskwhack-homepage.js` script only updates the illustrative
+task demo. It never injects or rewrites the homepage. Sign-in and registration
+links work without JavaScript and open the shared application at `/app`.
+
+Profiles live in `server/src/branding.ts`. The shared app shell, guides, manifest,
+service worker and discovery files use explicit `__BRAND_*__` template values,
+rendered by Express. The app shell contains no marketing homepage. Existing
+root URLs carrying auth, invitation, referral, task or page parameters continue
+to open the app; public visits (including tracking parameters) get the static
+homepage. PWA startup uses `/app`, and the service worker caches the public page
+and app shell separately.
+The internal `TaskItArcade` API, browser storage keys and repository name remain
+stable for compatibility.
+
+For deployment:
+
+1. Point both TaskWhack hostnames at the existing application and provision HTTPS
+   certificates for both. Preserve the incoming `Host` header in the reverse
+   proxy; forwarded hostname headers do not select a brand.
+2. Keep `BASE_URL` set to the existing TaskIt URL and keep the production proxy
+   and security configuration. TaskWhack email/invite links use the exact
+   supported hostname used for the request. Both TaskWhack hosts use
+   `https://www.taskwhack.com` as their search canonical URL.
+3. Add `taskwhack.com` to the existing Turnstile widget's authorised hostnames.
+   Its site/secret pair and Admin settings are shared by both brands.
+4. Rebuild and restart the server. Serve the frontend through Express so the
+   brand templates are rendered; a static-only deployment is insufficient.
+
+Users sign in separately on each domain. PWA installations and notification
+permissions also belong to each domain. Push subscriptions remember their own
+domain; email reminders use the brand from registration or the last successful
+login. Older records without a brand retain TaskIt behavior until refreshed.
+The automatic database migration adds nullable `brand_origin` columns to users
+and push subscriptions without changing existing accounts or tasks.
+
+Sharing-card artwork comes from `scripts/social-preview.html`. Regenerate the
+two checked-in PNGs with `node scripts/generate-social-previews.js` (Chrome or
+Edge required; an executable path can be passed as its argument).
+Run `npm test` for the full suite, including domain-profile regression tests.
 
 ## Features
 
@@ -139,6 +187,12 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v2.0.1
+
+- Added domain-specific TaskWhack! and TaskIt! branding while sharing accounts, tasks and administrator settings.
+- Added the static TaskWhack! public homepage with the agreed content and styling, separate app entry, and preserved invitation, referral and PWA access.
+- Disabled browser HTTPS asset upgrades outside production for local HTTP testing.
 
 ### v1.28.2
 

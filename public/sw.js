@@ -1,15 +1,18 @@
 /* ============================================================
-   TaskIt! — Service Worker
+   __BRAND_NAME__ — Service Worker
    Network-first for APIs, navigation, and versioned static assets.
    Cache fallback keeps installed PWAs usable offline.
    ============================================================ */
 
-const CACHE_NAME = 'taskit-__APP_VERSION__'; // replaced with the real version by the server at runtime
+const CACHE_NAME = '__BRAND_ID__-homepage-v2-__APP_VERSION__'; // replaced with the real version by the server at runtime
 const APP_VERSION = '__APP_VERSION__';
 const ASSET_VERSION = `?v=${APP_VERSION}`;
 
 const STATIC_ASSETS = [
   '/',
+  '/app',
+  `/taskwhack-homepage.css${ASSET_VERSION}`,
+  `/js/taskwhack-homepage.js${ASSET_VERSION}`,
   `/app.css${ASSET_VERSION}`,
   `/games/css/arcade.css${ASSET_VERSION}`,
   `/games/js/arcade-wrapper.js${ASSET_VERSION}`,
@@ -58,7 +61,7 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  const STANDALONE_PAGES = ['/labyrinth/labyrinth.html', '/arcade-game-guide.html', '/privacy-policy.html', '/user-guide.html', '/howto.html'];
+  const STANDALONE_PAGES = ['/taskwhack-homepage.html', '/labyrinth/labyrinth.html', '/arcade-game-guide.html', '/privacy-policy.html', '/user-guide.html', '/howto.html'];
   const isStandalonePage = STANDALONE_PAGES.includes(url.pathname) || (url.pathname.startsWith('/games/') && url.pathname.endsWith('.html'));
 
   // Network-first for API and calendar feeds
@@ -78,14 +81,18 @@ self.addEventListener('fetch', event => {
   // can recover from stale cached shells after an app update. Fall back to the
   // cached shell only when offline.
   if (event.request.mode === 'navigate' && !isStandalonePage) {
+    // Keep the public page and application shell in separate offline entries.
+    const appParameters = ['auth', 'token', 'resetToken', 'invite', 'friend', 'referral', 'page', 'task', 'arcadePreview'];
+    const isHomepage = ['/', '/index.html'].includes(url.pathname) && !appParameters.some(key => url.searchParams.has(key));
+    const shellKey = isHomepage ? '/' : '/app';
     event.respondWith(
       fetch(event.request).then(response => {
         if (response && response.status === 200) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('/', clone));
+          caches.open(CACHE_NAME).then(cache => cache.put(shellKey, clone));
         }
         return response;
-      }).catch(() => caches.match('/').then(cached => cached || fetch('/')))
+      }).catch(() => caches.match(shellKey).then(cached => cached || fetch(shellKey)))
     );
     return;
   }
@@ -144,7 +151,7 @@ self.addEventListener('fetch', event => {
 // ============================================================
 
 self.addEventListener('push', event => {
-  let data = { title: 'TaskIt!', body: 'You have a new notification.', icon: `/icons/icon-192x192.png${ASSET_VERSION}`, badge: `/icons/notification-badge-96x96.png${ASSET_VERSION}`, url: '/' };
+  let data = { title: '__BRAND_NAME__', body: 'You have a new notification.', icon: `/icons/icon-192x192.png${ASSET_VERSION}`, badge: `/icons/notification-badge-96x96.png${ASSET_VERSION}`, url: '/' };
   if (event.data) {
     try { data = { ...data, ...JSON.parse(event.data.text()) }; } catch { /* use defaults */ }
   }

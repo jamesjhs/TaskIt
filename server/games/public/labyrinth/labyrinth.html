@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>TaskIt Labyrinth</title>
+  <title>__BRAND_NAME__ Labyrinth</title>
   <link rel="stylesheet" href="/games/css/arcade.css" />
   <script>
     (() => {
@@ -796,7 +796,7 @@
 
     <div id="loading">
       <div class="loader-card">
-        <h1 class="loader-title">TaskIt Labyrinth</h1>
+        <h1 class="loader-title">__BRAND_NAME__ Labyrinth</h1>
         <p class="loader-sub">Initializing 3D engine...</p>
         <div class="bar-wrap"><div id="barFill"></div></div>
         <div id="barText">0%</div>
@@ -805,9 +805,9 @@
 
     <div id="startOverlay" class="overlay">
       <div class="card">
-        <h1 class="title">TaskIt Labyrinth</h1>
+        <h1 class="title">__BRAND_NAME__ Labyrinth</h1>
         <p class="subtitle">
-          Escape layered labyrinths from your marked start point before time runs out. Hints reveal a short route segment and a tactical map flash; TaskIt tokens can buy one extra hint when you need it.
+          Escape layered labyrinths from your marked start point before time runs out. Hints reveal a short route segment and a tactical map flash; __BRAND_NAME__ tokens can buy one extra hint when you need it.
         </p>
         <ul class="list">
           <li>First-person view only.</li>
@@ -830,7 +830,7 @@
         <div class="btn-row">
           <button id="newRunBtn">Start</button>
           <button id="continueBtn" class="ghost">Continue</button>
-          <button id="viewScoresBtn" class="ghost">TaskIt Scores</button>
+          <button id="viewScoresBtn" class="ghost">__BRAND_NAME__ Scores</button>
         </div>
         <div id="desktopTip">Click/tap the game area during play to enable mouse look.</div>
       </div>
@@ -843,9 +843,9 @@
 
         <div id="nameEntryBlock" style="display:none; margin-top:10px;">
           <div class="row-flex">
-            <button id="saveScoreBtn">Post to TaskIt Scores</button>
+            <button id="saveScoreBtn">Post to __BRAND_NAME__ Scores</button>
           </div>
-          <div class="small">Scores are posted with your TaskIt arcade name, not your account username.</div>
+          <div class="small">Scores are posted with your __BRAND_NAME__ arcade name, not your account username.</div>
         </div>
 
         <div id="postSaveBlock" class="small" style="margin-top:8px;"></div>
@@ -866,7 +866,7 @@
 
     <div id="scoresOverlay" class="overlay">
       <div class="card">
-        <h2 class="title" style="font-size: clamp(22px, 5vw, 34px);">TaskIt Scores</h2>
+        <h2 class="title" style="font-size: clamp(22px, 5vw, 34px);">__BRAND_NAME__ Scores</h2>
         <table class="score-table" id="scoreTableOnly">
           <thead>
             <tr><th>#</th><th>Name</th><th>Score</th><th>Run</th><th>Source</th></tr>
@@ -978,7 +978,7 @@
        *
        * 1. boot()
        *    This is the entry point at the bottom of the script. It checks device
-       *    quality, loads TaskIt's self-hosted Three.js copy, connects all
+       *    quality, loads __BRAND_NAME__'s self-hosted Three.js copy, connects all
        *    controls, opens the menu, then starts
        *    tick(), the main game loop.
        *
@@ -986,7 +986,7 @@
        *    initRayRenderer(), onResize()
        *    These functions prepare graphics. The game prefers Three.js because it
        *    can draw a richer 3D world. A raycasting renderer is retained as an
-       *    emergency renderer, but TaskIt launches do not select it silently.
+       *    emergency renderer, but __BRAND_NAME__ launches do not select it silently.
        *
        * 3. setupInput(), setupUIEvents(), bindJoystick()
        *    These functions connect the player to the game. Keyboard, mouse,
@@ -1182,7 +1182,7 @@
         LEVEL_UP_CELEBRATE_MS: 1200,
         LEVEL_UP_LOAD_MS: 1100,
         TIMEOUT_SPLASH_MS: 1300,
-        // TaskIt self-hosts Three.js so Labyrinth can use WebGL without broadening CSP.
+        // __BRAND_NAME__ self-hosts Three.js so Labyrinth can use WebGL without broadening CSP.
         THREE_LOCAL_PATHS: [
           "./assets/vendor/three.min.js",
         ],
@@ -1717,7 +1717,7 @@
         if (!pending) return;
         taskitBridgePending.delete(msg.id);
         if (msg.ok) pending.resolve(msg.payload);
-        else pending.reject(new Error(msg.error || "TaskIt request failed"));
+        else pending.reject(new Error(msg.error || "__BRAND_NAME__ request failed"));
       });
 
       function taskitBridge(type, payload) {
@@ -1728,7 +1728,7 @@
           setTimeout(() => {
             if (!taskitBridgePending.has(id)) return;
             taskitBridgePending.delete(id);
-            reject(new Error("TaskIt did not respond"));
+            reject(new Error("__BRAND_NAME__ did not respond"));
           }, 10000);
         });
       }
@@ -1862,7 +1862,7 @@
           await refreshScoresFromApi();
           return saved && saved.rank ? Number(saved.rank) : null;
         } catch (err) {
-          lastScoreSaveError = err.message || "TaskIt could not save this score.";
+          lastScoreSaveError = err.message || "__BRAND_NAME__ could not save this score.";
           return null;
         }
       }
@@ -1907,7 +1907,7 @@
             name.textContent = rec.name;
             scoreCell.textContent = rec.mode === "practice" ? "-" : String(rec.score);
             lvl.textContent = String(rec.level || "-");
-            mode.textContent = rec.mode === "TaskIt" ? "TaskIt" : modeLabel(rec.mode);
+            mode.textContent = rec.mode === "TaskIt" ? "__BRAND_NAME__" : modeLabel(rec.mode);
           } else {
             name.textContent = "-";
             scoreCell.textContent = "-";
@@ -1929,7 +1929,7 @@
       /*
        * loadThreeWithProgress() tries to load the Three.js graphics library.
        *
-       * The game loads TaskIt's self-hosted Three.js copy from the same origin.
+       * The game loads __BRAND_NAME__'s self-hosted Three.js copy from the same origin.
        * Each configured source gets a portion of the loading bar so the player
        * sees progress instead of a frozen screen.
        */
@@ -1967,7 +1967,7 @@
        * loadThreeViaScriptTag() loads Three.js by adding a <script> element to
        * the document. This method cannot show exact byte progress, so it gently
        * advances the progress bar while the browser loads the file. It is more
-       * compatible with TaskIt's CSP because the vendored script is same-origin
+       * compatible with __BRAND_NAME__'s CSP because the vendored script is same-origin
        * and does not require unsafe-eval.
        */
       function loadThreeViaScriptTag(url, label, phaseStart, phaseEnd) {
@@ -3636,12 +3636,12 @@
 
         nameEntryBlock.style.display = "block";
         if (currentMode === "practice") {
-          postSaveBlock.textContent = "Practice runs are not posted to TaskIt scores.";
+          postSaveBlock.textContent = "Practice runs are not posted to __BRAND_NAME__ scores.";
         } else {
           const qualifies = qualifiesForTop10(score);
           postSaveBlock.textContent = qualifies
-            ? "Post this run to the TaskIt anonymous high-score table."
-            : "You can still post this run to TaskIt scores.";
+            ? "Post this run to the __BRAND_NAME__ anonymous high-score table."
+            : "You can still post this run to __BRAND_NAME__ scores.";
         }
 
         renderScoresInto("scoreTable");
@@ -4214,7 +4214,7 @@
             postSaveBlock.textContent = "Practice runs are not scored.";
             return;
           }
-          const name = "TaskIt";
+          const name = "__BRAND_NAME__";
           if (scoreSaved) {
             postSaveBlock.textContent = lastSavedRank
               ? "Score already saved at rank #" + lastSavedRank + "."
@@ -4232,7 +4232,7 @@
           scoreSaved = true;
           renderScoresInto("scoreTable");
           postSaveBlock.textContent =
-            lastSavedRank ? "Posted to TaskIt scores at rank #" + lastSavedRank + "." : "Posted to TaskIt scores.";
+            lastSavedRank ? "Posted to __BRAND_NAME__ scores at rank #" + lastSavedRank + "." : "Posted to __BRAND_NAME__ scores.";
           nameEntryBlock.style.display = "none";
         });
 

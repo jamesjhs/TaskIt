@@ -2,7 +2,13 @@
 
 Current release: 1.28.2.
 
-TaskIt is a free, open-source, self-hosted task manager for individuals, households, and small teams.
+TaskIt is a free, open-source task manager for individuals, households, and small teams. Users can create an account on the hosted instance or run their own instance.
+
+## Homepage and product summary
+- Browser-based task manager, installable as a PWA on supported devices
+- Personal tasks, shared group work, XP rewards and friends/group leaderboards
+- Use the hosted instance directly or choose to self-host; self-hosting requires infrastructure
+- Homepage includes a clearly labelled interactive example, with no saved tasks or actual rewards
 
 ## Latest interface updates
 - All seven arcade games share anonymous high-score tables and finer scoring; Hangman uses a centred QWERTY layout, Job Search uses a 10×10 grid, both word games favour 6–8 letters, and Whac-A-Bug ramps difficulty every 15 seconds
@@ -11,7 +17,7 @@ TaskIt is a free, open-source, self-hosted task manager for individuals, househo
 - Friends leaderboard has [Remove] links beside names and an explicit Remove/Cancel confirmation popup
 
 ## Core positioning
-- Self-hosted task management with privacy-first deployment
+- Personal and collaborative task management, with optional self-hosting
 - Optional gamification: XP, achievements, streaks, Freeze Credits, titles, friends, and leaderboards
 - Built-in support for recurring tasks, sporadic maintenance tasks, and long-term goals
 - Group collaboration with assignments, progress notes, secure invite links / QR codes, and existing-friend username invitations accepted or refused in Alerts
@@ -27,6 +33,6 @@ TaskIt is a free, open-source, self-hosted task manager for individuals, househo
 
 ## Accuracy notes
 - TaskIt installs as a PWA, but live task data still requires a connection to the hosted server
-- Gamification is opt-in, not mandatory
+- Gamification starts enabled and can be disabled in Profile; existing progress is preserved
 - Arcade games are admin-managed modules registered with the TaskItArcade JavaScript wrapper
 - TaskIt is free and open source, with no subscription tier

@@ -4,6 +4,8 @@
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
+Copyright (c) 2026 J Rowson and R Shaw. All rights reserved. See [LICENSE](LICENSE) for software terms.
+
 ## Features
 
 - User registration with email verification

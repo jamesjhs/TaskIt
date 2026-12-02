@@ -1,6 +1,7 @@
 {
   "name": "taskit",
   "version": "1.28.2",
+  "license": "UNLICENSED",
   "private": true,
   "description": "TaskIt! task management application",
   "workspaces": [

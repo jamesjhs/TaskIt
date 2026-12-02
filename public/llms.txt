@@ -2,12 +2,12 @@
 
 Current release: 1.28.2.
 
-TaskIt is a free, open-source task manager for individuals, households, and small teams. Users can create an account on the hosted instance or run their own instance.
+TaskIt is a free-to-use task manager for individuals, households, and small teams. Create an account at https://taskit.jahosi.co.uk/ to get started.
 
 ## Homepage and product summary
 - Browser-based task manager, installable as a PWA on supported devices
 - Personal tasks, shared group work, XP rewards and friends/group leaderboards
-- Use the hosted instance directly or choose to self-host; self-hosting requires infrastructure
+- Create a free account, verify your email address, and add your first task
 - Homepage includes a clearly labelled interactive example, with no saved tasks or actual rewards
 
 ## Latest interface updates
@@ -17,7 +17,7 @@ TaskIt is a free, open-source task manager for individuals, households, and smal
 - Friends leaderboard has [Remove] links beside names and an explicit Remove/Cancel confirmation popup
 
 ## Core positioning
-- Personal and collaborative task management, with optional self-hosting
+- Personal and collaborative task management
 - Optional gamification: XP, achievements, streaks, Freeze Credits, titles, friends, and leaderboards
 - Built-in support for recurring tasks, sporadic maintenance tasks, and long-term goals
 - Group collaboration with assignments, progress notes, secure invite links / QR codes, and existing-friend username invitations accepted or refused in Alerts
@@ -27,7 +27,6 @@ TaskIt is a free, open-source task manager for individuals, households, and smal
 ## Public pages
 - Landing page: https://taskit.jahosi.co.uk/
 - User guide: https://taskit.jahosi.co.uk/user-guide.html
-- Deployment guide: https://taskit.jahosi.co.uk/howto.html
 - Arcade game creator guide: https://taskit.jahosi.co.uk/arcade-game-guide.html
 - Privacy policy: https://taskit.jahosi.co.uk/privacy-policy.html
 
@@ -35,4 +34,5 @@ TaskIt is a free, open-source task manager for individuals, households, and smal
 - TaskIt installs as a PWA, but live task data still requires a connection to the hosted server
 - Gamification starts enabled and can be disabled in Profile; existing progress is preserved
 - Arcade games are admin-managed modules registered with the TaskItArcade JavaScript wrapper
-- TaskIt is free and open source, with no subscription tier
+- TaskIt is free to use, with no subscription tier
+- Copyright J Rowson and R Shaw, 2026. All rights reserved. See the repository LICENSE for software terms.

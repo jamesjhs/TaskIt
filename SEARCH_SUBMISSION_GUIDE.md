@@ -3,15 +3,6 @@
 **Version 1.28.2**
 For the official hosted property: `https://taskit.jahosi.co.uk/`
 
-## Self-Hosting Domain Configuration
-
-If you deploy TaskIt on your own domain, update all official-host references before launch:
-
-- Replace every `taskit.jahosi.co.uk` reference in this guide with your own canonical hostname
-- Update `public/robots.txt` and `public/sitemap.xml`
-- Update the canonical, Open Graph, Twitter, and structured-data URLs in `public/index.html`
-- If you publish your own forked documentation, replace the “official hosted property” wording and any version / branding context that no longer applies
-
 ## 1. What to submit before launch
 
 Make sure the hosted site has all of these live first:
@@ -33,18 +24,17 @@ Make sure the hosted site has all of these live first:
    - Use the URL Inspection tool to request indexing for:
      - `/`
      - `/user-guide.html`
-     - `/howto.html`
      - `/privacy-policy.html`
    - Monitor:
      - Index coverage
      - Core Web Vitals
      - Search appearance / rich results
-     - Search queries containing `taskit`, `self-hosted task manager`, `habitica alternative`, `todoist alternative`
+     - Search queries containing `taskit`, `gamified task manager`, `shared to-do list`, `household task manager`
 
 2. **Bing Webmaster Tools**
    - Import the property from Search Console if available.
    - Submit the same sitemap.
-   - Use URL submission on the same four pages.
+   - Use URL submission on the same three pages.
    - Bing feeds indexing for:
      - Bing
      - Yahoo
@@ -78,7 +68,7 @@ These do not replace search-engine submission, but they improve visibility in AI
 - Maintain `llms.txt` with concise, factual product summaries
 - Keep FAQ schema on the landing page aligned with real product behaviour
 - Maintain visible comparison content for “TaskIt vs …” intent
-- Keep the user guide and deployment guide public, crawlable, and internally linked
+- Keep the user guide public, crawlable, and internally linked
 - Ensure all share cards point at a valid, public `og-image.png`
 
 ## 4. Best supporting links to publish on launch week
@@ -88,34 +78,33 @@ To accelerate discovery, publish backlinks from:
 - GitHub repository README
 - Release notes / changelog entry
 - Product Hunt or comparable launch communities
-- Reddit communities relevant to self-hosting, productivity, homelabs, and open source
-- Hacker News “Show HN” if a polished demo and deployment story are ready
+- Reddit communities relevant to productivity, shared household tasks, and gamification
+- Hacker News “Show HN” if a polished product demo is ready
 - Indie Hackers / alternative directories
-- Self-hosted software directories and “awesome self-hosted” lists where permitted
 
 ## 5. Search positioning to reinforce in every listing
 
 Use a consistent short description:
 
-> Free, open-source, self-hosted task manager with recurring tasks, group collaboration, calendar sync, and optional gamification.
+> Free-to-use collaborative task manager with recurring tasks, group collaboration, calendar sync, and optional gamification.
 
 Use a consistent longer description:
 
-> TaskIt is a privacy-first task manager for individuals, households, and small teams. It combines recurring tasks, sporadic maintenance tracking, long-term goals, reminders, private calendar feeds, and optional XP-based gamification in one self-hosted app.
+> TaskIt is a collaborative task manager for individuals, households, and small teams. It combines recurring tasks, sporadic maintenance tracking, long-term goals, reminders, private calendar feeds, and optional XP-based gamification in one browser-based app.
 
 ## 6. Recommended keyword themes
 
 Prioritize pages and listings around these intents:
 
-- self-hosted task manager
-- open source task manager
+- collaborative task manager
+- shared to-do list
 - Todoist alternative
 - Habitica alternative
 - recurring task manager
 - household task manager
 - maintenance task tracker
 - gamified productivity app
-- privacy-first productivity tool
+- installable productivity app
 
 ## 7. First 30 days after submission
 

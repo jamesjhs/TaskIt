@@ -1,6 +1,7 @@
 {
   "name": "taskit-server",
   "version": "1.28.2",
+  "license": "UNLICENSED",
   "description": "TaskIt! task management server",
   "main": "dist/index.js",
   "scripts": {

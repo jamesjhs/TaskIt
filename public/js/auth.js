@@ -6,10 +6,23 @@
   const params = new URLSearchParams(location.search);
   let mode = 'login', sessionId = '', resetToken = params.get('resetToken');
   let captchaToken = '', captchaWidget, captchaRequired = false, captchaReady = false;
+  let captchaLoading;
   let busy = false;
   const labels = { login: 'Sign in', register: 'Create account', magic: 'Send sign-in link', forgot: 'Send password reset link', reset: 'Reset password', otp: 'Verify code' };
+  const help = {
+    login: 'Welcome back. Pick up where you left off.',
+    register: 'Create your account and start making progress.',
+    magic: 'We’ll email you a link to sign in without a password.',
+    forgot: 'We’ll email you a link to reset your password.',
+    reset: 'Choose a new password for your account.',
+    otp: 'Check your inbox to finish signing in.',
+  };
 
-  function updateSubmit() { submit.disabled = busy || (mode === 'register' && (!captchaReady || (captchaRequired && !captchaToken))); }
+  function updateSubmit() {
+    submit.disabled = busy || !captchaReady || (captchaRequired && !captchaToken);
+    submit.textContent = busy ? 'Please wait…' : labels[mode];
+    form.setAttribute('aria-busy', String(busy));
+  }
   async function request(path, body, token, method = body === undefined ? 'GET' : 'POST') {
     const response = await fetch('/api/auth/' + path, {
       method, cache: 'no-store', credentials: 'same-origin',
@@ -21,10 +34,15 @@
     return data;
   }
 
-  function show(next) {
+  function show(next, moveFocus = false) {
     mode = next;
     document.getElementById('heading').textContent = labels[mode];
     submit.textContent = labels[mode];
+    document.getElementById('formHelp').textContent = help[mode];
+    document.title = labels[mode] + ' | ' + document.querySelector('h1').textContent;
+    document.querySelectorAll('[data-mode]').forEach(button => {
+      if (['login', 'register'].includes(button.dataset.mode)) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    });
     for (const [field, visible] of Object.entries({ username: mode === 'register', email: !['otp', 'reset'].includes(mode), password: ['login', 'register', 'reset'].includes(mode), confirm: mode === 'reset', otp: mode === 'otp' })) {
       document.getElementById(field + 'Field').hidden = !visible;
       const input = field === 'otp' ? form.elements.code : form.elements[field];
@@ -33,39 +51,69 @@
     }
     form.elements.password.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     form.elements.password.minLength = ['register', 'reset'].includes(mode) ? 8 : 0;
-    document.getElementById('captcha').hidden = mode !== 'register';
-    document.getElementById('captchaStatus').hidden = mode !== 'register';
-    if (mode === 'register' && !captchaReady) prepareCaptcha();
+    document.getElementById('passwordHelp').hidden = !['register', 'reset'].includes(mode);
+    if (!captchaReady) prepareCaptcha();
     updateSubmit();
+    if (moveFocus) document.getElementById('heading').focus();
   }
 
-  async function prepareCaptcha() {
+  function prepareCaptcha() {
+    if (captchaLoading) return captchaLoading;
+    captchaLoading = initializeCaptcha().finally(() => { captchaLoading = undefined; });
+    return captchaLoading;
+  }
+
+  async function initializeCaptcha() {
     const status = document.getElementById('captchaStatus');
     status.textContent = 'Loading security check…';
     try {
       const settings = await request('turnstile');
       captchaRequired = settings.enabled;
+      document.getElementById('captcha').hidden = !captchaRequired;
       if (captchaRequired) {
         if (!settings.site_key) throw new Error('The security check is unavailable. Please try again later.');
-        // Load the CAPTCHA only when registration requires it.
-        await new Promise((resolve, reject) => {
-          window.onAuthCaptchaLoad = resolve;
+        // One shared widget protects every public account form.
+        if (!window.turnstile) await new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => {
+            loader.remove();
+            reject(new Error('The security check took too long to load. Please reload to retry.'));
+          }, 15000);
+          const complete = callback => { clearTimeout(timeout); callback(); };
+          window.onAuthCaptchaLoad = () => complete(resolve);
           const loader = document.createElement('script');
           loader.setAttribute('src', 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onAuthCaptchaLoad&render=explicit');
-          loader.onerror = () => reject(new Error('Unable to load the security check. Please reload to retry.'));
+          loader.onerror = () => complete(() => {
+            loader.remove();
+            reject(new Error('Unable to load the security check. Please reload to retry.'));
+          });
           document.head.append(loader);
         });
         captchaWidget = window.turnstile.render('#captcha', {
           sitekey: settings.site_key,
-          callback: value => { captchaToken = value; updateSubmit(); },
-          'expired-callback': () => { captchaToken = ''; updateSubmit(); },
+          size: window.matchMedia('(max-width: 420px)').matches ? 'compact' : 'normal',
+          theme: 'light',
+          callback: value => { captchaToken = value; status.textContent = ''; updateSubmit(); },
+          'expired-callback': () => { resetCaptcha(); },
+          'timeout-callback': () => { resetCaptcha(); },
           'error-callback': () => { captchaToken = ''; status.textContent = 'Security check failed. Please reload to retry.'; updateSubmit(); },
         });
       }
       captchaReady = true;
       status.textContent = '';
       updateSubmit();
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { captchaReady = false; status.textContent = error.message; updateSubmit(); }
+  }
+
+  function resetCaptcha() {
+    captchaToken = '';
+    if (captchaWidget !== undefined) {
+      try { window.turnstile.reset(captchaWidget); }
+      catch {
+        captchaReady = false;
+        document.getElementById('captchaStatus').textContent = 'Unable to restart the security check. Please reload to retry.';
+      }
+    }
+    updateSubmit();
   }
 
   async function enter(data) {
@@ -83,7 +131,7 @@
   document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
     if (busy) return;
     message.textContent = '';
-    show(button.dataset.mode);
+    show(button.dataset.mode, true);
   }));
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -93,29 +141,28 @@
       const email = form.elements.email.value.trim();
       const password = form.elements.password.value;
       if (mode === 'login' || mode === 'otp') {
-        const data = mode === 'login' ? await request('login', { email, password })
-          : await request('verify-otp', { sessionId, code: form.elements.code.value.trim() });
+        const data = mode === 'login' ? await request('login', { email, password, turnstileToken: captchaToken })
+          : await request('verify-otp', { sessionId, code: form.elements.code.value.trim(), turnstileToken: captchaToken });
         if (data.status === 'otp_required') {
-          sessionId = data.sessionId; show('otp'); message.textContent = 'Enter the verification code sent to your email.';
+          sessionId = data.sessionId; show('otp', true); message.textContent = 'Enter the verification code sent to your email.';
         } else { await enter(data); }
       } else if (mode === 'register') {
         const saved = JSON.parse(localStorage.getItem('taskitPendingReferral') || 'null');
         const data = await request('register', { email, password, username: form.elements.username.value.trim(), locale: 'en-GB', turnstileToken: captchaToken, referral: saved?.code });
         localStorage.removeItem('taskitPendingReferral');
-        form.reset(); show('login'); message.textContent = data.message;
+        form.reset(); show('login', true); message.textContent = data.message;
       } else if (mode === 'reset') {
         if (password !== form.elements.confirm.value) throw new Error('Passwords do not match.');
-        const data = await request('reset-password', { token: resetToken, newPassword: password });
-        resetToken = ''; form.reset(); show('login'); message.textContent = data.message;
+        const data = await request('reset-password', { token: resetToken, newPassword: password, turnstileToken: captchaToken });
+        resetToken = ''; form.reset(); show('login', true); message.textContent = data.message;
       } else {
-        const data = await request(mode === 'magic' ? 'magic-link' : 'forgot-password', { email });
+        const data = await request(mode === 'magic' ? 'magic-link' : 'forgot-password', { email, turnstileToken: captchaToken });
         message.textContent = data.message;
       }
     } catch (error) { message.textContent = error.message; }
     finally {
       busy = false;
-      if (captchaWidget !== undefined) { captchaToken = ''; window.turnstile.reset(captchaWidget); }
-      updateSubmit();
+      resetCaptcha();
     }
   });
 

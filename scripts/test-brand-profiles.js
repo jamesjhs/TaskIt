@@ -75,7 +75,7 @@ async function main() {
       assert(!page.text.includes('id="lp-title"'));
       assert(!page.text.includes('TaskIt!'));
       assert(!page.text.includes('__BRAND_'));
-      assert(page.text.includes('href="https://www.taskwhack.com/"'));
+      assert(page.text.includes('<a href="/">Back to homepage</a>'));
       // Every executable inline script must still parse after template rendering.
       for (const [, attributes, script] of page.text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
         if (attributes.includes('application/ld+json')) JSON.parse(script);

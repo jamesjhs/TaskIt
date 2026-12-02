@@ -59,6 +59,8 @@
   var _active = false;
   /** Whether the round has ended. */
   var _over = false;
+  var _context = null;
+  var _startedAt = 0;
 
   // ── Core logic ─────────────────────────────────────────────────────────────
 
@@ -111,6 +113,7 @@
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   function startGame() {
+    _startedAt = Date.now();
     _secret          = generateSecret();
     _history         = [];
     _current         = [null, null, null, null];
@@ -164,9 +167,22 @@
       renderActiveRow();
     }
     syncSubmitBtn();
+    if (_over && _context?.finishRound) {
+      var points = roundScore(won);
+      _context.finishRound(points, (won ? 'Code cracked!' : 'Out of attempts. Code: ' + _secret.join(', ')) + ' Score: ' + points);
+    }
   }
 
   // ── DOM builders ──────────────────────────────────────────────────────────
+
+  function roundScore(won) {
+    if (!won) return _history.reduce(function (best, entry) {
+      return Math.max(best, entry.feedback.black * 100 + entry.feedback.white * 25);
+    }, 0);
+    var elapsed = Math.max(0, Date.now() - _startedAt);
+    // One fewer attempt is always worth more than the entire speed bonus.
+    return (MAX_ATTEMPTS + 1 - _history.length) * 1000 + Math.floor(999 / (1 + elapsed / 60000));
+  }
 
   /** Full render — builds entire UI into #arcadeGameFrame. */
   function render() {
@@ -438,7 +454,8 @@
 
   window.TaskItArcade.register({
     gameId: 'code_breaker',
-    mount: function () {
+    mount: function (frame, context) {
+      _context = context;
       _active = true;
       startGame();
     },
@@ -447,6 +464,7 @@
       _active = false;
       _over   = true; // prevent any pending interaction from firing
     },
+    getHighScore: function () { return { score: roundScore(false) }; },
   });
 
 }());

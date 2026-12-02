@@ -65,7 +65,147 @@ window.TaskItArcade = window.TaskItArcade || {
   getHighScores(gameId) {
     return getArcadeHighScores(gameId);
   },
+  renderHighScores(container, rows, status) {
+    return renderArcadeHighScores(container, rows, status);
+  },
 };
+
+/** One accessible, text-only table for every game's public anonymous scores. */
+function renderArcadeHighScores(container, rows = [], status = '') {
+  const doc = container.ownerDocument || document;
+  container.replaceChildren();
+  container.classList.add('arcade-high-scores');
+  const table = doc.createElement('table');
+  const caption = doc.createElement('caption');
+  caption.textContent = status || (rows.length ? 'High scores' : 'No scores yet. Be the first!');
+  caption.setAttribute('aria-live', 'polite');
+  table.appendChild(caption);
+  const head = doc.createElement('thead');
+  const headings = doc.createElement('tr');
+  ['Rank', 'Player', 'Score'].forEach(label => {
+    const th = doc.createElement('th');
+    th.scope = 'col';
+    th.textContent = label;
+    headings.appendChild(th);
+  });
+  head.appendChild(headings);
+  table.appendChild(head);
+  const body = doc.createElement('tbody');
+  rows.slice(0, 20).forEach((row, index) => {
+    const tr = doc.createElement('tr');
+    if (row.isMine) tr.className = 'arcade-high-score-mine';
+    [row.rank || index + 1, String(row.pseudonym || 'Anonymous') + (row.isMine ? ' (you)' : ''), row.score].forEach(value => {
+      const td = doc.createElement('td');
+      td.textContent = String(value);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  container.replaceChildren(table);
+  return table;
+}
+
+/** Default opening/results flow. Games with their own menus reuse the renderer. */
+function mountArcadeWithHighScores(frame, context, definition) {
+  if (definition.highScoreScreens === 'game') return definition.mount(frame, context) || definition;
+  let instance = null;
+  let disposed = false;
+  let version = 0;
+  let playing = false;
+  let pendingSave = Promise.resolve(null);
+
+  function stopGame() {
+    playing = false;
+    if (instance && typeof instance.unmount === 'function') instance.unmount();
+    instance = null;
+  }
+
+  async function showBoard(score, message, save) {
+    const currentVersion = ++version;
+    frame.replaceChildren();
+    const root = document.createElement('section');
+    root.className = 'arcade-score-screen';
+    const title = document.createElement('h2');
+    title.textContent = context.title + ' high scores';
+    root.appendChild(title);
+    const summary = document.createElement('p');
+    summary.textContent = message || (save ? 'Final score: ' + score : 'Ready to play?');
+    root.appendChild(summary);
+    const board = document.createElement('div');
+    root.appendChild(board);
+    renderArcadeHighScores(board, [], 'Loading high scores…');
+    const play = document.createElement('button');
+    play.className = 'arcade-score-play';
+    play.textContent = save ? 'Play Again' : 'Start Game';
+    play.disabled = save;
+    play.addEventListener('click', () => {
+      if (disposed || playing || play.disabled) return;
+      version++;
+      const roundVersion = version;
+      playing = true;
+      frame.replaceChildren();
+      const finish = (score, message) => roundVersion === version ? finishRound(score, message) : Promise.resolve(null);
+      instance = definition;
+      try {
+        const mounted = definition.mount(frame, { ...context, submitScore: finish, finishRound: finish });
+        if (playing) instance = mounted || definition;
+      } catch (err) {
+        finishRound(null, 'Game could not start. Please try again.');
+      }
+    });
+    root.appendChild(play);
+    frame.appendChild(root);
+    try {
+      const saved = await pendingSave;
+      if (disposed || currentVersion !== version) return;
+      play.disabled = false;
+      const rows = await context.getHighScores();
+      if (disposed || currentVersion !== version) return;
+      renderArcadeHighScores(board, rows, save && !saved ? 'Your score has not been posted.' : '');
+    } catch (err) {
+      if (!disposed && currentVersion === version) {
+        play.disabled = false;
+        renderArcadeHighScores(board, [], 'Could not load high scores. You can still play.');
+      }
+    }
+  }
+
+  function finishRound(score, message) {
+    if (!playing || disposed) return pendingSave;
+    const payload = score === null || score === undefined ? null : normalizeArcadeScorePayload({ gameId: context.gameId, score });
+    stopGame();
+    pendingSave = payload ? Promise.resolve().then(() => context.submitScore(payload.score)) : Promise.resolve(null);
+    void showBoard(payload?.score, message || (payload ? '' : 'Round ended.'), !!payload);
+    return pendingSave;
+  }
+  void showBoard(null, '', false);
+  return {
+    handleBack() {
+      if (!playing) return false;
+      if (typeof instance?.handleBack === 'function' && instance.handleBack()) return true;
+      const read = instance && (instance.getHighScore || instance.getScore);
+      const result = read ? read.call(instance) : null;
+      finishRound(result && typeof result === 'object' ? result.score : result);
+      return true;
+    },
+    unmount() { disposed = true; version++; stopGame(); },
+    getHighScore() { return null; },
+    addTime(seconds) { if (playing && typeof instance?.addTime === 'function') instance.addTime(seconds); },
+    async spendToken() {
+      if (!playing) return 'Start a game before spending a token.';
+      if (typeof instance?.spendToken === 'function') return instance.spendToken();
+      await context.spendToken();
+      const overlay = document.getElementById('arcadeOverlay');
+      const played = Math.max(0, parseInt(localStorage.getItem('arcadePlaySeconds') || '0', 10) - TOKEN_TIME_EXTENSION_SECONDS);
+      localStorage.setItem('arcadePlaySeconds', String(played));
+      if (overlay) arcadeStartPlayTimer(overlay, arcadeDailyPlayMinutes * 60, played);
+      arcadeUpdateTimeBudget(Math.max(0, arcadeDailyPlayMinutes * 60 - played));
+      if (typeof instance?.addTime === 'function') instance.addTime(TOKEN_TIME_EXTENSION_SECONDS);
+      return 'Extra time added!';
+    },
+  };
+}
 
 function normalizeArcadeScorePayload(gameIdOrPayload, maybeScore) {
   const payload = typeof gameIdOrPayload === 'object' && gameIdOrPayload !== null
@@ -347,8 +487,7 @@ async function openArcade(badgeKey) {
       if (activeArcadeGameInstance && typeof activeArcadeGameInstance.unmount === 'function') {
         activeArcadeGameInstance.unmount();
       }
-      const mountedGame = registeredGame.mount(frame, context);
-      activeArcadeGameInstance = mountedGame || registeredGame;
+      activeArcadeGameInstance = mountArcadeWithHighScores(frame, context, registeredGame);
       return;
     }
 
@@ -481,6 +620,10 @@ async function arcadeSpendToken() {
 function closeArcade(options = {}) {
   const overlay = document.getElementById('arcadeOverlay');
   if (!overlay || overlay.classList.contains('hidden')) return;
+
+  if (options.updateHistory !== false && activeArcadeGameInstance &&
+      typeof activeArcadeGameInstance.handleBack === 'function' &&
+      activeArcadeGameInstance.handleBack()) return;
 
   if (options.updateHistory !== false && history.state?.arcadeBadgeKey) {
     history.back();

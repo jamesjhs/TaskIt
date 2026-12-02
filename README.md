@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.28.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.28.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -43,6 +43,7 @@ A task management web application with a Node.js/TypeScript server, web frontend
 - **Admin-tunable collectible drop sensitivity** — admins can adjust how often XP gains roll for collectible loot drops; default sensitivity is `2.0`, doubling the previous acquisition rate while preserving the 75% maximum drop chance cap
 - **Game development** — game modules, wrapper, styles, assets, and creator guide live in `server/games`. Add the game entry script and its runtime dependencies, then select it in Admin; no manifest or companion registration file is required; start with [the game development guide](server/games/public/arcade-game-guide.html). Deploy `server/games` alongside `server/dist` and `public`.
 - **Admin-managed Arcade games** — arcade games are registered through Admin > Gamify > Arcade Games, loaded dynamically from compatible JavaScript modules, and documented for contributors in `/arcade-game-guide.html`
+- **Shared arcade high scores** — all seven games use the same anonymous top-20 table; new game modules receive opening/results screens by default, with finer timing, accuracy, and difficulty scoring across the catalogue.
 - **Friends & Leaderboards** — connect with other users via invite link, QR code, or username + friend key; compete on XP leaderboards per group and across friends
 - **Persistent login** — web and PWA sessions stay signed in by default for up to 30 days using browser storage
 - **Sporadic Tasks** — maintenance tasks with no fixed schedule that reappear after completion and show how long ago they were last done in friendly format with dd/mm/yyyy date (e.g. Haircut, Car service). Fully editable like regular tasks: change title, type, group, delete, or archive. Appears below the main task list, directly above Long-term Goals, collapsed by default
@@ -134,6 +135,15 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v1.28.2
+
+- Unified anonymous high-score tables across all seven arcade games. New games receive opening and results screens automatically; ending a round or leaving play shows scores, with replay and duplicate-submission protection.
+- Whac-A-Bug becomes harder every 15 seconds through faster spawns, shorter reaction windows, more hazards, and rarer golden bugs with smaller time bonuses. Fixed repeated clicks earning points from the same bug.
+- Added finer scoring across the arcade, including reaction/completion time, accuracy, difficulty, and partial progress. New scores generally use a larger point scale; existing records are retained.
+- Hangman's drawing, non-wrapping letter slots, and QWERTY keyboard are centred in a vertical layout. Job Search uses a 10×10 grid with larger findable words listed below it.
+- Expanded Hangman to 303 words and Job Search to 301 words, all 4–10 letters long. Selection follows a bell curve centred on seven letters, with about 86% of choices in the 6–8-letter range; Job Search generates six unique, findable targets.
+- Updated contributor/user/technical documentation and added regression coverage for shared scoreboards, scoring granularity, word-length distribution, and grid solvability.
 
 ### v1.28.1
 

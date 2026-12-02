@@ -68,7 +68,7 @@
 <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
   <article class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 <h1>TaskIt! Arcade Game Creation and Integration Manual</h1>
-<p class="lead">v<span class="page-version">1.28.1</span> · a complete guide for contributors and coding agents</p>
+<p class="lead">v<span class="page-version">1.28.2</span> · a complete guide for contributors and coding agents</p>
 <nav class="toc" aria-label="Guide contents"><strong>Contents</strong><ol><li><a href="#mental-model">Mental Model</a></li>
 <li><a href="#prerequisites">Get TaskIt running</a></li>
 <li><a href="#file-placement">Know where everything goes</a></li>
@@ -329,6 +329,10 @@ async spendToken() {
 <p>The legacy example above uses host globals. New games can save the supplied context in <code>mount</code> and use <code>await context.spendToken()</code> instead: it confirms payment and refreshes the host balance, then your game grants its hint/life. Likewise, <code>context.submitScore(score)</code> and <code>context.getHighScores()</code> bind requests to your game ID. The snippet runs in the parent page, not inside an iframe. See <code>game-labyrinth.js</code> for the existing bridge. Guard custom in-game purchase buttons against overlapping requests and late responses after unmount. A failed/offline purchase must grant nothing.</p>
 
 <h3 id="high-scores">High scores and anonymous names</h3>
+<p>Hangman and Job Search (Word Search) use expanded word banks restricted to 4–10 letters. Length selection follows a discrete bell curve centred on seven: 1%, 6%, 24%, 38%, 24%, 6%, and 1% for lengths 4 through 10 respectively. About 86% of selections have 6–8 letters. Job Search draws six unique targets per round and ensures every target is placed in its 10×10 grid.</p>
+<p>New games automatically open on the shared high-score screen. <strong>Start Game</strong> calls <code>mount</code>; Back/Escape stops the round and shows results, and a second Back/Escape leaves. Call <code>context.finishRound(score, message)</code> or <code>context.submitScore(score)</code> at completion to save once and show <strong>Play Again</strong>. Do not submit the run through another route.</p>
+<p>Every game uses the same top-20 table with <strong>Rank</strong>, <strong>Player</strong>, and <strong>Score</strong> columns and your rows marked <strong>(you)</strong>. Existing menus may register <code>highScoreScreens: 'game'</code> and call <code>window.TaskItArcade.renderHighScores(container, rows, status?)</code>. This shared renderer safely constructs names as text and provides empty/loading/error captions. Same-origin iframes can call the parent renderer with their own container and include <code>/games/css/arcade.css</code>. Games owning their screens must deduplicate submissions and handle results navigation themselves.</p>
+<p>Scores use a finer integer scale, generally ten times the former base values. Existing leaderboard records are retained. Hangman rewards a win, fewer mistakes, word length, and a gradually decreasing speed bonus of up to 199; unfinished/lost rounds earn 10 per correct unique letter. Code Breaker awards 1,000 per attempt remaining (including the winning attempt), plus up to 999 for speed; partial credit uses the best feedback (100 per exact peg, 25 per misplaced peg). Word Search awards 1,000 plus 10 per character for each found word, with a completion bonus of up to 6,000 decreasing by one per tenth of a second. Whac-A-Bug awards 10/30 for normal/golden bugs, up to 9 for reaction speed, and up to 20 for difficulty; errors cost 100. Second Look uses a gradual speed bonus of up to 500 throughout the search window instead of a three-second cutoff. Signal Sprint adds up to 999 for response speed after the initial playback; replaying does not reset that clock. Labyrinth uses fractional remaining time and finer speed-clear bonuses. All submitted scores remain whole non-negative integers.</p>
 
 <p>Choose <strong>one submission route per completed run</strong>:</p>
 
@@ -450,7 +454,7 @@ Explain which Title and Script File to select in Admin. No separate registration
 
 <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-6 mt-auto">
   <div class="max-w-5xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-slate-400">
-    <p>TaskIt! v<span class="page-version">1.28.1</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
+    <p>TaskIt! v<span class="page-version">1.28.2</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
   </div>
 </footer>
 <script src="/js/version.js"></script>

@@ -3,6 +3,19 @@
    ========================================================= */
 
 /* Body lock — prevents background scroll while arcade is open */
+.arcade-score-screen { box-sizing: border-box; width: 100%; padding: 16px; overflow-y: auto; color: #e0e7ff; font-family: system-ui, sans-serif; }
+.arcade-score-screen h2, .arcade-score-screen > p { text-align: center; }
+.arcade-score-play { display: block; margin: 16px auto; min-height: 44px; padding: 8px 24px; border: 0; border-radius: 8px; background: #7c3aed; color: #fff; font: inherit; cursor: pointer; }
+.arcade-score-play:disabled { opacity: .5; cursor: wait; }
+.arcade-high-scores { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; border-radius: 8px; max-height: 45vh; overflow: auto; background: #111827; color: #e0e7ff; font: 14px/1.5 system-ui, sans-serif; }
+.second-look-game .sl-start, .second-look-game .sl-complete { width: 100%; max-height: 100%; min-height: 0; overflow: auto; flex-shrink: 1; }
+.arcade-high-scores table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.arcade-high-scores caption { padding: 10px 0; text-align: left; color: #c4b5fd; }
+.arcade-high-scores th, .arcade-high-scores td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: left; overflow-wrap: anywhere; }
+.arcade-high-scores th:first-child, .arcade-high-scores td:first-child { width: 3em; }
+.arcade-high-scores th:last-child, .arcade-high-scores td:last-child { width: 6em; text-align: right; }
+.arcade-high-score-mine { background: rgba(124,58,237,.2); font-weight: 700; }
+
 body.arcade-open { overflow: hidden; }
 
 /* Full-screen overlay — animation is triggered by JS via .arcade-animating */
@@ -279,20 +292,21 @@ body.arcade-open { overflow: hidden; }
    HANGMAN
    ========================================================= */
 
-/* Root — two-column flex row */
+/* Root — centred drawing above the word and keyboard at every screen size */
 .hm-root {
   display: flex;
-  flex-direction: row;
-  gap: 12px;
-  padding: 12px 14px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
 }
 
-/* Left column — SVG gallows */
+/* Centred SVG gallows */
 .hm-svg-col {
   flex-shrink: 0;
   width: 130px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding-top: 6px;
 }
@@ -317,12 +331,14 @@ body.arcade-open { overflow: hidden; }
   stroke: none;
 }
 
-/* Right panel */
+/* Full-width controls beneath the drawing */
 .hm-panel {
-  flex: 1;
+  flex: 0 0 auto;
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   justify-content: center;
 }
@@ -338,14 +354,18 @@ body.arcade-open { overflow: hidden; }
 /* Word display — row of letter slots */
 .hm-word {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 3px;
 }
 
 /* Individual letter slot — underline style */
 .hm-letter-slot {
   display: inline-flex;
   width: 20px;
+  flex: 0 1 20px;
+  min-width: 0;
   height: 28px;
   align-items: flex-end;
   justify-content: center;
@@ -362,6 +382,7 @@ body.arcade-open { overflow: hidden; }
 
 /* Win / lose message */
 .hm-msg {
+  text-align: center;
   font-size: .88rem;
   font-weight: 700;
   min-height: 1.3em;
@@ -371,16 +392,26 @@ body.arcade-open { overflow: hidden; }
 .hm-msg--win  { color: var(--jba-ok-text); }
 .hm-msg--lose { color: var(--jba-err-text); }
 
-/* A–Z keyboard */
+/* QWERTY keyboard — fixed rows, with shorter rows centred */
 .hm-keyboard {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  width: 100%;
+  gap: 3px;
+}
+.hm-keyboard-row {
+  display: flex;
+  justify-content: center;
   gap: 3px;
 }
 
 /* Individual letter key */
 .hm-key {
-  width: 24px;
+  width: calc((100% - 27px) / 10);
+  flex: 0 1 calc((100% - 27px) / 10);
+  max-width: 36px;
+  min-width: 0;
+  padding: 0;
   height: 24px;
   border-radius: 5px;
   border: 1px solid var(--jba-border);
@@ -414,31 +445,35 @@ body.arcade-open { overflow: hidden; }
   border-color: transparent;
 }
 
+@media (max-width: 480px) {
+  .hm-svg-col { width: 100px; }
+}
+
 /* =========================================================
    WORD SEARCH
    ========================================================= */
 
-/* Root — grid (flex:1) + word-list panel (fixed) */
+/* Root — grid above the word-list panel at every screen width */
 .ws-root {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 8px;
   padding: 8px 10px;
 }
 
-/* Grid wrapper — fills remaining horizontal space */
+/* Grid wrapper — keep its square grid above the word list */
 .ws-grid-wrap {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* 12-column CSS Grid for the letter cells */
+/* 10-column CSS Grid for the letter cells */
 .ws-grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(10, 1fr);
   gap: 1px;
   width: 100%;
   user-select: none;
@@ -471,18 +506,19 @@ body.arcade-open { overflow: hidden; }
   color: var(--jba-ok-text);
 }
 
-/* Right-hand word-list panel */
+/* Wrapping word-list panel below the grid */
 .ws-panel {
-  width: 100px;
+  width: 100%;
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 2px 0;
-  justify-content: center;
-  overflow-y: auto;
+  justify-content: flex-start;
 }
 .ws-panel-title {
+  width: 100%;
   font-size: .66rem;
   font-weight: 700;
   color: var(--jba-text-dim);
@@ -493,7 +529,7 @@ body.arcade-open { overflow: hidden; }
 
 /* Word items in the panel */
 .ws-word-item {
-  font-size: .72rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--jba-text);
   transition: color .2s;
@@ -513,14 +549,6 @@ body.arcade-open { overflow: hidden; }
 }
 .ws-replay { margin-top: 4px; }
 
-/* Narrow screens (≤ 380 px): stack word list below the grid */
-@media (max-width: 380px) {
-  .ws-root    { flex-direction: column; }
-  .ws-panel   { width: 100%; flex-direction: row; flex-wrap: wrap;
-                gap: 8px; justify-content: flex-start; }
-  .ws-panel-title { width: 100%; margin-bottom: 0; }
-  .ws-win-msg, .ws-replay { margin: 0; }
-}
 
 /* =========================================================
    ARCADE — Token economy & Time Budget UI
@@ -712,6 +740,10 @@ body.arcade-open { overflow: hidden; }
   transition: opacity .15s;
 }
 .wab-replay:hover { opacity: .86; }
+.wab-board { color: var(--wab-text); }
+.wab-board h2 { margin: 0; font-size: 1.1rem; text-align: center; }
+.wab-high-scores { margin: 0; overflow-wrap: anywhere; }
+.wab-board .wab-replay { min-height: 44px; }
 
 /* =========================================================
    ARCADE — Game 4: Code Breaker (Mastermind)

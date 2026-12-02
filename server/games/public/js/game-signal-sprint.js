@@ -180,6 +180,7 @@
   var wordBags = {};
 
   var level = 1;
+  var arcadeContext = null;
   var challenge = 1;
   var lives = LIVES_PER_LEVEL;
   var maxLives = LIVES_PER_LEVEL;
@@ -194,6 +195,7 @@
   var playing = false;
   var started = false;
   var resultMode = false;
+  var answerReadyAt = 0;
   var hintUsed = false;
   var hintOptions = [];
 
@@ -330,6 +332,7 @@
    * playback. This also resets replay count and answer-result state.
    */
   function pickChallenge() {
+    answerReadyAt = 0;
     var len = levelLength();
     if (len === 1) {
       currentAnswer = drawLetter();
@@ -675,6 +678,7 @@
     list.className = 'ss-score-list';
     addScoreRow(list, 'Correct answer', 'length + level');
     addScoreRow(list, 'Unused replays', 'bonus');
+    addScoreRow(list, 'Response time', 'up to 999 bonus after playback');
     addScoreRow(list, 'Speed', speedUnit() + ' ms unit');
     addScoreRow(list, 'Streak', streak + ' correct');
     addScoreRow(list, 'Level clear', 'life bonus');
@@ -859,7 +863,9 @@
     var replayBonus = replaysLeft * 20;
     var speedBonus = Math.max(0, 190 - speedUnit());
     var streakBonus = Math.min(150, streak * 12);
-    return base + replayBonus + speedBonus + streakBonus;
+    var elapsed = answerReadyAt ? Math.max(0, Date.now() - answerReadyAt) : 0;
+    var responseBonus = answerReadyAt ? Math.floor(999 / (1 + elapsed / 10000)) : 0;
+    return (base + replayBonus + speedBonus + streakBonus) * 10 + responseBonus;
   }
 
   /**
@@ -897,7 +903,7 @@
     }
 
     if (challenge >= CHALLENGES_PER_LEVEL) {
-      var levelScore = lives * 200 + level * 120 + streak * 15;
+      var levelScore = (lives * 200 + level * 120 + streak * 15) * 10;
       score += levelScore;
       bestLevel = Math.max(bestLevel, level + 1);
       setMessage('Level clear! +' + levelScore + ' level bonus. Next level adds 1 life.', 'good');
@@ -949,6 +955,10 @@
    * button resets the game back to level 1 as requested.
    */
   function showSummary() {
+    if (arcadeContext?.finishRound) {
+      arcadeContext.finishRound(Math.max(0, Math.floor(score)), 'Signal Sprint complete. Final score: ' + score + '. Level reached: ' + bestLevel + '.');
+      return;
+    }
     clearTimers();
     if (!frameEl) return;
     frameEl.innerHTML = '';
@@ -1018,6 +1028,7 @@
 
     schedule(function () {
       playing = false;
+      if (!answerReadyAt) answerReadyAt = Date.now();
       updateControls();
       focusFirstBox();
     }, cursor + 40);
@@ -1143,7 +1154,8 @@
    */
   window.TaskItArcade.register({
     gameId: 'signal_sprint',
-    mount: function (frame) {
+    mount: function (frame, context) {
+      arcadeContext = context;
       active = true;
       frameEl = frame || document.getElementById('arcadeGameFrame');
       started = false;

@@ -9,11 +9,11 @@
  * Boots when the arcade overlay dispatches 'arcade:open' with
  * gameId === 'wordsearch', and tears itself down cleanly on 'arcade:close'.
  *
- * Theme: General knowledge — 6 words are drawn at random from a 100-word
+ * Theme: General knowledge — 6 words are drawn at random from a 301-word
  *        pool spanning nature, animals, food, sports, science, arts, places,
  *        and TaskIt! app concepts. Every new game shows a different set.
  *
- * The grid is 12 × 12 (supports words up to 12 letters).
+ * The grid is 10 × 10 (supports words up to 10 letters).
  * Words are placed in any of 8 compass directions (right, left, down,
  * up, and all four 45° diagonals) using a randomised backtracking
  * algorithm.  Empty cells are padded with random letters.
@@ -27,13 +27,13 @@
  *     (both the spelled word and its reverse are checked).
  *
  * Layout (CSS classes defined in app.css):
- *   .ws-root             — flex row: grid wrapper + word-list panel
+ *   .ws-root             — flex column: grid above word-list panel
  *   .ws-grid-wrap        — flex:1 centred wrapper around the grid
- *   .ws-grid             — 12-column CSS grid of letter cells
+ *   .ws-grid             — 10-column CSS grid of letter cells
  *   .ws-cell             — individual letter cell
  *   .ws-cell--sel        — cell highlighted during an active drag
  *   .ws-cell--found      — cell permanently highlighted as part of a found word
- *   .ws-panel            — right-hand word-list panel
+ *   .ws-panel            — word-list panel below the grid
  *   .ws-panel-title      — "FIND:" heading
  *   .ws-word-item        — one target word in the list
  *   .ws-word-item--found — struck-through found word
@@ -42,42 +42,76 @@
  */
 (function () {
   'use strict';
+  var _context = null;
+  var _startedAt = 0;
 
   // ── Configuration ──────────────────────────────────────────────────────────
 
   /**
-   * 100-word pool across a variety of topics (all upper-case, max 12 letters).
-   * Six words are drawn at random at the start of every new game.
+   * Word pool across a variety of topics (all upper-case, 4–10 letters).
+   * Six unique words are drawn on a bell curve centred on seven letters.
    */
   const WORD_POOL = [
-    // TaskIt! app concepts
-    'CHORES', 'COLLABORATE', 'RECUR', 'ALERTS', 'PROGRESS', 'GROUP',
-    'TASKS', 'SCHEDULE', 'WORKFLOW', 'COMPLETE', 'PRIORITY', 'DEADLINE',
-    // nature
-    'AVALANCHE', 'CANOPY', 'GLACIER', 'HURRICANE', 'LIGHTNING',
-    'RAINBOW', 'VOLCANO', 'WATERFALL', 'CANYON', 'FOREST',
-    'MEADOW', 'DESERT', 'LAGOON', 'GEYSER',
-    // animals
-    'BUTTERFLY', 'CROCODILE', 'ELEPHANT', 'FLAMINGO', 'KANGAROO',
-    'PORCUPINE', 'RACCOON', 'CHEETAH', 'DOLPHIN', 'PENGUIN',
-    'JAGUAR', 'PANTHER', 'LEOPARD', 'GORILLA', 'CHAMELEON', 'PEACOCK',
-    // food
-    'CHOCOLATE', 'CINNAMON', 'MUSHROOM', 'AVOCADO', 'BLUEBERRY',
-    'PINEAPPLE', 'CHEDDAR', 'RASPBERRY', 'BROCCOLI', 'ASPARAGUS',
-    'WALNUT', 'PAPAYA', 'SAFFRON', 'MANGO',
-    // sports
-    'MARATHON', 'BADMINTON', 'BASKETBALL', 'VOLLEYBALL', 'SWIMMING',
-    'CYCLING', 'ARCHERY', 'WRESTLING', 'FENCING', 'GYMNASTICS',
-    // science & technology
-    'ALGORITHM', 'CHEMISTRY', 'TELESCOPE', 'SATELLITE', 'MOLECULE',
-    'EVOLUTION', 'INVENTION', 'GRAVITY', 'RADIATION', 'SPECTRUM',
-    // arts & culture
-    'SYMPHONY', 'ORCHESTRA', 'FESTIVAL', 'CARNIVAL', 'SCULPTURE',
-    'MYTHOLOGY', 'FOLKLORE', 'DRAMA', 'BALLET', 'COMEDY',
-    // places & geography
-    'MOUNTAIN', 'CATHEDRAL', 'PENINSULA', 'STADIUM', 'LABYRINTH',
-    'ISLAND', 'HARBOR', 'VALLEY', 'CONTINENT', 'GEOGRAPHY',
-    'OBSERVATORY', 'JUNGLE', 'PLATEAU', 'TUNDRA',
+    // 4 letters
+    'DAWN', 'DUSK', 'FERN', 'MOSS', 'POND', 'REEF',
+    'WAVE', 'WOLF', 'BEAR', 'HARE', 'DOVE', 'LIME',
+    'PEAR', 'OATS', 'RICE', 'KIWI', 'GOLF', 'JUDO',
+    'HARP',
+    // 5 letters
+    'RECUR', 'GROUP', 'TASKS', 'MANGO', 'DRAMA', 'BEACH',
+    'BROOK', 'CLOUD', 'CORAL', 'EARTH', 'FIELD', 'FLAME',
+    'FROST', 'GRASS', 'GROVE', 'OCEAN', 'STORM', 'STONE',
+    'MAPLE', 'BIRCH', 'EAGLE', 'HORSE', 'MOUSE', 'OTTER',
+    'ROBIN', 'TIGER', 'WHALE', 'APPLE', 'BREAD', 'CREAM',
+    'GRAPE', 'LEMON', 'OLIVE', 'PEACH', 'PASTA', 'PIANO',
+    'BRUSH', 'DANCE', 'PAINT', 'RADIO', 'TRAIN', 'TOWER',
+    'CLOCK', 'CHAIR', 'TABLE',
+    // 6 letters
+    'CHORES', 'ALERTS', 'CANOPY', 'CANYON', 'FOREST', 'MEADOW',
+    'DESERT', 'LAGOON', 'GEYSER', 'JAGUAR', 'WALNUT', 'PAPAYA',
+    'BALLET', 'COMEDY', 'ISLAND', 'HARBOR', 'VALLEY', 'JUNGLE',
+    'TUNDRA', 'BREEZE', 'BRANCH', 'CACTUS', 'FLOWER', 'GARDEN',
+    'MARBLE', 'ORCHID', 'PLANET', 'STREAM', 'SUNSET', 'WINTER',
+    'SPRING', 'SUMMER', 'AUTUMN', 'ANCHOR', 'BASKET', 'BOTTLE',
+    'BUTTON', 'CANDLE', 'CAMERA', 'CANVAS', 'CASTLE', 'CHEESE',
+    'CHERRY', 'COFFEE', 'COOKIE', 'COPPER', 'COTTON', 'DRAGON',
+    'FABRIC', 'FARMER', 'GUITAR', 'HAMMER', 'JACKET', 'JIGSAW',
+    'LETTER', 'MAGNET', 'MARKET', 'MIRROR', 'MONKEY', 'MUSEUM',
+    'NAPKIN', 'ORANGE', 'OYSTER', 'PENCIL', 'PEPPER', 'PILLOW',
+    'POCKET', 'PUZZLE', 'RABBIT', 'ROCKET', 'SADDLE', 'SCHOOL',
+    'SCREEN', 'SHADOW', 'SILVER', 'SPIDER', 'SPIRAL', 'SQUARE',
+    'STATUE', 'TIMBER', 'TOMATO', 'TURTLE', 'WINDOW',
+    // 7 letters
+    'GLACIER', 'RAINBOW', 'VOLCANO', 'RACCOON', 'CHEETAH', 'DOLPHIN',
+    'PENGUIN', 'PANTHER', 'LEOPARD', 'GORILLA', 'PEACOCK', 'AVOCADO',
+    'CHEDDAR', 'SAFFRON', 'CYCLING', 'ARCHERY', 'FENCING', 'GRAVITY',
+    'STADIUM', 'PLATEAU', 'BALLOON', 'BICYCLE', 'BLANKET', 'CABINET',
+    'CAPTAIN', 'CHAPTER', 'COMPASS', 'CRICKET', 'CRYSTAL', 'CUSHION',
+    'DIAMOND', 'FEATHER', 'FIREFLY', 'FREEDOM', 'GIRAFFE', 'HARVEST',
+    'JOURNEY', 'LANTERN', 'LIBRARY', 'LOBSTER', 'OCTOPUS', 'OUTDOOR',
+    'PAINTER', 'PANCAKE', 'PICTURE', 'PUMPKIN', 'SAILING', 'SHELTER',
+    'SPARROW', 'SPINACH', 'SUNRISE', 'THUNDER', 'TRACTOR', 'TRUMPET',
+    'VILLAGE', 'WEATHER', 'WHISPER',
+    // 8 letters
+    'PROGRESS', 'SCHEDULE', 'WORKFLOW', 'COMPLETE', 'PRIORITY', 'DEADLINE',
+    'ELEPHANT', 'FLAMINGO', 'KANGAROO', 'CINNAMON', 'MUSHROOM', 'BROCCOLI',
+    'MARATHON', 'SWIMMING', 'MOLECULE', 'SPECTRUM', 'SYMPHONY', 'FESTIVAL',
+    'CARNIVAL', 'FOLKLORE', 'MOUNTAIN', 'AIRPLANE', 'BASEBALL', 'BOOKCASE',
+    'BRACELET', 'CAMPFIRE', 'CAROUSEL', 'CHESTNUT', 'CHILDREN', 'COMPUTER',
+    'CREATIVE', 'CUPBOARD', 'DAFFODIL', 'DAUGHTER', 'DOORSTEP', 'ENVELOPE',
+    'FIREWOOD', 'FOOTBALL', 'FOUNTAIN', 'GOLDFISH', 'HARDWARE', 'HOSPITAL',
+    'KEYBOARD', 'LAVENDER', 'LEMONADE', 'NOTEBOOK', 'PASSWORD', 'PLATFORM',
+    'PRACTICE', 'QUESTION', 'SANDWICH', 'SEAHORSE', 'SEASHELL', 'SNOWDROP',
+    'SOFTWARE', 'STARFISH', 'SUNSHINE', 'TERMINAL', 'TOMORROW', 'TRIANGLE',
+    'UMBRELLA', 'VACATION', 'WILDLIFE', 'WORKSHOP',
+    // 9 letters
+    'AVALANCHE', 'HURRICANE', 'LIGHTNING', 'WATERFALL', 'BUTTERFLY', 'CROCODILE',
+    'PORCUPINE', 'CHAMELEON', 'CHOCOLATE', 'BLUEBERRY', 'PINEAPPLE', 'RASPBERRY',
+    'ASPARAGUS', 'BADMINTON', 'WRESTLING', 'ALGORITHM', 'CHEMISTRY', 'TELESCOPE',
+    'SATELLITE', 'EVOLUTION', 'INVENTION', 'RADIATION', 'ORCHESTRA', 'SCULPTURE',
+    'MYTHOLOGY', 'CATHEDRAL', 'PENINSULA', 'LABYRINTH', 'CONTINENT', 'GEOGRAPHY',
+    // 10 letters
+    'BASKETBALL', 'VOLLEYBALL', 'GYMNASTICS',
   ];
 
   /** Number of words to pick from WORD_POOL each round. */
@@ -85,9 +119,9 @@
 
   /**
    * Grid dimension — both rows and columns.
-   * 12 × 12 comfortably accommodates COLLABORATE (11 letters).
+   * Only words that fit this dimension are selected for a round.
    */
-  const GRID_SIZE = 12;
+  const GRID_SIZE = 10;
 
   /**
    * Eight compass directions as [rowDelta, colDelta] pairs.
@@ -106,7 +140,7 @@
 
   // ── Game state ─────────────────────────────────────────────────────────────
 
-  /** 12 × 12 array of upper-case letter strings, built by buildGrid(). */
+  /** 10 × 10 array of upper-case letter strings, built by buildGrid(). */
   let _grid        = [];
 
   /** Words chosen from WORD_POOL for the current round. */
@@ -141,13 +175,13 @@
    *    either empty or already holds the same letter (allows crossings).
    * 4. Fill all remaining null cells with random letters.
    *
-   * In practice, placement always succeeds for 6 words in a 12 × 12 grid.
-   * A word that somehow fails all 200 attempts is simply omitted (the player
-   * can still win by finding the others).
+   * Words are selected to fit the 10 × 10 grid.
+   * Retry crowded layouts, with a guaranteed row-per-word fallback so every
+   * listed word is always present.
    *
    * @returns {string[][]}  2-D array of single upper-case characters.
    */
-  function buildGrid() {
+  function buildGrid(retries) {
     // Step 1 — empty grid
     var g = [];
     for (var i = 0; i < GRID_SIZE; i++) {
@@ -169,7 +203,7 @@
 
         // Compute the valid range of starting positions for this direction
         // and word length so we never run off the grid edge.
-        //   e.g. dr=1, word="COLLABORATE" (11): rMax = 12-11 = 1
+        //   e.g. dr=1, word="WATERFALL" (9): rMax = 10-9 = 1
         var rMin = dr < 0 ? word.length - 1 : 0;
         var rMax = dr > 0 ? GRID_SIZE - word.length : GRID_SIZE - 1;
         var cMin = dc < 0 ? word.length - 1 : 0;
@@ -196,7 +230,15 @@
           placed = true;
         }
       }
-      // If placement failed after 200 attempts the word is silently skipped.
+      if (!placed) {
+        if ((retries || 0) < 20) return buildGrid((retries || 0) + 1);
+        // Six words always fit on separate rows of the ten-row grid.
+        g = Array.from({ length: GRID_SIZE }, function () { return new Array(GRID_SIZE).fill(null); });
+        _targetWords.forEach(function (target, row) {
+          for (var col = 0; col < target.length; col++) g[row][col] = target[col];
+        });
+        break;
+      }
     }
 
     // Step 4 — fill null cells with random letters
@@ -224,7 +266,7 @@
     frame.innerHTML = '';   // wipe Stage-1 placeholder
 
     // ── Root ─────────────────────────────────────────────────────────────
-    // .ws-root is a flex row: grid wrapper (flex:1) + word-list panel.
+    // .ws-root stacks the grid above the wrapping word-list panel.
     // align-self:stretch (set in app.css) fills the full frame height.
     var root = document.createElement('div');
     root.className = 'ws-root';
@@ -266,7 +308,7 @@
       var item       = document.createElement('span');
       item.id        = 'ws-word-' + word;
       item.className = 'ws-word-item' + (_found.has(word) ? ' ws-word-item--found' : '');
-      // e.g. COLLABORATE → Collaborate
+      // e.g. WATERFALL → Waterfall
       item.textContent = word.charAt(0) + word.slice(1).toLowerCase();
       panel.appendChild(item);
     });
@@ -563,6 +605,11 @@
 
   /** Display the win message and "New Game" button. */
   function showWin() {
+    if (_context?.finishRound) {
+      var points = roundScore(true);
+      _context.finishRound(points, 'All words found! Score: ' + points);
+      return;
+    }
     var winEl  = document.getElementById('ws-win');
     var replay = document.getElementById('ws-replay');
     if (winEl)  winEl.style.display  = 'block';
@@ -570,6 +617,12 @@
   }
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
+
+  function roundScore(completed) {
+    var base = Array.from(_found).reduce(function (total, word) { return total + 1000 + word.length * 10; }, 0);
+    var elapsed = Math.max(0, Date.now() - _startedAt);
+    return base + (completed ? Math.max(0, 6000 - Math.floor(elapsed / 100)) : 0);
+  }
 
   /**
    * Return `n` unique words chosen at random from `pool`.
@@ -583,15 +636,30 @@
     var result  = [];
     var count   = Math.min(n, copy.length);
     for (var i = 0; i < count; i++) {
-      var idx = Math.floor(Math.random() * copy.length);
+      var idx = copy.indexOf(pickWord(copy));
       result.push(copy.splice(idx, 1)[0]);
     }
     return result;
   }
 
+  /** Discrete bell curve: 1/6/24/38/24/6/1% for lengths 4 through 10. */
+  function pickWord(pool) {
+    var weights = [1, 6, 24, 38, 24, 6, 1];
+    var buckets = weights.map(function (weight, index) {
+      return { weight: weight, words: pool.filter(function (word) { return word.length === index + 4; }) };
+    }).filter(function (bucket) { return bucket.words.length > 0; });
+    var roll = Math.random() * buckets.reduce(function (total, bucket) { return total + bucket.weight; }, 0);
+    for (var bucket of buckets) {
+      if (roll < bucket.weight) return bucket.words[Math.floor(Math.random() * bucket.words.length)];
+      roll -= bucket.weight;
+    }
+    return buckets[buckets.length - 1].words[0];
+  }
+
   /** Generate a fresh grid and render a new round. */
   function startGame() {
-    _targetWords = pickWords(WORD_POOL, WORDS_PER_ROUND);
+    _startedAt = Date.now();
+    _targetWords = pickWords(WORD_POOL.filter(function (word) { return word.length <= GRID_SIZE; }), WORDS_PER_ROUND);
     _grid     = buildGrid();
     _found    = new Set();
     _selStart = null;
@@ -604,7 +672,8 @@
 
   window.TaskItArcade.register({
     gameId: 'wordsearch',
-    mount: function () {
+    mount: function (frame, context) {
+      _context = context;
       _active = true;
       startGame();
     },
@@ -613,6 +682,7 @@
       _active   = false;
       _dragging = false;
     },
+    getHighScore: function () { return { score: roundScore(false) }; },
   });
 
 }());

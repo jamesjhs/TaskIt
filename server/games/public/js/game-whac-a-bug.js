@@ -12,11 +12,12 @@
  *
  * Mechanics:
  *   • 4×4 grid of bug holes.  55-second base timer.
- *   • Regular bugs (🐛) appear for ~1.8 s — clicking awards +1 point.
- *   • Golden bugs (✨) appear less often — clicking awards +3 points
+ *   • Regular bugs (🐛) start visible for ~1.8 s — clicking awards 10 points.
+ *   • Golden bugs (✨) appear less often — clicking awards 30 points
  *     and adds up to 5 bonus seconds to the timer. Golden bugs become
  *     rarer and their time bonus drops to 1 second as difficulty rises.
- *   • System errors (💀) appear occasionally — clicking deducts 10 points
+ *   • Fast hits add up to 9 points; difficulty adds up to 20 per bug.
+ *   • System errors (💀) appear occasionally — clicking deducts 100 points
  *     AND applies a 5-second time penalty.
  *   • Bugs that are not clicked in time simply disappear.
  *   • Every 15 seconds, spawns speed up, bugs hide sooner, and system
@@ -44,9 +45,9 @@
    *   cssClass  — appended to .wab-cell to give the cell its colour.
    */
   const BUG_TYPES = [
-    { id: 'bug',    weight: 70, duration: 1800, emoji: '\uD83D\uDC1B', points:  1, bonusTime: 0, cssClass: 'wab-cell--bug'    },
-    { id: 'golden', weight: 20, duration: 1400, emoji: '\u2728',       points:  3, bonusTime: 5, cssClass: 'wab-cell--golden' },
-    { id: 'error',  weight: 10, duration: 2200, emoji: '\uD83D\uDC80', points: -10, bonusTime: 0, cssClass: 'wab-cell--error'  },
+    { id: 'bug',    weight: 70, duration: 1800, emoji: '\uD83D\uDC1B', points: 10, bonusTime: 0, cssClass: 'wab-cell--bug'    },
+    { id: 'golden', weight: 20, duration: 1400, emoji: '\u2728',       points: 30, bonusTime: 5, cssClass: 'wab-cell--golden' },
+    { id: 'error',  weight: 10, duration: 2200, emoji: '\uD83D\uDC80', points: -100, bonusTime: 0, cssClass: 'wab-cell--error'  },
   ];
 
   /** Minimum ms between two consecutive spawns (base rate). */
@@ -67,6 +68,8 @@
   let _elapsedSeconds = 0;
   /** Current speed multiplier; increases by 15 % every 15 seconds, up to 2.5. */
   let _speedMultiplier = 1.0;
+  let _context = null;
+  let _screenVersion = 0;
 
   /**
    * Per-cell state.  Index corresponds to the DOM cell index (0–15).
@@ -108,6 +111,7 @@
 
   /** Reset and start a fresh game. */
   function startGame() {
+    _screenVersion++;
     _score          = 0;
     _timeLeft       = BASE_DURATION;
     _active         = true;
@@ -195,6 +199,8 @@
 
     // Keep errors visible as traps while rewarding bugs need quicker reactions.
     var duration = bugType.id === 'error' ? bugType.duration : bugType.duration / _speedMultiplier;
+    _cells[idx].spawnedAt = Date.now();
+    _cells[idx].duration = duration;
     var tid = setTimeout(function () {
       hideBug(idx);
     }, duration);
@@ -229,7 +235,7 @@
     }
 
     // Award points and bonus time (or apply time penalty for errors)
-    _score = Math.max(-999, _score + bugType.points);
+    _score = Math.max(-9999, _score + hitPoints(bugType, cell));
     if (bugType.bonusTime > 0) {
       var bonusTime = Math.max(1, bugType.bonusTime - difficultyStep());
       _timeLeft = Math.min(_timeLeft + bonusTime, 999);
@@ -252,6 +258,13 @@
 
   // ── HUD updates ───────────────────────────────────────────────────────────
 
+  function hitPoints(bugType, cell) {
+    if (bugType.id === 'error') return bugType.points;
+    var elapsed = Math.max(0, Date.now() - cell.spawnedAt);
+    var reaction = Math.floor(9 * Math.max(0, 1 - elapsed / cell.duration));
+    return bugType.points + reaction + Math.min(20, difficultyStep() * 2);
+  }
+
   function updateHud() {
     var scoreEl = document.getElementById('wab-score');
     var timerEl = document.getElementById('wab-timer');
@@ -268,7 +281,8 @@
 
   // ── End game ──────────────────────────────────────────────────────────────
 
-  function endGame() {
+  function endGame(exiting) {
+    if (!_active) return;
     _over   = true;
     _active = false;
     stopTimers();
@@ -278,18 +292,58 @@
       if (_cells[i].bugType !== null) hideBug(i);
     }
 
-    var msgEl    = document.getElementById('wab-msg');
-    var replayEl = document.getElementById('wab-replay');
-    if (msgEl) {
-      if (_score > 0) {
-        msgEl.textContent = '\uD83C\uDF89 Time\u2019s up! Final score: ' + _score;
-        msgEl.style.color = '';
-      } else {
-        msgEl.textContent = '\uD83D\uDCA5 Better luck next time! Score: ' + _score;
-        msgEl.style.color = 'var(--wab-err)';
+    showHighScores(exiting ? 'Round ended' : 'Time\u2019s up!', true);
+  }
+
+  /** Show the shared anonymous leaderboard before and after each round. */
+  async function showHighScores(message, saveScore) {
+    var version = ++_screenVersion;
+    var frame = document.getElementById('arcadeGameFrame');
+    if (!frame) return;
+    frame.replaceChildren();
+    var root = document.createElement('div');
+    root.className = 'wab-root wab-board';
+    var heading = document.createElement('h2');
+    heading.textContent = 'Whac-A-Bug high scores';
+    root.appendChild(heading);
+    var summary = document.createElement('p');
+    summary.id = 'wab-msg';
+    summary.className = 'wab-msg';
+    summary.textContent = saveScore ? message + ' Final score: ' + _score : 'Beat the bugs and climb the leaderboard.';
+    root.appendChild(summary);
+    var status = document.createElement('p');
+    status.id = 'wab-board-status';
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading high scores\u2026';
+    root.appendChild(status);
+    var list = document.createElement('div');
+    list.id = 'wab-high-scores';
+    list.className = 'wab-high-scores';
+    root.appendChild(list);
+    var play = document.createElement('button');
+    play.id = 'wab-play';
+    play.className = 'wab-replay';
+    play.style.display = 'inline-block';
+    play.textContent = saveScore ? 'Play Again' : 'Start Game';
+    play.addEventListener('click', startGame);
+    root.appendChild(play);
+    frame.appendChild(root);
+    play.focus();
+    var saveFailed = false;
+    try {
+      if (saveScore) {
+        var saved = await _context.submitScore(Math.max(0, _score));
+        saveFailed = !saved;
       }
+      var rows = await _context.getHighScores();
+      if (version !== _screenVersion) return;
+      window.TaskItArcade.renderHighScores(list, rows);
+      status.textContent = (saveFailed ? 'Your score has not been posted. ' : '') +
+        (rows.length ? 'Top scores' : 'No scores yet. Be the first!');
+    } catch (err) {
+      if (version !== _screenVersion) return;
+      status.textContent = 'Could not load high scores. You can still play.';
     }
-    if (replayEl) replayEl.style.display = 'inline-block';
   }
 
   // ── Full render ────────────────────────────────────────────────────────────
@@ -358,14 +412,25 @@
 
   window.TaskItArcade.register({
     gameId: 'whac_a_bug',
-    mount: function () {
-      _active = true;
-      startGame();
+    highScoreScreens: 'game',
+    mount: function (frame, context) {
+      _context = context || {
+        submitScore: function (score) { return window.TaskItArcade.submitScore('whac_a_bug', score); },
+        getHighScores: function () { return window.TaskItArcade.getHighScores('whac_a_bug'); },
+      };
+      _active = false;
+      _over = false;
+      showHighScores('', false);
     },
     unmount: function () {
-      if (!_active && !_over) return;
+      _screenVersion++;
       _active = false;
       stopTimers();
+    },
+    handleBack: function () {
+      if (!_active) return false;
+      endGame(true);
+      return true;
     },
     addTime: function (seconds) {
       if (!_active || _over) return;
@@ -374,8 +439,7 @@
       updateHud();
     },
     getHighScore: function () {
-      if (!_over) return null;
-      return { gameId: 'whac_a_bug', score: Math.max(0, _score) };
+      return null; // Scores are posted at round end, before refreshing the board.
     },
   });
 

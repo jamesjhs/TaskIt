@@ -19,14 +19,14 @@
  *     is visible (listener is removed when the arcade closes).
  *
  * Layout (CSS classes defined in app.css):
- *   .hm-root        — two-column flex row that fills arcade-game-frame
- *   .hm-svg-col     — left column holding the SVG gallows
- *   .hm-panel       — right column with counter, word, keyboard, message
+ *   .hm-root        — centred column that fills arcade-game-frame
+ *   .hm-svg-col     — centred SVG gallows above the controls
+ *   .hm-panel       — controls below: counter, word, keyboard, message
  *   .hm-wrong-count — wrong-guess counter paragraph
  *   .hm-word        — flex row of letter slots
  *   .hm-letter-slot — one slot per character (with underline)
  *   .hm-msg         — win / lose message paragraph
- *   .hm-keyboard    — flex-wrap row of A–Z buttons
+ *   .hm-keyboard    — three rows of QWERTY letter buttons
  *   .hm-key         — individual key button
  *   .hm-key--correct / .hm-key--wrong — feedback colouring
  *   .hm-replay      — "Play Again" button
@@ -36,39 +36,71 @@
 
   // ── Word bank ──────────────────────────────────────────────────────────────
   /**
-   * 100 words across a variety of topics. All stored upper-case; comparison
-   * throughout is case-insensitive by design. Add or remove entries freely.
+   * Words of 4–10 letters across a variety of topics, stored upper-case.
+   * Selection follows a bell curve centred on seven letters.
    */
   const WORDS = [
-    // productivity
-    'DEADLINE', 'SCHEDULE', 'ORGANIZE', 'MOMENTUM', 'MILESTONE',
-    'EFFICIENCY', 'PRIORITY', 'WORKFLOW', 'COMPLETE', 'ACHIEVE',
-    'DELEGATE', 'PRODUCTIVE', 'FOCUS', 'PROGRESS', 'PLANNING',
-    'REVIEW', 'BACKLOG', 'SPRINT', 'ITERATE', 'LAUNCH',
-    // nature
-    'VOLCANO', 'RAINBOW', 'WATERFALL', 'AVALANCHE', 'GLACIER',
-    'HURRICANE', 'LIGHTNING', 'QUICKSAND', 'ECOSYSTEM', 'CANOPY',
-    // animals
-    'ELEPHANT', 'BUTTERFLY', 'CROCODILE', 'FLAMINGO', 'KANGAROO',
-    'PORCUPINE', 'RACCOON', 'JELLYFISH', 'DINOSAUR', 'CHEETAH',
-    // food
-    'CHOCOLATE', 'CINNAMON', 'STRAWBERRY', 'MUSHROOM', 'PINEAPPLE',
-    'AVOCADO', 'BLUEBERRY', 'CORIANDER', 'LASAGNA', 'RASPBERRY',
-    // sports
-    'MARATHON', 'BADMINTON', 'BASKETBALL', 'VOLLEYBALL', 'SWIMMING',
-    'CYCLING', 'ARCHERY', 'WRESTLING', 'GYMNASTICS', 'FENCING',
-    // science & technology
-    'ALGORITHM', 'CHEMISTRY', 'TELESCOPE', 'SATELLITE', 'MOLECULE',
-    'EVOLUTION', 'INVENTION', 'GRAVITY', 'RADIATION', 'SPECTRUM',
-    // places & geography
-    'MOUNTAIN', 'PARADISE', 'LABYRINTH', 'CATHEDRAL', 'PENINSULA',
-    'RESTAURANT', 'GEOGRAPHY', 'OBSERVATORY', 'STADIUM', 'CONTINENT',
-    // arts & culture
-    'SYMPHONY', 'PAINTING', 'ORCHESTRA', 'FESTIVAL', 'CARNIVAL',
-    'SCULPTURE', 'MYTHOLOGY', 'FOLKLORE', 'LITERATURE', 'DRAMA',
-    // general
-    'ADVENTURE', 'TREASURE', 'CHAMPION', 'UNIVERSE', 'MYSTERY',
-    'KNOWLEDGE', 'LANGUAGE', 'EDUCATION', 'IMAGINATION', 'DISCOVERY',
+    // 4 letters
+    'DAWN', 'DUSK', 'FERN', 'MOSS', 'POND', 'REEF',
+    'WAVE', 'WOLF', 'BEAR', 'HARE', 'DOVE', 'LIME',
+    'PEAR', 'OATS', 'RICE', 'KIWI', 'GOLF', 'JUDO',
+    'HARP',
+    // 5 letters
+    'FOCUS', 'DRAMA', 'BEACH', 'BROOK', 'CLOUD', 'CORAL',
+    'EARTH', 'FIELD', 'FLAME', 'FROST', 'GRASS', 'GROVE',
+    'OCEAN', 'STORM', 'STONE', 'MAPLE', 'BIRCH', 'EAGLE',
+    'HORSE', 'MOUSE', 'OTTER', 'ROBIN', 'TIGER', 'WHALE',
+    'APPLE', 'BREAD', 'CREAM', 'GRAPE', 'LEMON', 'OLIVE',
+    'PEACH', 'PASTA', 'PIANO', 'BRUSH', 'DANCE', 'PAINT',
+    'RADIO', 'TRAIN', 'TOWER', 'CLOCK', 'CHAIR', 'TABLE',
+    // 6 letters
+    'REVIEW', 'SPRINT', 'LAUNCH', 'CANOPY', 'BREEZE', 'BRANCH',
+    'CACTUS', 'FLOWER', 'GARDEN', 'ISLAND', 'MARBLE', 'ORCHID',
+    'PLANET', 'STREAM', 'SUNSET', 'VALLEY', 'WINTER', 'SPRING',
+    'SUMMER', 'AUTUMN', 'ANCHOR', 'BASKET', 'BOTTLE', 'BUTTON',
+    'CANDLE', 'CAMERA', 'CANVAS', 'CASTLE', 'CHEESE', 'CHERRY',
+    'COFFEE', 'COOKIE', 'COPPER', 'COTTON', 'DRAGON', 'FABRIC',
+    'FARMER', 'GUITAR', 'HAMMER', 'JACKET', 'JIGSAW', 'LETTER',
+    'MAGNET', 'MARKET', 'MIRROR', 'MONKEY', 'MUSEUM', 'NAPKIN',
+    'ORANGE', 'OYSTER', 'PENCIL', 'PEPPER', 'PILLOW', 'POCKET',
+    'PUZZLE', 'RABBIT', 'ROCKET', 'SADDLE', 'SCHOOL', 'SCREEN',
+    'SHADOW', 'SILVER', 'SPIDER', 'SPIRAL', 'SQUARE', 'STATUE',
+    'TIMBER', 'TOMATO', 'TURTLE', 'WINDOW',
+    // 7 letters
+    'ACHIEVE', 'BACKLOG', 'ITERATE', 'VOLCANO', 'RAINBOW', 'GLACIER',
+    'RACCOON', 'CHEETAH', 'AVOCADO', 'LASAGNA', 'CYCLING', 'ARCHERY',
+    'FENCING', 'GRAVITY', 'STADIUM', 'MYSTERY', 'BALLOON', 'BICYCLE',
+    'BLANKET', 'CABINET', 'CAPTAIN', 'CHAPTER', 'COMPASS', 'CRICKET',
+    'CRYSTAL', 'CUSHION', 'DIAMOND', 'FEATHER', 'FIREFLY', 'FREEDOM',
+    'GIRAFFE', 'HARVEST', 'JOURNEY', 'LANTERN', 'LIBRARY', 'LOBSTER',
+    'OCTOPUS', 'OUTDOOR', 'PAINTER', 'PANCAKE', 'PICTURE', 'PUMPKIN',
+    'SAILING', 'SHELTER', 'SPARROW', 'SPINACH', 'SUNRISE', 'THUNDER',
+    'TRACTOR', 'TRUMPET', 'VILLAGE', 'WEATHER', 'WHISPER',
+    // 8 letters
+    'DEADLINE', 'SCHEDULE', 'ORGANIZE', 'MOMENTUM', 'PRIORITY', 'WORKFLOW',
+    'COMPLETE', 'DELEGATE', 'PROGRESS', 'PLANNING', 'ELEPHANT', 'FLAMINGO',
+    'KANGAROO', 'DINOSAUR', 'CINNAMON', 'MUSHROOM', 'MARATHON', 'SWIMMING',
+    'MOLECULE', 'SPECTRUM', 'MOUNTAIN', 'PARADISE', 'SYMPHONY', 'PAINTING',
+    'FESTIVAL', 'CARNIVAL', 'FOLKLORE', 'TREASURE', 'CHAMPION', 'UNIVERSE',
+    'LANGUAGE', 'AIRPLANE', 'BASEBALL', 'BOOKCASE', 'BRACELET', 'CAMPFIRE',
+    'CAROUSEL', 'CHESTNUT', 'CHILDREN', 'COMPUTER', 'CREATIVE', 'CUPBOARD',
+    'DAFFODIL', 'DAUGHTER', 'DOORSTEP', 'ENVELOPE', 'FIREWOOD', 'FOOTBALL',
+    'FOUNTAIN', 'GOLDFISH', 'HARDWARE', 'HOSPITAL', 'KEYBOARD', 'LAVENDER',
+    'LEMONADE', 'NOTEBOOK', 'PASSWORD', 'PLATFORM', 'PRACTICE', 'QUESTION',
+    'SANDWICH', 'SEAHORSE', 'SEASHELL', 'SNOWDROP', 'SOFTWARE', 'STARFISH',
+    'SUNSHINE', 'TERMINAL', 'TOMORROW', 'TRIANGLE', 'UMBRELLA', 'VACATION',
+    'WILDLIFE', 'WORKSHOP',
+    // 9 letters
+    'MILESTONE', 'WATERFALL', 'AVALANCHE', 'HURRICANE', 'LIGHTNING', 'QUICKSAND',
+    'ECOSYSTEM', 'BUTTERFLY', 'CROCODILE', 'PORCUPINE', 'JELLYFISH', 'CHOCOLATE',
+    'PINEAPPLE', 'BLUEBERRY', 'CORIANDER', 'RASPBERRY', 'BADMINTON', 'WRESTLING',
+    'ALGORITHM', 'CHEMISTRY', 'TELESCOPE', 'SATELLITE', 'EVOLUTION', 'INVENTION',
+    'RADIATION', 'LABYRINTH', 'CATHEDRAL', 'PENINSULA', 'GEOGRAPHY', 'CONTINENT',
+    'ORCHESTRA', 'SCULPTURE', 'MYTHOLOGY', 'ADVENTURE', 'KNOWLEDGE', 'EDUCATION',
+    'DISCOVERY',
+    // 10 letters
+    'EFFICIENCY', 'PRODUCTIVE', 'STRAWBERRY', 'BASKETBALL', 'VOLLEYBALL', 'GYMNASTICS',
+    'RESTAURANT', 'LITERATURE',
   ];
 
   /**
@@ -121,12 +153,15 @@
   let _over    = false;
   /** True while a hangman game is mounted — guards the keyboard listener. */
   let _active  = false;
+  let _context = null;
+  let _startedAt = 0;
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   /** Pick a random word from WORDS and reset state for a new round. */
   function startGame() {
-    _word    = WORDS[Math.floor(Math.random() * WORDS.length)];
+    _startedAt = Date.now();
+    _word    = pickWord(WORDS);
     _guessed = new Set();
     _wrong   = 0;
     _over    = false;
@@ -262,8 +297,8 @@
   // ── Keyboard ───────────────────────────────────────────────────────────────
 
   /**
-   * Populate `container` with 26 letter buttons (A–Z) that wrap to
-   * multiple rows on narrow screens.  Buttons that have already been
+   * Populate `container` with 26 letter buttons in three QWERTY rows.
+   * Buttons that have already been
    * used are styled and disabled; unused buttons register a click handler.
    *
    * @param {HTMLElement} container
@@ -271,30 +306,34 @@
   function buildKeyboard(container) {
     container.innerHTML = '';
 
-    for (let code = 65; code <= 90; code++) {
-      const letter = String.fromCharCode(code);
-      const btn    = document.createElement('button');
-      btn.textContent   = letter;
-      btn.className     = 'hm-key';
-      btn.dataset.hmKey = letter;
+    ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach(function (letters) {
+      const row = document.createElement('div');
+      row.className = 'hm-keyboard-row';
+      for (const letter of letters) {
+        const btn    = document.createElement('button');
+        btn.textContent   = letter;
+        btn.className     = 'hm-key';
+        btn.dataset.hmKey = letter;
 
-      const used    = _guessed.has(letter);
-      const correct = used && _word.includes(letter);
-      const wrong   = used && !_word.includes(letter);
+        const used    = _guessed.has(letter);
+        const correct = used && _word.includes(letter);
+        const wrong   = used && !_word.includes(letter);
 
-      if (correct) btn.classList.add('hm-key--correct');
-      if (wrong)   btn.classList.add('hm-key--wrong');
+        if (correct) btn.classList.add('hm-key--correct');
+        if (wrong)   btn.classList.add('hm-key--wrong');
 
-      // Disable used keys and all keys once the game is over
-      btn.disabled = used || _over;
+        // Disable used keys and all keys once the game is over
+        btn.disabled = used || _over;
 
-      // Only attach the click handler to playable (not yet used) keys
-      if (!used && !_over) {
-        btn.addEventListener('click', function () { guess(letter); });
+        // Only attach the click handler to playable (not yet used) keys
+        if (!used && !_over) {
+          btn.addEventListener('click', function () { guess(letter); });
+        }
+
+        row.appendChild(btn);
       }
-
-      container.appendChild(btn);
-    }
+      container.appendChild(row);
+    });
   }
 
   // ── Guess logic ────────────────────────────────────────────────────────────
@@ -338,9 +377,34 @@
 
     // Win / lose message + replay button
     syncEndState();
+    if (_over && _context?.finishRound) {
+      var points = roundScore(won);
+      _context.finishRound(points, (won ? 'You got it!' : 'The word was “' + _word + '”.') + ' Score: ' + points);
+    }
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /** Discrete bell curve: 1/6/24/38/24/6/1% for lengths 4 through 10. */
+  function pickWord(pool) {
+    const weights = [1, 6, 24, 38, 24, 6, 1];
+    const buckets = weights.map(function (weight, index) {
+      return { weight: weight, words: pool.filter(function (word) { return word.length === index + 4; }) };
+    }).filter(function (bucket) { return bucket.words.length > 0; });
+    let roll = Math.random() * buckets.reduce(function (total, bucket) { return total + bucket.weight; }, 0);
+    for (const bucket of buckets) {
+      if (roll < bucket.weight) return bucket.words[Math.floor(Math.random() * bucket.words.length)];
+      roll -= bucket.weight;
+    }
+    return buckets[buckets.length - 1].words[0];
+  }
+
+  function roundScore(won) {
+    if (!won) return Array.from(new Set(_word)).filter(function (letter) { return _guessed.has(letter); }).length * 10;
+    var elapsed = Math.max(0, Date.now() - _startedAt);
+    // Accuracy outweighs timing; longer words add difficulty points.
+    return 1000 + (MAX_WRONG - _wrong) * 200 + _word.length * 10 + Math.floor(199 / (1 + elapsed / 30000));
+  }
 
   /** @returns {string} Formatted wrong-guess counter, e.g. "Wrong: 2 / 6". */
   function wrongText() {
@@ -394,7 +458,8 @@
 
   window.TaskItArcade.register({
     gameId: 'hangman',
-    mount: function () {
+    mount: function (frame, context) {
+      _context = context;
       _active = true;
       startGame();
       document.addEventListener('keydown', onKeyDown);
@@ -404,6 +469,7 @@
       _active = false;
       document.removeEventListener('keydown', onKeyDown);
     },
+    getHighScore: function () { return { score: roundScore(false) }; },
   });
 
 }());

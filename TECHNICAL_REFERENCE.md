@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.28.1**
+**Version 1.28.2**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -1708,14 +1708,22 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `openArcade(badgeKey)` | Opens arcade modal; authorises via `unlockedArcadeKeys`; loads the configured script; mounts only the module registered by that script path |
 | `arcadeSpendToken()` | Uses active game `spendToken()` when present; otherwise POSTs `/api/gamification/arcade/spend-token`, updates token balance, and calls active game `addTime(seconds)` when available |
 | `submitArcadeHighScore(gameIdOrPayload, maybeScore)` | POST `/api/gamification/arcade/high-scores`; prompts for pseudonym first if missing |
-| `getArcadeHighScores(gameId)` | GET `/api/gamification/arcade/high-scores/:gameId`; used by future game scoreboards |
-| `closeArcade()` | Reads active game `getHighScore()` / `getScore()` when present, dispatches legacy `arcade:close`, calls active game `unmount()`, clears timers, and hides the modal |
+| `getArcadeHighScores(gameId)` | GET `/api/gamification/arcade/high-scores/:gameId`; returns up to 20 anonymous rows for current and future games |
+| `renderArcadeHighScores(container, rows, status)` | Shared accessible Rank/Player/Score table; uses the container's document, constructs names as text, marks personal rows, and supports loading/empty/error captions. Exposed as `TaskItArcade.renderHighScores()` |
+| `mountArcadeWithHighScores(frame, context, definition)` | Default opening/results flow; defers game mount until Start Game, binds `context.finishRound(score, message)` and `context.submitScore(score)` to one submission per run, stops gameplay before results, and ignores callbacks from previous rounds |
+| `closeArcade()` | Gives normal Back/Escape to `handleBack()` first; from results/menu, reads any legacy exit score, dispatches `arcade:close`, unmounts, clears timers, and hides the modal. Forced app navigation with `updateHistory: false` bypasses internal Back handling |
 
 **Unlock model:** the server returns enabled games from `arcade_games` ordered by `sort_order`. A user with N total achievements earned (any) may play the first N enabled games in this list; the identity of the achievements is irrelevant. Admins can manage order, metadata, enabled state, and script file from **Admin > Gamify > Arcade Games**.
 
 **Anonymous high scores:** scoreboards are intentionally decoupled from social graph visibility. A score row stores `user_id` privately for abuse investigation and personal highlighting, but public table responses expose only `pseudonym`, `score`, rank, timestamp, and `isMine`. Game modules can submit by calling `window.TaskItArcade.submitScore({ gameId, score })`, dispatching `arcade:score` from `#arcadeOverlay`, or implementing `getHighScore()` / `getScore()` for the shell to read on close.
 
 **Arcade Back behavior:** opening an arcade game pushes an app-history state. Browser/PWA Back first gives the active game a chance to handle the event through `handleBack()`, then closes the arcade and restores the previous TaskIt page/overlay state. This keeps game menu transitions and app navigation in the same Back flow.
+
+**Shared score screens (v1.28.2):** new modules receive the host's opening and results screens automatically. `context.finishRound(score, message)` (or bound `context.submitScore(score)`) submits and shows Play Again; Back during play reads `getHighScore()` / `getScore()` and shows results, and the next Back leaves. The controller returns a null legacy exit score to prevent duplicate submission. Second Look, Labyrinth, and Whac-A-Bug register `highScoreScreens: 'game'` to keep their menus and call the same table renderer. Labyrinth calls the parent's renderer with an iframe-owned container and includes `/games/css/arcade.css`. See [the contributor guide](server/games/arcade-game-guide.md) for scoring formulas and lifecycle details.
+
+**Game changes (v1.28.2):** Whac-A-Bug ramps every 15 elapsed seconds, caps spawn speed at 2.5×, shortens rewarding-bug lifetimes, increases error weight, and reduces golden weight/time rewards. Consumed bugs cannot score again during their animation. All seven games use finer integer scoring based on timing, accuracy, progress, or difficulty; existing score records are retained. Hangman uses a centred vertical layout and QWERTY rows. Job Search uses a 10×10 grid and a larger word list below it; generation retries crowded placements and has a guaranteed row-per-word fallback. Hangman's 303-word pool and Job Search's 301-word pool are restricted to 4–10 letters, with length weights `[1, 6, 24, 38, 24, 6, 1]` centred on seven; Job Search samples six unique targets without replacement.
+
+**Arcade regression checks:** `scripts/test-arcade-high-scores.js` covers the shared renderer, default flow, Back/replay, safe pseudonyms, and native-menu reuse; `scripts/test-arcade-scoring.js` checks fine timing and scoring priorities across all seven games; `scripts/test-arcade-words.js` checks length bounds, uniqueness, sampled bell-curve frequencies, and 1,000 solvable grids; `scripts/test-whac-a-bug.js` checks difficulty, bonuses, single-hit scoring, results, and timer cleanup. `scripts/run-tests.js` discovers these automatically.
 
 **Labyrinth port:** `/js/game-labyrinth.js` registers `gameId: "maze"` and loads `/labyrinth/labyrinth.html` in a same-origin iframe with an app-version query string. The iframe preserves the source game's single-page layout and broad page-level CSS without leaking selectors into `public/index.html`. Parent/iframe `postMessage` calls bridge TaskIt-owned operations: `getScores`, `submitScore`, `spendHintToken`, and `stateChanged`. The generic arcade token button calls a game-specific `spendToken()` hook when present, so Labyrinth spends a token for an extra hint instead of adding time. The parent arcade surface and the Labyrinth iframe both block two-finger scroll/pinch defaults with capture-phase non-passive handlers for multi-touch/native gesture events, while leaving normal single-finger taps available for buttons and menus. Do not apply broad `touch-action: none` rules to the iframe, `html`, `body`, or whole game surface; some mobile WebViews suppress iframe-internal tap activation when those are present. Joystick zones call `preventDefault()` only for their own touch controls.
 
@@ -2314,7 +2322,7 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.28.1*
+*End of Technical Reference Manual — TaskIt! v1.28.2*
 
 
 

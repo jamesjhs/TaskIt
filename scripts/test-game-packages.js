@@ -235,7 +235,7 @@ let fixtureGameId;
     constructor(){this.dataset={};this.children=[];this.classList={contains:name=>name==='hidden'&&!this.visible,remove:()=>{this.visible=true;},add:()=>{}};}
     replaceChildren(...children){this.children=children;}
     appendChild(element){this.children.push(element);return element;}
-    addEventListener(){} remove(){} setAttribute(){}
+    addEventListener(type, listener){this.listeners=this.listeners||{};this.listeners[type]=listener;} remove(){} setAttribute(){}
   }
   const overlay=new PreviewElement();const gameFrame=new PreviewElement();const previewBody=new PreviewElement();
   const previewNodes={arcadeOverlay:overlay,arcadeGameFrame:gameFrame,arcadeGameIcon:new PreviewElement(),arcadeTitle:new PreviewElement()};
@@ -268,6 +268,8 @@ let fixtureGameId;
   assert.equal(gameFrame.textContent,undefined);
   previewDocument.readyState='complete';for(const ready of [...readyListeners])ready();
   await startupPromise;
+  assert.equal(gameFrame.children[0].className,'arcade-score-screen','New games receive the shared high-score screen automatically');
+  gameFrame.children[0].children.at(-1).listeners.click();
   assert.equal(gameFrame.textContent,'preview mounted','New window must actually mount the selected game');
   assert.equal(overlay.dataset.activeGameId,placeholder.gameId);
   assert.equal(startupStorage.has('taskitArcadePreview:startup-ready-test'),false);

@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.28.1**
+**Version 1.28.2**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -521,6 +521,12 @@ Restart the server. When push is configured, the `/api/push/vapid-public-key` en
 
 TaskIt! includes optional gamification — XP, skill levels, achievements, streaks, and a Freeze mechanic. It is enabled by default. A one-time note with the first XP gain or collectible drop explains how to disable it.
 
+### Arcade changes in v1.28.2
+
+Open **Progress → Games** to play unlocked games. All seven games share an anonymous top-20 high-score table. Back/Escape during play shows the round's results; use Back again from the score/menu screen to leave. Hangman now centres its drawing above the letter slots and QWERTY keyboard. Job Search uses a 10×10 grid with a larger word list below it. Both word games favour 6–8-letter words and only select lengths 4–10. Whac-A-Bug becomes harder every 15 seconds, and scoring across the arcade now distinguishes timing, accuracy, progress, and difficulty more finely.
+
+When upgrading, deploy the updated `server/games` tree with `public` and the rebuilt `server/dist`, then restart the server. Confirm `/api/version` reports `1.28.2`; the app's asset query strings and service-worker cache use that version. Existing leaderboard records are retained, while new scores generally use a larger point scale. Contributor integration and scoring details are in [the arcade guide](server/games/arcade-game-guide.md).
+
 ### Changing Gamification Settings
 
 1. Click **Profile** in the navigation.
@@ -644,5 +650,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.28.1 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v1.28.2 – Copyright J Rowson 2026 | jahosi.co.uk*
 

@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 1.28.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.28.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -432,7 +432,14 @@ Your top-XP skill also earns you a **dynamic title** shown on your profile, base
 
 ### 🕹️ TaskIt! Arcade
 
-The **TaskIt! Arcade** is an admin-managed catalogue of mini-games. The **⭐ Progress → Games** section shows all enabled games, with each name and description on separate lines. Locked games have dimmed icons and text, cannot be opened, and briefly show how many achievements you still need. Each earned achievement unlocks the next game in the catalogue. Tap an unlocked game to play. Press **Esc** or tap **↩ Back to Tasks** to return to the app at any time.
+The **TaskIt! Arcade** is an admin-managed catalogue of mini-games. The **⭐ Progress → Games** section shows all enabled games, with each name and description on separate lines. Locked games have dimmed icons and text, cannot be opened, and briefly show how many achievements you still need. Each earned achievement unlocks the next game in the catalogue. Tap an unlocked game to play. Press **Esc** or tap **↩ Back to Tasks** during play to end the round and view its scores; use Back again from the score/menu screen to return to the app.
+
+All seven games use the same anonymous high-score table with **Rank**, **Player**, and **Score** columns, up to 20 entries, and your rows marked **(you)**. Opening/results screens let you view scores, start play, or play again. Choose an arcade name when prompted to post scores; your account name and email are private. Scores reward finer differences in timing, accuracy, and difficulty. Existing scores remain, while new scores generally use a larger point scale.
+
+- **Productivity Hangman:** the drawing is centred above single-line letter slots and a three-row QWERTY keyboard. Correct guesses, fewer mistakes, word length, and completion speed affect points.
+- **Job Search (Word Search):** find six unique words in a **10×10** grid. The larger **Find:** word list sits below the grid. Longer found words add points; completing the grid earns a time bonus that decreases every tenth of a second.
+- Both word games use expanded pools restricted to **4–10 letters**, with a bell curve centred on seven: about **86% of selections have 6–8 letters**.
+- **Whac-A-Bug:** difficulty rises every 15 seconds. Bugs appear faster and disappear sooner, hazards become more common, and golden bugs become rarer with smaller time bonuses. Faster hits and later difficulty earn more points; each bug scores only once.
 
 Site administrators can add compatible JavaScript game modules through **Admin → Gamify → Arcade Games**. Contributor instructions are available at `/arcade-game-guide.html`.
 
@@ -556,4 +563,4 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v1.28.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v1.28.2 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*

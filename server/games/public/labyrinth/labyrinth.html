@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>TaskIt Labyrinth</title>
+  <link rel="stylesheet" href="/games/css/arcade.css" />
   <script>
     (() => {
       const LABYRINTH_VERSION = "0.5.1";
@@ -1188,10 +1189,10 @@
         THREE_CDN_PATHS: [],
         STORAGE_PROGRESS: "life_runner_progress_v1",
         STORAGE_SCORES: "life_runner_scores_v1",
-        SCORE_LEVEL_BASE: 220,
-        SCORE_LEVEL_SCALE: 42,
-        SCORE_TIME_MULT: 6,
-        SCORE_LIFE_BONUS: 110,
+        SCORE_LEVEL_BASE: 2200,
+        SCORE_LEVEL_SCALE: 420,
+        SCORE_TIME_MULT: 60,
+        SCORE_LIFE_BONUS: 1100,
       };
 
       document.documentElement.style.setProperty("--safe-top", CFG.SAFE_TOP + "px");
@@ -1656,7 +1657,7 @@
        */
       function loadScores() {
         if (globalScoresLoaded && Array.isArray(globalScores)) {
-          return globalScores.slice(0, 10);
+          return globalScores.slice(0, 20);
         }
         return loadLocalScores();
       }
@@ -1766,13 +1767,13 @@
           const list = Array.isArray(rows) ? rows : [];
           globalScores = list
             .map((it) => ({
-              name: String(it.pseudonym || "Anon").slice(0, 16),
+              name: String(it.pseudonym || "Anon"),
               score: Number(it.score) || 0,
               level: it.isMine ? "You" : "-",
               mode: "TaskIt",
             }))
             .sort((a, b) => b.score - a.score)
-            .slice(0, 10);
+            .slice(0, 20);
           globalScoresLoaded = true;
           saveScores(globalScores);
           if (tableId) {
@@ -1780,6 +1781,10 @@
           }
           return true;
         } catch (_) {
+          const shared = document.getElementById(tableId + "Shared");
+          if (shared && window.parent.TaskItArcade?.renderHighScores) {
+            window.parent.TaskItArcade.renderHighScores(shared, [], "Could not load high scores.");
+          }
           return false;
         }
       }
@@ -1871,6 +1876,20 @@
         // The table is always rendered with 10 rows so the UI does not jump as scores are added.
         const table = document.getElementById(tableId);
         if (!table) return;
+        if (window.parent !== window && window.parent.TaskItArcade?.renderHighScores) {
+          table.hidden = true;
+          let shared = document.getElementById(tableId + "Shared");
+          if (!shared) {
+            shared = document.createElement("div");
+            shared.id = tableId + "Shared";
+            table.after(shared);
+          }
+          window.parent.TaskItArcade.renderHighScores(shared, (globalScoresLoaded ? loadScores() : []).map((rec, index) => ({
+            rank: index + 1, pseudonym: rec.name, score: rec.score, isMine: rec.level === "You",
+          })), globalScoresLoaded ? "" : "Loading high scores…");
+          if (!skipApiRefresh) void refreshScoresFromApi(tableId);
+          return;
+        }
         const tbody = table.querySelector("tbody");
         if (!tbody) return;
         const list = loadScores();
@@ -2314,7 +2333,7 @@
         return Math.floor(
           CFG.SCORE_LEVEL_BASE
           + lvl * CFG.SCORE_LEVEL_SCALE
-          + Math.max(0, Math.floor(timeLeft)) * CFG.SCORE_TIME_MULT
+          + Math.max(0, timeLeft) * CFG.SCORE_TIME_MULT
           + livesLeft * CFG.SCORE_LIFE_BONUS
         );
       }

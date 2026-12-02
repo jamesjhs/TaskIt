@@ -158,6 +158,7 @@
 
   window.TaskItArcade.register({
     gameId: GAME_ID,
+    highScoreScreens: 'game',
     mount,
     unmount,
     getHighScore,

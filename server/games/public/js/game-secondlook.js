@@ -26,13 +26,13 @@
 
   // Point values are centralized so scoring rules remain easy to review and tune.
   var SCORE = {
-    detail: 100,
-    timeDetail: 150,
-    wrong: -50,
-    missed: -75,
-    perfect: 300,
-    speed: 50,
-    streak: 25,
+    detail: 1000,
+    timeDetail: 1500,
+    wrong: -500,
+    missed: -750,
+    perfect: 3000,
+    speed: 500,
+    streak: 250,
   };
 
   // Sample data keeps the game self-contained; each title has a deliberately similar variant.
@@ -412,7 +412,8 @@
   function scoreCorrect(change, orderIndex, selectedAt) {
     var base = change.kind === 'time' ? SCORE.timeDetail : SCORE.detail;
     var selectedTime = Number(selectedAt) || Date.now();
-    var speed = ((selectedTime - state.findStartedAt) / 1000) <= 3 ? SCORE.speed : 0;
+    var elapsed = Math.max(0, selectedTime - state.findStartedAt);
+    var speed = Math.floor(SCORE.speed * Math.max(0, 1 - elapsed / (currentLevel().findSeconds * 1000)));
     var streakBonus = orderIndex > 0 ? SCORE.streak * orderIndex : 0;
     var points = base + speed + streakBonus;
     state.score = Math.max(0, state.score + points);
@@ -559,7 +560,7 @@
       return;
     }
     window.TaskItArcade.getHighScores(GAME_ID).then(function (rows) {
-      state.leaderboardRows = Array.isArray(rows) ? rows.slice(0, 8) : [];
+      state.leaderboardRows = Array.isArray(rows) ? rows.slice(0, 20) : [];
       state.leaderboardStatus = state.leaderboardRows.length ? '' : 'No scores yet.';
       if (state.phase === 'idle' || state.phase === 'complete' || state.phase === 'round-results') renderGame();
     }).catch(function () {
@@ -829,7 +830,7 @@
     var found = state.foundChangeIds[id];
     if (found) appendBadge(button, 'Found', '+' + found.points);
     else if (state.missedChangeIds[id]) appendBadge(button, 'Missed');
-    else if (state.incorrectIds[id]) appendBadge(button, '-50');
+    else if (state.incorrectIds[id]) appendBadge(button, String(SCORE.wrong));
     else if (state.selectedIds[id]) appendBadge(button, 'Selected');
     return button;
   }
@@ -884,7 +885,7 @@
     if (perfect) {
       var bonus = document.createElement('p');
       bonus.className = 'sl-perfect';
-      bonus.textContent = '+300 perfect bonus';
+      bonus.textContent = '+' + SCORE.perfect + ' perfect bonus';
       text.appendChild(bonus);
     }
     var end = document.createElement('button');
@@ -922,32 +923,9 @@
       nickname.textContent = 'Posting as ' + arcadeNickname();
       board.appendChild(nickname);
     }
-    if (!state.leaderboardRows.length) {
-      var empty = document.createElement('p');
-      empty.className = 'sl-sub';
-      empty.textContent = state.leaderboardStatus || 'No scores yet.';
-      board.appendChild(empty);
-      return board;
-    }
-    // Use textContent for all returned names and values so leaderboard text stays inert.
-    state.leaderboardRows.forEach(function (row, index) {
-      var line = document.createElement('div');
-      line.className = 'sl-score-row';
-      var rank = document.createElement('span');
-      rank.className = 'sl-score-rank';
-      rank.textContent = '#' + (row.rank || (index + 1));
-      var name = document.createElement('span');
-      name.className = 'sl-score-name';
-      name.textContent = row.pseudonym || 'Player';
-      if (row.isMine) name.textContent += ' (you)';
-      var score = document.createElement('span');
-      score.className = 'sl-score-points';
-      score.textContent = String(row.score || 0);
-      line.appendChild(rank);
-      line.appendChild(name);
-      line.appendChild(score);
-      board.appendChild(line);
-    });
+    var table = document.createElement('div');
+    window.TaskItArcade.renderHighScores(table, state.leaderboardRows, state.leaderboardStatus);
+    board.appendChild(table);
     return board;
   }
 
@@ -1016,6 +994,13 @@
   // lazily prepares the payload for hosts that request it before submitFinalScore runs.
   window.TaskItArcade.register({
     gameId: GAME_ID,
+    highScoreScreens: 'game',
+    handleBack: function () {
+      if (!state.active || state.phase === 'idle' || state.phase === 'complete') return false;
+      if (state.phase === 'finding') endRound('exit');
+      completeGame();
+      return true;
+    },
     mount: mount,
     unmount: unmount,
     spendToken: spendToken,

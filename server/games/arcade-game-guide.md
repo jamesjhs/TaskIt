@@ -2,7 +2,7 @@
 
 Agent-readable Markdown companion to [the HTML guide](public/arcade-game-guide.html). This duplicates the guide content, including examples and integration requirements; keep both versions in sync when updating the contract. All repository paths below are relative to the repository root unless stated otherwise.
 
-v1.28.1 · a complete guide for contributors and coding agents
+v1.28.2 · a complete guide for contributors and coding agents
 
 **Contents**
 
@@ -243,6 +243,7 @@ These are the actual hooks in `public/js/arcade-wrapper.js` (relative to this di
 | `addTime(seconds)` | Optional. Extend your game's own countdown after the default token purchase succeeds. |
 | `spendToken()` | Optional async override for a custom purchase such as a hint or life; see below. |
 | `getHighScore()` | Optional synchronous exit score: return `{ score }`, a numeric score, or `null`. `getScore()` is the fallback name. |
+| `highScoreScreens` | Omit for automatic opening/results screens. Use `'game'` only when your own menus call the shared table renderer. |
 | `handleBack()` | Optional. Return `true` when your game handled an internal Back action, `false` to let TaskIt leave. Labyrinth demonstrates this. |
 
 ### Context supplied by TaskIt
@@ -259,6 +260,7 @@ These are the actual hooks in `public/js/arcade-wrapper.js` (relative to this di
   assetUrl,             // (relativePath) => URL relative to your entry script
   submitScore,          // (score) => Promise<saved score or null>
   getHighScores,        // () => Promise<rows> for this game
+  finishRound,          // (score, message?) => Promise<saved score or null>; default flow only
   spendToken            // () => Promise<{ arcadeTokens }>; pays and refreshes balance
 }
 ```
@@ -299,6 +301,14 @@ async spendToken() {
 The legacy example above uses host globals. New games can save the supplied context in `mount` and use `await context.spendToken()` instead: it confirms payment and refreshes the host balance, then your game grants its hint/life. Likewise, `context.submitScore(score)` and `context.getHighScores()` bind requests to your game ID. The snippet runs in the parent page, not inside an iframe. See `game-labyrinth.js` for the existing bridge. Guard custom in-game purchase buttons against overlapping requests and late responses after unmount. A failed/offline purchase must grant nothing.
 
 ### High scores and anonymous names
+
+Hangman and Job Search (Word Search) use expanded word banks restricted to 4–10 letters. Length selection follows a discrete bell curve centred on seven: 1%, 6%, 24%, 38%, 24%, 6%, and 1% for lengths 4 through 10 respectively. About 86% of selections have 6–8 letters. Job Search draws six unique targets per round and ensures every target is placed in its 10×10 grid.
+
+New games automatically open on the shared high-score screen. **Start Game** calls `mount`; Back/Escape ends the round, stops the game, and shows the table again. A second Back/Escape leaves the arcade. At completion, call `context.finishRound(score, message)` (or `context.submitScore(score)`) to save once and display results with **Play Again**. Do not draw a second leaderboard or submit the same run through another route. Late callbacks from an earlier round are ignored.
+
+All games use the same top-20 table: **Rank**, **Player**, **Score**, with your rows marked **(you)**. Games with existing menus, such as Second Look, Labyrinth, and Whac-A-Bug, register `highScoreScreens: 'game'` and use `window.TaskItArcade.renderHighScores(container, rows, status?)` inside those menus. The renderer safely constructs DOM nodes using `textContent`, provides empty/loading/error captions, and applies the shared `.arcade-high-scores` styles from `/games/css/arcade.css`. A same-origin iframe can call the parent's renderer with a container from its own document; include that stylesheet in the iframe too. Games that own their screens also own submission deduplication and results navigation.
+
+Scores use a finer integer scale, generally ten times the former base values. Existing leaderboard records are retained. Hangman rewards a win, fewer mistakes, word length, and a gradually decreasing speed bonus of up to 199; unfinished/lost rounds earn 10 per correct unique letter. Code Breaker awards 1,000 per attempt remaining (including the winning attempt), plus up to 999 for speed; partial credit uses the best feedback (100 per exact peg, 25 per misplaced peg). Word Search awards 1,000 plus 10 per character for each found word, with a completion bonus of up to 6,000 decreasing by one per tenth of a second. Whac-A-Bug awards 10/30 for normal/golden bugs, up to 9 for reaction speed, and up to 20 for difficulty; errors cost 100. Second Look uses a gradual speed bonus of up to 500 throughout the search window instead of a three-second cutoff. Signal Sprint adds up to 999 for response speed after the initial playback; replaying does not reset that clock. Labyrinth uses fractional remaining time and finer speed-clear bonuses. All submitted scores remain whole non-negative integers.
 
 Choose **one submission route per completed run**:
 

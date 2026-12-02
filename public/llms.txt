@@ -1,10 +1,11 @@
 # TaskIt!
 
-Current release: 1.28.1.
+Current release: 1.28.2.
 
 TaskIt is a free, open-source, self-hosted task manager for individuals, households, and small teams.
 
 ## Latest interface updates
+- All seven arcade games share anonymous high-score tables and finer scoring; Hangman uses a centred QWERTY layout, Job Search uses a 10×10 grid, both word games favour 6–8 letters, and Whac-A-Bug ramps difficulty every 15 seconds
 - Top-right Filters opens a floating popup with outside-click/Escape dismissal; inline × clears filters; the adjacent ? guide link is circular
 - Significantly Overdue starts expanded; Sporadic Tasks sits directly above Long-term Goals; closed drawers are shorter with vertically centred contents
 - Friends leaderboard has [Remove] links beside names and an explicit Remove/Cancel confirmation popup

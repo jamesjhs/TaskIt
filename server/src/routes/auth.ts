@@ -1,29 +1,16 @@
+import { getBaseUrl, getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import db from '../db';
-import { BASE_URL, JWT_SECRET, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES, ADMIN_EMAIL } from '../config';
+import { JWT_SECRET, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES, ADMIN_EMAIL } from '../config';
 import { sendMagicLink, sendOTP, sendPasswordReset } from '../services/mail';
 import { ALLOWED_LOCALES } from '../constants';
 import { awardEventXp } from '../services/gamification';
 import { recordReferral, creditVerifiedReferral } from '../services/referrals';
 
 const router = Router();
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-
-// Resolve a safe base URL for outbound emails.
-// In production, BASE_URL must be configured to avoid Host header injection.
-// In non-production, allow loopback hosts for local testing.
-function getBaseUrl(req: Request): string | null {
-  if (BASE_URL) return BASE_URL;
-  if (process.env.NODE_ENV !== 'production' && LOOPBACK_HOSTS.has(req.hostname)) {
-    const host = req.get('host');
-    if (host) return `${req.protocol}://${host}`;
-  }
-  return null;
-}
 
 // Basic email format guard (no regex to avoid ReDoS risk).
 function isValidEmail(email: string): boolean {
@@ -184,6 +171,7 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
         (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled, onboarding_completed)
        VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1, 0)`
     ).run(id, username.trim(), normalizedEmail, passwordHash, now, role, userLocale, crypto.randomUUID());
+    db.prepare('UPDATE users SET brand_origin = ? WHERE id = ?').run(getBrand(req).baseUrl, id);
     recordReferral(id, referral);
   })();
 
@@ -202,7 +190,7 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
   ).run(token, id, expiresAt, now, 'verify');
 
   try {
-    await sendMagicLink(normalizedEmail, token, baseUrl, 'verify');
+    await sendMagicLink(normalizedEmail, token, baseUrl, 'verify', getBrand(req));
   } catch (err) {
     console.error('[auth] Failed to send verification email:', err);
   }
@@ -263,6 +251,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
   db.prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?').run(user.id);
   if (user.two_factor_enabled === 0) {
     const { token, expiresAt } = signAuthToken(user, WEB_SESSION_MS);
+    db.prepare('UPDATE users SET brand_origin = ? WHERE id = ?').run(getBrand(req).baseUrl, user.id);
     res.json({
       token,
       expiresAt,
@@ -286,7 +275,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
   console.debug('[auth/login] OTP session created:', sessionId, '— attempting SMTP send to:', user.email);
   try {
-    await sendOTP(user.email, code);
+    await sendOTP(user.email, code, getBrand(req));
     console.debug('[auth/login] OTP email sent successfully to:', user.email);
   } catch (err) {
     console.error('[auth/login] Failed to send OTP email to', user.email, ':', err);
@@ -356,6 +345,7 @@ router.post('/verify-otp', (req: Request, res: Response): void => {
 
   const maxAgeMs = WEB_SESSION_MS;
   const { token, expiresAt } = signAuthToken(user, maxAgeMs);
+  db.prepare('UPDATE users SET brand_origin = ? WHERE id = ?').run(getBrand(req).baseUrl, user.id);
   res.json({
     token,
     expiresAt,
@@ -403,7 +393,7 @@ router.post('/magic-link', async (req: Request, res: Response): Promise<void> =>
 
   console.debug('[auth/magic-link] Token created; attempting SMTP send to:', user.email, '| baseUrl:', baseUrl);
   try {
-    await sendMagicLink(user.email, token, baseUrl, 'login');
+    await sendMagicLink(user.email, token, baseUrl, 'login', getBrand(req));
     console.debug('[auth/magic-link] Magic link email sent successfully to:', user.email);
   } catch (err) {
     console.error('[auth/magic-link] Failed to send magic link email to', user.email, ':', err);
@@ -459,6 +449,7 @@ router.get('/magic-link/verify', (req: Request, res: Response): void => {
 
   const maxAgeMs = WEB_SESSION_MS;
   const { token: jwtToken, expiresAt } = signAuthToken(user, maxAgeMs);
+  db.prepare('UPDATE users SET brand_origin = ? WHERE id = ?').run(getBrand(req).baseUrl, user.id);
 
   res.json({
     token: jwtToken,
@@ -505,7 +496,7 @@ router.post('/forgot-password', async (req: Request, res: Response): Promise<voi
   ).run(resetToken, user.id, expiresAt, now, 'reset');
 
   try {
-    await sendPasswordReset(user.email, resetToken, baseUrl);
+    await sendPasswordReset(user.email, resetToken, baseUrl, getBrand(req));
   } catch (err) {
     console.error('[auth] Failed to send password-reset email:', err);
   }

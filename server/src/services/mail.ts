@@ -1,3 +1,4 @@
+import { BrandProfile, TASKIT_BRAND } from '../branding';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import db from '../db';
@@ -66,9 +67,15 @@ function sendTaskItMail(transporter: Transporter, options: TaskItMailOptions) {
   });
 }
 
+function brandedFrom(address: string, brand: BrandProfile): string {
+  // Keep the verified SMTP mailbox, replacing only its display name.
+  const mailbox = address.match(/<([^<>]+)>/)?.[1] || address;
+  return `${brand.name} <${mailbox}>`;
+}
+
 export { escHtml, sanitizeHeaderValue };
 
-export async function sendMagicLink(to: string, token: string, baseUrl: string, purpose: 'login' | 'verify' = 'login'): Promise<void> {
+export async function sendMagicLink(to: string, token: string, baseUrl: string, purpose: 'login' | 'verify' = 'login', brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   console.debug('[mail] sendMagicLink called for purpose:', purpose, '| recipient:', to);
   const transporter = await getTransporter();
   const link = `${baseUrl}?token=${token}`;
@@ -79,13 +86,13 @@ export async function sendMagicLink(to: string, token: string, baseUrl: string, 
     return;
   }
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
 
   const isVerify = purpose === 'verify';
-  const subject = isVerify ? 'Verify your TaskIt! account' : 'Your TaskIt! login link';
+  const subject = isVerify ? `Verify your ${brand.name} account` : `Your ${brand.name} login link`;
   const intro = isVerify
-    ? 'Click the link below to verify your email address and activate your TaskIt! account (expires in 15 minutes):'
-    : 'Click the link below to sign in to TaskIt! (expires in 15 minutes):';
+    ? `Click the link below to verify your email address and activate your ${brand.name} account (expires in 15 minutes):`
+    : `Click the link below to sign in to ${brand.name} (expires in 15 minutes):`;
 
   console.debug('[mail] Sending magic link email to:', to, '| subject:', subject, '| from:', from);
   try {
@@ -104,7 +111,7 @@ export async function sendMagicLink(to: string, token: string, baseUrl: string, 
   }
 }
 
-export async function sendOTP(to: string, code: string): Promise<void> {
+export async function sendOTP(to: string, code: string, brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   console.debug('[mail] sendOTP called for recipient:', to);
   const transporter = await getTransporter();
 
@@ -114,16 +121,16 @@ export async function sendOTP(to: string, code: string): Promise<void> {
     return;
   }
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
 
   console.debug('[mail] Sending OTP email to:', to, '| from:', from);
   try {
     const info = await sendTaskItMail(transporter, {
       from,
       to,
-      subject: 'Your TaskIt! verification code',
-      text: `Your TaskIt! two-factor authentication code is: ${code}\n\nThis code expires in 10 minutes. Do not share it with anyone.`,
-      html: `<p>Your TaskIt! two-factor authentication code is:</p><h2 style="letter-spacing:0.2em;">${code}</h2><p>This code expires in 10 minutes. Do not share it with anyone.</p>`,
+      subject: `Your ${brand.name} verification code`,
+      text: `Your ${brand.name} two-factor authentication code is: ${code}\n\nThis code expires in 10 minutes. Do not share it with anyone.`,
+      html: `<p>Your ${brand.name} two-factor authentication code is:</p><h2 style="letter-spacing:0.2em;">${code}</h2><p>This code expires in 10 minutes. Do not share it with anyone.</p>`,
     });
     console.debug('[mail] OTP email accepted by SMTP server. messageId:', (info as { messageId?: string }).messageId);
   } catch (err) {
@@ -132,7 +139,7 @@ export async function sendOTP(to: string, code: string): Promise<void> {
   }
 }
 
-export async function sendGroupInvite(to: string, groupName: string, inviteUrl: string, inviterName?: string): Promise<void> {
+export async function sendGroupInvite(to: string, groupName: string, inviteUrl: string, inviterName?: string, brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   const transporter = await getTransporter();
 
   if (!transporter) {
@@ -141,7 +148,7 @@ export async function sendGroupInvite(to: string, groupName: string, inviteUrl: 
     return;
   }
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
 
   // Plain-text label for subject/text body; HTML-escaped label for the HTML body.
   // sanitizeHeaderValue strips CR/LF to prevent email header injection in the subject line.
@@ -149,20 +156,20 @@ export async function sendGroupInvite(to: string, groupName: string, inviteUrl: 
   const safeGroupName = sanitizeHeaderValue(groupName);
   const inviterLabel = safeInviterName ? `${safeInviterName} has` : 'You have been';
   const htmlInviterLabel = safeInviterName ? `${escHtml(safeInviterName)} has` : 'You have been';
-  const subject = `${inviterLabel} invited you to join "${safeGroupName}" on TaskIt!`;
-  const intro = `${htmlInviterLabel} invited you to join the group <strong>${escHtml(safeGroupName)}</strong> on TaskIt!.`;
+  const subject = `${inviterLabel} invited you to join "${safeGroupName}" on ${brand.name}`;
+  const intro = `${htmlInviterLabel} invited you to join the group <strong>${escHtml(safeGroupName)}</strong> on ${brand.name}.`;
   const body = `Click the link below to accept the invitation and join the group (link expires in 7 days):`;
 
   await sendTaskItMail(transporter, {
     from,
     to,
     subject,
-    text: `${inviterLabel} invited you to join "${safeGroupName}" on TaskIt!.\n\n${body}\n\n${inviteUrl}\n\nIf you did not expect this invitation, you can safely ignore this email.`,
+    text: `${inviterLabel} invited you to join "${safeGroupName}" on ${brand.name}.\n\n${body}\n\n${inviteUrl}\n\nIf you did not expect this invitation, you can safely ignore this email.`,
     html: `<p>${intro}</p><p>${body}</p><p><a href="${escHtml(inviteUrl)}">${escHtml(inviteUrl)}</a></p><p>If you did not expect this invitation, you can safely ignore this email.</p>`,
   });
 }
 
-export async function sendPasswordReset(to: string, token: string, baseUrl: string): Promise<void> {
+export async function sendPasswordReset(to: string, token: string, baseUrl: string, brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   const transporter = await getTransporter();
   const link = `${baseUrl}?resetToken=${token}`;
 
@@ -172,18 +179,18 @@ export async function sendPasswordReset(to: string, token: string, baseUrl: stri
     return;
   }
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
 
   await sendTaskItMail(transporter, {
     from,
     to,
-    subject: 'Reset your TaskIt! password',
-    text: `Click the link below to reset your TaskIt! password (expires in 15 minutes):\n\n${link}\n\nIf you did not request a password reset, you can safely ignore this email.`,
-    html: `<p>Click the link below to reset your TaskIt! password (expires in 15 minutes):</p><p><a href="${escHtml(link)}">${escHtml(link)}</a></p><p>If you did not request a password reset, you can safely ignore this email.</p>`,
+    subject: `Reset your ${brand.name} password`,
+    text: `Click the link below to reset your ${brand.name} password (expires in 15 minutes):\n\n${link}\n\nIf you did not request a password reset, you can safely ignore this email.`,
+    html: `<p>Click the link below to reset your ${brand.name} password (expires in 15 minutes):</p><p><a href="${escHtml(link)}">${escHtml(link)}</a></p><p>If you did not request a password reset, you can safely ignore this email.</p>`,
   });
 }
 
-export async function sendTaskReminder(to: string, task: { title: string; due_date: number }, reminderLabel?: string): Promise<void> {
+export async function sendTaskReminder(to: string, task: { title: string; due_date: number }, reminderLabel?: string, brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   const transporter = await getTransporter();
   if (!transporter) {
     console.warn('[mail] SMTP not configured or disabled — skipping task reminder email');
@@ -191,7 +198,7 @@ export async function sendTaskReminder(to: string, task: { title: string; due_da
     return;
   }
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
   const dueStr = new Date(task.due_date).toLocaleString();
   const isOverdue = task.due_date < Date.now();
   // sanitizeHeaderValue strips CR/LF to prevent email header injection in the subject line.
@@ -209,12 +216,12 @@ export async function sendTaskReminder(to: string, task: { title: string; due_da
   await sendTaskItMail(transporter, { from, to, subject, text: bodyText, html: bodyHtml });
 }
 
-export async function sendPromotionalEmail(to: string, subject: string, message: string, optOutUrl: string, privacyUrl: string): Promise<void> {
+export async function sendPromotionalEmail(to: string, subject: string, message: string, optOutUrl: string, privacyUrl: string, brand: BrandProfile = TASKIT_BRAND): Promise<void> {
   const transporter = await getTransporter();
-  const safeSubject = sanitizeHeaderValue(subject || 'TaskIt!');
+  const safeSubject = sanitizeHeaderValue(subject || `${brand.name}`);
   const body = message.trim();
   const footerText = [
-    'You are receiving this because promotional emails are enabled for your TaskIt! account.',
+    `You are receiving this because promotional emails are enabled for your ${brand.name} account.`,
     `Opt out: ${optOutUrl}`,
     `Privacy Policy: ${privacyUrl}`,
   ].join('\n');
@@ -226,7 +233,7 @@ export async function sendPromotionalEmail(to: string, subject: string, message:
   }
 
   const settings = db.prepare('SELECT from_addr FROM smtp_settings WHERE id = 1').get() as { from_addr: string } | undefined;
-  const from = settings?.from_addr || DEFAULT_FROM;
+  const from = brandedFrom(settings?.from_addr || DEFAULT_FROM, brand);
   const htmlBody = body
     ? body.split(/\n{2,}/).map(p => `<p>${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('')
     : '<p></p>';
@@ -236,6 +243,6 @@ export async function sendPromotionalEmail(to: string, subject: string, message:
     to,
     subject: safeSubject,
     text: `${body}\n\n--\n${footerText}`,
-    html: `${htmlBody}<hr><p style="font-size:12px;color:#6b7280">You are receiving this because promotional emails are enabled for your TaskIt! account.<br><a href="${escHtml(optOutUrl)}">Opt out of promotional emails</a> &middot; <a href="${escHtml(privacyUrl)}">Privacy Policy</a></p>`,
+    html: `${htmlBody}<hr><p style="font-size:12px;color:#6b7280">You are receiving this because promotional emails are enabled for your ${brand.name} account.<br><a href="${escHtml(optOutUrl)}">Opt out of promotional emails</a> &middot; <a href="${escHtml(privacyUrl)}">Privacy Policy</a></p>`,
   });
 }

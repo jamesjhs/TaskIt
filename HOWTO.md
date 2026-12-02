@@ -1,6 +1,6 @@
 # TaskIt! – How-To Manual
 
-**Version 1.28.2**
+**Version 2.0.1**
 Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 ---
@@ -650,5 +650,5 @@ The Freeze is consumed automatically, the streak is preserved, and the ❄️ is
 
 ---
 
-*TaskIt! v1.28.2 – Copyright J Rowson 2026 | jahosi.co.uk*
+*TaskIt! v2.0.1 – Copyright J Rowson 2026 | jahosi.co.uk*
 

@@ -1,3 +1,4 @@
+import { getBrand } from '../branding';
 import { Router, raw } from 'express';
 import path from 'path';
 import db from '../db';
@@ -20,7 +21,7 @@ router.post('/:kind/export', async (req, res) => {
     if (kind === 'database') validatePassword(req.body?.password);
     const data = kind === 'database' ? await exportDatabase(db, req.body.password) : exportFolder(roots[kind], kind);
     res.setHeader('Cache-Control', 'no-store');
-    res.attachment(`taskit-${kind}-${new Date().toISOString().slice(0, 10)}.${kind === 'database' ? 'db.enc' : 'taskit.gz'}`);
+    res.attachment(`${getBrand(req).id}-${kind}-${new Date().toISOString().slice(0, 10)}.${kind === 'database' ? 'db.enc' : 'taskit.gz'}`);
     res.type('application/octet-stream').send(data);
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : 'Could not export backup.' });

@@ -1,3 +1,4 @@
+import { getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { authMiddleware } from '../middleware/auth';
@@ -33,6 +34,7 @@ router.use(authMiddleware);
 // Body: { endpoint, keys: { p256dh, auth } }
 router.post('/subscribe', (req: Request, res: Response): void => {
   const userId = req.user!.id;
+  const brandOrigin = getBrand(req).baseUrl;
   const { endpoint, keys } = req.body as {
     endpoint?: string;
     keys?: { p256dh?: string; auth?: string };
@@ -82,12 +84,12 @@ router.post('/subscribe', (req: Request, res: Response): void => {
       return;
     }
     db.prepare(
-      'UPDATE push_subscriptions SET keys_p256dh = ?, keys_auth = ? WHERE endpoint = ?'
-    ).run(keys.p256dh, keys.auth, endpoint);
+      'UPDATE push_subscriptions SET keys_p256dh = ?, keys_auth = ?, brand_origin = ? WHERE endpoint = ?'
+    ).run(keys.p256dh, keys.auth, brandOrigin, endpoint);
   } else {
     db.prepare(
-      'INSERT INTO push_subscriptions (id, user_id, endpoint, keys_p256dh, keys_auth, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(randomUUID(), userId, endpoint, keys.p256dh, keys.auth, Date.now());
+      'INSERT INTO push_subscriptions (id, user_id, endpoint, keys_p256dh, keys_auth, created_at, brand_origin) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(randomUUID(), userId, endpoint, keys.p256dh, keys.auth, Date.now(), brandOrigin);
   }
 
   res.status(201).json({ ok: true });

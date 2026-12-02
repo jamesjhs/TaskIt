@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arcade Game Creator Guide - TaskIt!</title>
-  <meta name="description" content="Guide for creating, testing, and registering TaskIt! Arcade game modules using the TaskItArcade wrapper contract." />
+  <title>Arcade Game Creator Guide - __BRAND_NAME__</title>
+  <meta name="description" content="Guide for creating, testing, and registering __BRAND_NAME__ Arcade game modules using the TaskItArcade wrapper contract." />
   <meta name="robots" content="index, follow" />
   <link rel="stylesheet" href="/tailwind.css" type="text/css" />
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -59,7 +59,7 @@
                M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
         </svg>
       </div>
-      TaskIt!
+      __BRAND_NAME__
     </a>
     <span class="ml-auto text-white/70 text-sm hidden sm:block">Arcade Game Creator Guide</span>
   </div>
@@ -67,10 +67,10 @@
 
 <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
   <article class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
-<h1>TaskIt! Arcade Game Creation and Integration Manual</h1>
-<p class="lead">v<span class="page-version">1.28.2</span> · a complete guide for contributors and coding agents</p>
+<h1>__BRAND_NAME__ Arcade Game Creation and Integration Manual</h1>
+<p class="lead">v<span class="page-version">2.0.1</span> · a complete guide for contributors and coding agents</p>
 <nav class="toc" aria-label="Guide contents"><strong>Contents</strong><ol><li><a href="#mental-model">Mental Model</a></li>
-<li><a href="#prerequisites">Get TaskIt running</a></li>
+<li><a href="#prerequisites">Get __BRAND_NAME__ running</a></li>
 <li><a href="#file-placement">Know where everything goes</a></li>
 <li><a href="#starter-template">Copy a working starter game</a></li>
 <li><a href="#admin-registration">Select the game in Admin</a></li>
@@ -78,7 +78,7 @@
 <li class="toc-sub"><a href="#admin-fields">Admin fields at a glance</a></li>
 <li><a href="#contract">The wrapper communication contract</a></li>
 <li class="toc-sub"><a href="#contract-fields">Lifecycle and integration hooks</a></li>
-<li class="toc-sub"><a href="#context">Context supplied by TaskIt</a></li>
+<li class="toc-sub"><a href="#context">Context supplied by __BRAND_NAME__</a></li>
 <li class="toc-sub"><a href="#timers">Timers: two different clocks</a></li>
 <li class="toc-sub"><a href="#tokens">Tokens: only grant a benefit after payment succeeds</a></li>
 <li class="toc-sub"><a href="#high-scores">High scores and anonymous names</a></li>
@@ -91,27 +91,27 @@
 <li><a href="#review-checklist">Pull Request Review Checklist</a></li>
 <li><a href="#troubleshooting">Troubleshooting</a></li>
 <li><a href="#deployment">Deployment and maintenance</a></li></ol></nav>
-<p>Add a game and its runtime dependencies under <code>server/games/public/</code>, then select its entry script in Admin. No manifest, companion registration file, database seed edit, application-code change, or server restart is needed. Admin stores the title, selected script, unlock order, and enabled state. TaskIt manages score identity internally.</p>
+<p>Add a game and its runtime dependencies under <code>server/games/public/</code>, then select its entry script in Admin. No manifest, companion registration file, database seed edit, application-code change, or server restart is needed. Admin stores the title, selected script, unlock order, and enabled state. __BRAND_NAME__ manages score identity internally.</p>
 
-<p>Start here if you have never written a TaskIt game before. A game is a browser JavaScript file that draws inside TaskIt&#39;s game frame. TaskIt supplies the surrounding screen, account session, unlock rules, token balance, and score storage. You supply the rules, controls, and fun.</p>
+<p>Start here if you have never written a __BRAND_NAME__ game before. A game is a browser JavaScript file that draws inside __BRAND_NAME__&#39;s game frame. __BRAND_NAME__ supplies the surrounding screen, account session, unlock rules, token balance, and score storage. You supply the rules, controls, and fun.</p>
 
 <h2 id="mental-model">Mental Model</h2>
-    <p>The TaskIt! app owns the Arcade overlay, achievement unlock rules, daily play budget, token spending, and close/back controls. A game module owns only the content inside <code>#arcadeGameFrame</code>.</p>
-    <p>When a user opens a game, TaskIt! fetches the enabled arcade catalogue from the server, dynamically loads the configured JavaScript file, looks up the module registered by that script path, and calls its <code>mount(frame, context)</code> function. When the overlay closes, TaskIt! calls <code>unmount()</code>.</p>
+    <p>The __BRAND_NAME__ app owns the Arcade overlay, achievement unlock rules, daily play budget, token spending, and close/back controls. A game module owns only the content inside <code>#arcadeGameFrame</code>.</p>
+    <p>When a user opens a game, __BRAND_NAME__ fetches the enabled arcade catalogue from the server, dynamically loads the configured JavaScript file, looks up the module registered by that script path, and calls its <code>mount(frame, context)</code> function. When the overlay closes, __BRAND_NAME__ calls <code>unmount()</code>.</p>
 
     <div class="table-scroll"><table>
-      <tr><th>Owned by TaskIt!</th><th>Owned by the game module</th></tr>
+      <tr><th>Owned by __BRAND_NAME__</th><th>Owned by the game module</th></tr>
       <tr><td>Overlay shell, title, subtitle, back button, token balance, daily limit, achievement access</td><td>Game UI inside <code>#arcadeGameFrame</code>, game state, scoring, input handling, timers within the game</td></tr>
       <tr><td>Script loading from the selected <code>.js</code> file with cache busting using the admin catalogue's <code>updatedAt</code></td><td>Registering itself with <code>window.TaskItArcade.register(...)</code></td></tr>
     </table></div>
 
     <div class="info-box">The game should not navigate away, replace the whole page, edit account data, or assume it is the only JavaScript running on the page.</div>
 
-<h2 id="prerequisites">Get TaskIt running</h2>
+<h2 id="prerequisites">Get __BRAND_NAME__ running</h2>
 
 <p>You need:</p>
 
-<ul><li>Node.js 20 or newer and npm (included with Node).</li><li>A checkout of this repository, a terminal, and a code editor.</li><li>A modern browser. Labyrinth also needs WebGL; a simple button or canvas game does not.</li><li>A TaskIt account with gamification enabled. An administrator selects the entry script, sets its details, and can preview every game.</li></ul>
+<ul><li>Node.js 20 or newer and npm (included with Node).</li><li>A checkout of this repository, a terminal, and a code editor.</li><li>A modern browser. Labyrinth also needs WebGL; a simple button or canvas game does not.</li><li>A __BRAND_NAME__ account with gamification enabled. An administrator selects the entry script, sets its details, and can preview every game.</li></ul>
 
 <p>From the repository root (<code>TaskIt</code>, not <code>server/games</code>):</p>
 
@@ -126,10 +126,10 @@ npm run dev</code></pre>
 <h2 id="file-placement">Know where everything goes</h2>
 
 <pre><code class="language-text">server/games/
-  public/                           Available at /games/ on the TaskIt server
+  public/                           Available at /games/ on the __BRAND_NAME__ server
     arcade-game-guide.html          Complete game development and integration guide
     css/arcade.css                  Arcade shell and shared game styles
-    js/arcade-wrapper.js            TaskIt&#39;s browser integration and lifecycle
+    js/arcade-wrapper.js            __BRAND_NAME__&#39;s browser integration and lifecycle
     js/game-*.js                    Registerable game modules
     my-game/                       Your new game and its runtime files
       main.js                      Game code
@@ -142,11 +142,11 @@ npm run dev</code></pre>
 
 <p>Keep images, sounds, and other dependencies below <code>server/games/public/</code>, using URLs beginning <code>/games/</code>. Only put browser-safe files there. The server serves this public subdirectory, not the whole <code>games</code> directory.</p>
 
-<p>Shared account/XP services, database tables, API routes, and the main app&#39;s achievement/Admin screens remain in <code>server/src</code> and <code>public/index.html</code>: games call those existing integrations. They are shared TaskIt features. The wrapper remains a classic browser script loaded by the main page; it uses the main application&#39;s <code>api</code>, user, navigation, and gamification state. Do not load it as an ES module or expect it to run by itself.</p>
+<p>Shared account/XP services, database tables, API routes, and the main app&#39;s achievement/Admin screens remain in <code>server/src</code> and <code>public/index.html</code>: games call those existing integrations. They are shared __BRAND_NAME__ features. The wrapper remains a classic browser script loaded by the main page; it uses the main application&#39;s <code>api</code>, user, navigation, and gamification state. Do not load it as an ES module or expect it to run by itself.</p>
 
 <h2 id="starter-template">Copy a working starter game</h2>
 
-<p>Save this as <code>server/games/public/my-game/main.js</code>. Click the button to score for 20 seconds. TaskIt offers the completed score for posting when you leave the game. This example uses only local DOM state, cleans up its timer, and supports the wrapper&#39;s extra-time button.</p>
+<p>Save this as <code>server/games/public/my-game/main.js</code>. Click the button to score for 20 seconds. __BRAND_NAME__ offers the completed score for posting when you leave the game. This example uses only local DOM state, cleans up its timer, and supports the wrapper&#39;s extra-time button.</p>
 
 <pre><code class="language-javascript">(function () {
   &#39;use strict&#39;;
@@ -201,7 +201,7 @@ npm run dev</code></pre>
       }, 1000);
     },
     addTime(seconds) {
-      // TaskIt has already paid for this extension. Do not charge again.
+      // __BRAND_NAME__ has already paid for this extension. Do not charge again.
       if (root &amp;&amp; !finished) { secondsLeft += seconds; paint(); }
     },
     getHighScore() {
@@ -258,7 +258,7 @@ npm run dev</code></pre>
   vendor/helper.js
   images/player.png</code></pre>
 
-<p>Bundle npm/ES-module source into browser scripts first, or use modules within your own iframe page. Give entry files and browser libraries their own function scope so reopening a game does not redeclare global constants. TaskIt caches successful dependency loads for a game-tree revision and removes declared styles on close. Changes to game files or shared dependencies change the revision on the next catalogue refresh.</p>
+<p>Bundle npm/ES-module source into browser scripts first, or use modules within your own iframe page. Give entry files and browser libraries their own function scope so reopening a game does not redeclare global constants. __BRAND_NAME__ caches successful dependency loads for a game-tree revision and removes declared styles on close. Changes to game files or shared dependencies change the revision on the next catalogue refresh.</p>
 
 <p>Admin settings remain authoritative when you edit game files. Adding files does not publish a game automatically, and deleting its Admin entry persists while its files remain. Missing dependencies produce a load error before <code>mount</code> runs. Check the browser console for syntax errors and dependency failures if loading fails.</p>
 
@@ -278,14 +278,14 @@ npm run dev</code></pre>
 <p>These are the actual hooks in <code>public/js/arcade-wrapper.js</code> (relative to this directory):</p>
 
 <h3 id="contract-fields">Lifecycle and integration hooks</h3>
-<div class="table-scroll"><table><thead><tr><th scope="col">Hook</th><th scope="col">What to implement</th></tr></thead><tbody><tr><td><code>gameId</code></td><td>Optional legacy alias used by older modules. TaskIt assigns the selected entry&#39;s internal identity automatically; no matching configuration is needed.</td></tr><tr><td><code>mount(frame, context)</code></td><td>Required. Clear/populate the supplied element and start a fresh session. It is called each launch.</td></tr><tr><td><code>unmount()</code></td><td>Always implement. Stop intervals, timeouts, animation loops, audio, global listeners, observers, and pending work.</td></tr><tr><td><code>addTime(seconds)</code></td><td>Optional. Extend your game&#39;s own countdown after the default token purchase succeeds.</td></tr><tr><td><code>spendToken()</code></td><td>Optional async override for a custom purchase such as a hint or life; see below.</td></tr><tr><td><code>getHighScore()</code></td><td>Optional synchronous exit score: return <code>{ score }</code>, a numeric score, or <code>null</code>. <code>getScore()</code> is the fallback name.</td></tr><tr><td><code>handleBack()</code></td><td>Optional. Return <code>true</code> when your game handled an internal Back action, <code>false</code> to let TaskIt leave. Labyrinth demonstrates this.</td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Hook</th><th scope="col">What to implement</th></tr></thead><tbody><tr><td><code>gameId</code></td><td>Optional legacy alias used by older modules. __BRAND_NAME__ assigns the selected entry&#39;s internal identity automatically; no matching configuration is needed.</td></tr><tr><td><code>mount(frame, context)</code></td><td>Required. Clear/populate the supplied element and start a fresh session. It is called each launch.</td></tr><tr><td><code>unmount()</code></td><td>Always implement. Stop intervals, timeouts, animation loops, audio, global listeners, observers, and pending work.</td></tr><tr><td><code>addTime(seconds)</code></td><td>Optional. Extend your game&#39;s own countdown after the default token purchase succeeds.</td></tr><tr><td><code>spendToken()</code></td><td>Optional async override for a custom purchase such as a hint or life; see below.</td></tr><tr><td><code>getHighScore()</code></td><td>Optional synchronous exit score: return <code>{ score }</code>, a numeric score, or <code>null</code>. <code>getScore()</code> is the fallback name.</td></tr><tr><td><code>handleBack()</code></td><td>Optional. Return <code>true</code> when your game handled an internal Back action, <code>false</code> to let __BRAND_NAME__ leave. Labyrinth demonstrates this.</td></tr></tbody></table></div>
 
-<h3 id="context">Context supplied by TaskIt</h3>
+<h3 id="context">Context supplied by __BRAND_NAME__</h3>
 <p><code>mount</code> receives this context. Timers and dimensions remain game-owned; the host also supplies bound API helpers:</p>
 
 <pre><code class="language-javascript">{
   badgeKey,             // Internal catalogue row key
-  gameId,               // Internal identity assigned by TaskIt
+  gameId,               // Internal identity assigned by __BRAND_NAME__
   configuredGameId,     // ID stored in the Admin catalogue
   title,
   game,                 // Catalogue metadata and game-tree revision
@@ -299,7 +299,7 @@ npm run dev</code></pre>
 
 <h3 id="timers">Timers: two different clocks</h3>
 
-<p><strong>TaskIt&#39;s daily play allowance</strong> is wrapper-owned. It reads <code>arcadeDailyPlayMinutes</code> from the user&#39;s profile (default 5; Admin setting accepts 1–180). Usage is tracked once per second while the overlay is open in this browser&#39;s <code>localStorage</code> as <code>arcadePlaySeconds</code> and <code>arcadePlayDate</code>. The date uses UTC (<code>toISOString()</code>), not the user&#39;s local midnight. Admins bypass the opening lock.</p>
+<p><strong>__BRAND_NAME__&#39;s daily play allowance</strong> is wrapper-owned. It reads <code>arcadeDailyPlayMinutes</code> from the user&#39;s profile (default 5; Admin setting accepts 1–180). Usage is tracked once per second while the overlay is open in this browser&#39;s <code>localStorage</code> as <code>arcadePlaySeconds</code> and <code>arcadePlayDate</code>. The date uses UTC (<code>toISOString()</code>), not the user&#39;s local midnight. Admins bypass the opening lock.</p>
 
 <p><strong>Your round timer</strong> is game-owned. Use an interval or a monotonic deadline for your own rounds; stop it on unmount. If you implement <code>addTime</code>, the wrapper passes 30 seconds after a successful default token purchase. Do not alter the wrapper&#39;s localStorage values from your game.</p>
 
@@ -309,9 +309,9 @@ npm run dev</code></pre>
 
 <p>Players earn three Arcade Tokens per XP level-up. The database owns the balance. Games must never decrement a local number as proof of payment.</p>
 
-<p>For a timed game, use <code>addTime(seconds)</code> and let TaskIt handle the purchase. The default top-bar button calls the authenticated spend endpoint, refreshes the balance, calls your hook, and emits <code>arcade:addTime</code> on <code>#arcadeOverlay</code> with <code>{ seconds: 30 }</code>. Implement the hook <strong>or</strong> listen for this legacy event; using both grants the benefit twice.</p>
+<p>For a timed game, use <code>addTime(seconds)</code> and let __BRAND_NAME__ handle the purchase. The default top-bar button calls the authenticated spend endpoint, refreshes the balance, calls your hook, and emits <code>arcade:addTime</code> on <code>#arcadeOverlay</code> with <code>{ seconds: 30 }</code>. Implement the hook <strong>or</strong> listen for this legacy event; using both grants the benefit twice.</p>
 
-<p>For a custom purchase, implement <code>async spendToken()</code>. This overrides the entire default purchase flow: your hook must make the payment, update TaskIt&#39;s balance, grant the benefit, and return optional toast text. It receives no arguments and must throw on failure. It does not automatically add daily time or call <code>addTime</code>.</p>
+<p>For a custom purchase, implement <code>async spendToken()</code>. This overrides the entire default purchase flow: your hook must make the payment, update __BRAND_NAME__&#39;s balance, grant the benefit, and return optional toast text. It receives no arguments and must throw on failure. It does not automatically add daily time or call <code>addTime</code>.</p>
 
 <pre><code class="language-javascript">// Inside a registered game definition; use this instead of addTime for hints.
 async spendToken() {
@@ -336,9 +336,9 @@ async spendToken() {
 
 <p>Choose <strong>one submission route per completed run</strong>:</p>
 
-<ul><li>Simplest: implement synchronous <code>getHighScore()</code>; TaskIt reads it on exit before unmounting.</li><li>To post immediately: <code>await context.submitScore(123)</code> using the context saved during <code>mount</code>.</li><li>Legacy event: dispatch <code>new CustomEvent(&#39;arcade:score&#39;, { detail: { score: 123 } })</code> on <code>#arcadeOverlay</code>.</li></ul>
+<ul><li>Simplest: implement synchronous <code>getHighScore()</code>; __BRAND_NAME__ reads it on exit before unmounting.</li><li>To post immediately: <code>await context.submitScore(123)</code> using the context saved during <code>mount</code>.</li><li>Legacy event: dispatch <code>new CustomEvent(&#39;arcade:score&#39;, { detail: { score: 123 } })</code> on <code>#arcadeOverlay</code>.</li></ul>
 
-<p>If you post immediately, have the exit reader return <code>null</code> for that submitted run to avoid duplicates. Successful submissions create rows; the server does not deduplicate runs. <code>submitScore</code> returns saved data on success or <code>null</code> if posting fails or the player still needs to choose a name. TaskIt prompts for an arcade pseudonym and holds a pending score when necessary. Do not treat <code>null</code> as a saved score or retry automatically while that name prompt is open.</p>
+<p>If you post immediately, have the exit reader return <code>null</code> for that submitted run to avoid duplicates. Successful submissions create rows; the server does not deduplicate runs. <code>submitScore</code> returns saved data on success or <code>null</code> if posting fails or the player still needs to choose a name. __BRAND_NAME__ prompts for an arcade pseudonym and holds a pending score when necessary. Do not treat <code>null</code> as a saved score or retry automatically while that name prompt is open.</p>
 
 <p>Scores must be integers from 0 to 1,000,000,000; larger values rank higher. Submission requires a signed-in user with gamification enabled, an arcade pseudonym, and an enabled selected game. The context helpers supply its internal identity. Arcade names are 2–10 characters with server validation; use the host&#39;s name prompt instead of requesting account names or emails.</p>
 
@@ -352,7 +352,7 @@ async spendToken() {
 
 <p>Never assume the game gets the entire screen. The overlay contains its own header and time/token controls. <code>#arcadeGameFrame</code> is a flex container with width/height 100%, maximum width <strong>640px</strong>, minimum height <strong>180px</strong>, and hidden overflow; the parent determines available height. These are layout rules, not a guaranteed fixed resolution.</p>
 
-<ul><li>Size your root to <code>width:100%; height:100%; box-sizing:border-box; min-height:0</code>. Use an internal scrolling area if needed.</li><li>Measure <code>frame.getBoundingClientRect()</code> after mounting. Observe it with <code>ResizeObserver</code>; resize after rotation and browser/WebView size changes. Disconnect on unmount.</li><li>For canvas, use CSS dimensions for layout and <code>devicePixelRatio</code> for the backing buffer. Translate pointer coordinates using the canvas bounding rectangle and your logical game dimensions.</li><li>Test narrow phones (for example 320px wide), landscape, touch, mouse, keyboard, and large desktop screens. Aim for touch targets of at least 44px.</li><li>Keep styles scoped to your game&#39;s root. Put shared styles in <code>public/css/arcade.css</code>; load any separate game stylesheet explicitly and clean it up as appropriate.</li><li>Avoid global keyboard traps; keep TaskIt&#39;s Back/Escape controls usable. Remove any window/document listeners you add.</li></ul>
+<ul><li>Size your root to <code>width:100%; height:100%; box-sizing:border-box; min-height:0</code>. Use an internal scrolling area if needed.</li><li>Measure <code>frame.getBoundingClientRect()</code> after mounting. Observe it with <code>ResizeObserver</code>; resize after rotation and browser/WebView size changes. Disconnect on unmount.</li><li>For canvas, use CSS dimensions for layout and <code>devicePixelRatio</code> for the backing buffer. Translate pointer coordinates using the canvas bounding rectangle and your logical game dimensions.</li><li>Test narrow phones (for example 320px wide), landscape, touch, mouse, keyboard, and large desktop screens. Aim for touch targets of at least 44px.</li><li>Keep styles scoped to your game&#39;s root. Put shared styles in <code>public/css/arcade.css</code>; load any separate game stylesheet explicitly and clean it up as appropriate.</li><li>Avoid global keyboard traps; keep __BRAND_NAME__&#39;s Back/Escape controls usable. Remove any window/document listeners you add.</li></ul>
 
 <h3 id="iframe">If you use an iframe</h3>
 
@@ -362,7 +362,7 @@ async spendToken() {
 
 <div class="table-scroll"><table><thead><tr><th scope="col">Direction</th><th scope="col">Message</th></tr></thead><tbody><tr><td>Child → parent request</td><td><code>{ source: &#39;taskit-labyrinth&#39;, id, type, payload }</code>; types: <code>getScores</code>, <code>submitScore</code> (<code>{ score, level, mode }</code>), <code>spendHintToken</code></td></tr><tr><td>Parent → child response</td><td><code>{ source: &#39;taskit-labyrinth-parent&#39;, id, ok, payload, error }</code> using the same request ID</td></tr><tr><td>Child → parent notification</td><td><code>stateChanged</code> (<code>{ state }</code>), <code>finalScore</code> (<code>{ score, level, mode }</code>), or <code>scoreSubmitted</code></td></tr><tr><td>Parent → child command</td><td><code>{ source: &#39;taskit-labyrinth-parent&#39;, type: &#39;back&#39; }</code> or <code>type: &#39;tokenHintGranted&#39;</code></td></tr></tbody></table></div>
 
-<p>For a new iframe game, implement your own adapter or deliberately adapt this protocol. Validate <strong>both</strong> <code>event.origin</code> and <code>event.source</code> in parent and child, send to the explicit same origin, match response IDs, time out requests, and remove listeners/pending work on teardown. Do not send TaskIt credentials into a game or let the child choose an arbitrary payment/score API endpoint. There is currently no standard timer or resize message: the iframe measures its own viewport, and its adapter must explicitly forward extra time if needed.</p>
+<p>For a new iframe game, implement your own adapter or deliberately adapt this protocol. Validate <strong>both</strong> <code>event.origin</code> and <code>event.source</code> in parent and child, send to the explicit same origin, match response IDs, time out requests, and remove listeners/pending work on teardown. Do not send __BRAND_NAME__ credentials into a game or let the child choose an arbitrary payment/score API endpoint. There is currently no standard timer or resize message: the iframe measures its own viewport, and its adapter must explicitly forward extra time if needed.</p>
 
 <h3 id="api-reference">API reference for adapter authors</h3>
 
@@ -370,7 +370,7 @@ async spendToken() {
 
 <div class="table-scroll"><table><thead><tr><th scope="col">Method and full URL</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>GET /api/gamification/arcade/games</code></td><td>Enabled catalogue in unlock order</td></tr><tr><td><code>POST /api/gamification/arcade/spend-token</code></td><td>Atomically spend one token; returns <code>{ arcadeTokens }</code>; insufficient balance returns 400</td></tr><tr><td><code>PUT /api/gamification/arcade/pseudonym</code></td><td>Save <code>{ pseudonym }</code>; returns <code>{ arcadePseudonym }</code></td></tr><tr><td><code>POST /api/gamification/arcade/high-scores</code></td><td>Save <code>{ gameId, score }</code>; returns <code>{ id, gameId, score, pseudonym, createdAt, rank }</code></td></tr><tr><td><code>GET /api/gamification/arcade/high-scores/:gameId</code></td><td>Read up to 20 anonymous score rows</td></tr></tbody></table></div>
 
-<p>Use same-origin assets. TaskIt&#39;s security policy permits self-hosted game scripts/frames and blocks arbitrary third-party script/CDN connections and <code>eval</code>. Treat API responses and player text as data. Prefer DOM creation and <code>textContent</code> over HTML string interpolation.</p>
+<p>Use same-origin assets. __BRAND_NAME__&#39;s security policy permits self-hosted game scripts/frames and blocks arbitrary third-party script/CDN connections and <code>eval</code>. Treat API responses and player text as data. Prefer DOM creation and <code>textContent</code> over HTML string interpolation.</p>
 
 <h2 id="design-constraints">Design and UX Constraints</h2>
     <ul class="checklist">
@@ -378,7 +378,7 @@ async spendToken() {
       <li>Keep the game responsive from narrow mobile screens to desktop. Use <code>width:100%</code>, <code>height:100%</code>, flex/grid, and stable dimensions.</li>
       <li>Do not cover the Arcade top bar, token display, back button, or daily limit row.</li>
       <li>Use existing Arcade CSS classes where sensible. Current games use prefixes such as <code>hm-</code>, <code>ws-</code>, <code>wab-</code>, and <code>cb-</code>. New games should use their own unique prefix.</li>
-      <li>Use buttons for actions and make keyboard/touch interaction work. Escape is reserved by TaskIt! to close the overlay.</li>
+      <li>Use buttons for actions and make keyboard/touch interaction work. Escape is reserved by __BRAND_NAME__ to close the overlay.</li>
       <li>Do not use network calls unless the game explicitly needs them and the endpoint already exists.</li>
       <li>Do not store sensitive data in localStorage. Small local preferences or high scores are acceptable only if they are non-sensitive.</li>
       <li>Avoid large assets. If assets are needed, place them under a dedicated public folder and keep load failures graceful.</li>
@@ -399,13 +399,13 @@ npm run test:games</code></pre>
 
 <p>Then check the actual game:</p>
 
-<ul><li>Its entry appears in the Admin script picker without a companion metadata file, opens without console errors, and uses the intended Title and Script File.</li><li>Open, play, Back, and reopen several times: no duplicate input, ticking timers, audio, or lingering iframe work.</li><li>Resize and rotate; ensure the game fits without covering TaskIt&#39;s header or controls.</li><li>Complete a run and leave; it posts once, with the chosen arcade name. Cancel a run; it does not accidentally post an unfinished score.</li><li>Test token purchases with a positive balance, zero balance, and a failed request. Grant no unpaid benefit.</li><li>Check both an Admin account and an ordinary account, including locked/unlocked games and exhausted daily time.</li><li>Test an offline/failed leaderboard request and refresh/reopen after editing the game.</li></ul>
+<ul><li>Its entry appears in the Admin script picker without a companion metadata file, opens without console errors, and uses the intended Title and Script File.</li><li>Open, play, Back, and reopen several times: no duplicate input, ticking timers, audio, or lingering iframe work.</li><li>Resize and rotate; ensure the game fits without covering __BRAND_NAME__&#39;s header or controls.</li><li>Complete a run and leave; it posts once, with the chosen arcade name. Cancel a run; it does not accidentally post an unfinished score.</li><li>Test token purchases with a positive balance, zero balance, and a failed request. Grant no unpaid benefit.</li><li>Check both an Admin account and an ordinary account, including locked/unlocked games and exhausted daily time.</li><li>Test an offline/failed leaderboard request and refresh/reopen after editing the game.</li></ul>
 
 <p>If the entry is missing from Admin, check that it lives under <code>server/games/public/</code>, ends in <code>.js</code>, and contains <code>TaskItArcade.register(...)</code>. Use normal filenames with letters, digits, dots, underscores, or hyphens. Refresh the file list. If loading fails, check dependency paths and the browser console. If scores fail, check that the game is enabled, a pseudonym is set, the score is an integer, and the player is signed in.</p>
 
 <h2 id="ai-agent-brief">Brief for an AI Agent</h2>
     <p>Use this prompt when asking an AI coding agent to create a game:</p>
-    <pre><code>You are adding a TaskIt! Arcade game module.
+    <pre><code>You are adding a __BRAND_NAME__ Arcade game module.
 
 Read server/games/public/arcade-game-guide.html and inspect existing game modules.
 Create an entry script and runtime dependencies under server/games/public. Declare optional scripts/styles in the entry registration object. Do not create metadata or registration files.
@@ -454,7 +454,7 @@ Explain which Title and Script File to select in Admin. No separate registration
 
 <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-6 mt-auto">
   <div class="max-w-5xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-slate-400">
-    <p>TaskIt! v<span class="page-version">1.28.2</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
+    <p>__BRAND_NAME__ v<span class="page-version">2.0.1</span> · <a href="/user-guide.html" class="text-indigo-600 hover:underline">User Guide</a></p>
   </div>
 </footer>
 <script src="/js/version.js"></script>

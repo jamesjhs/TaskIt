@@ -554,6 +554,8 @@ addCol('users', 'notification_preferences', `TEXT NOT NULL DEFAULT '{"email":{"n
 addCol('users', 'push_notifications_enabled', 'INTEGER NOT NULL DEFAULT 1');
 addCol('users', 'push_reminder_time', "TEXT NOT NULL DEFAULT '09:00'");
 addCol('users', 'push_time_zone', 'TEXT');
+addCol('push_subscriptions', 'brand_origin', 'TEXT');
+addCol('users', 'brand_origin', 'TEXT');
 // Promotional email consent. Accounts start opted out; admins may opt users in
 // from the Promote panel, and every promotional email includes an opt-out link.
 addCol('users', 'marketing_emails_opted_out', 'INTEGER NOT NULL DEFAULT 1');

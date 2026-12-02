@@ -1,3 +1,4 @@
+import { getBaseUrl, getBrand } from '../branding';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
@@ -6,7 +7,7 @@ import webpush from 'web-push';
 import { authMiddleware } from '../middleware/auth';
 import { adminMiddleware } from '../middleware/admin';
 import db from '../db';
-import { ADMIN_EMAIL, BASE_URL } from '../config';
+import { ADMIN_EMAIL } from '../config';
 import { getVapidFromDb, reconfigureWebpush } from '../webpush-config';
 import { routeParam } from '../http';
 import { listGameFiles, resolveGameScript, withGameRevisions, GAMES_PUBLIC_DIR } from '../services/arcade-games';
@@ -520,15 +521,17 @@ router.patch('/users/:id/promotional-email', (req: Request, res: Response): void
 });
 
 router.post('/promote/send', async (req: Request, res: Response): Promise<void> => {
+  const brand = getBrand(req);
+  const baseUrl = getBaseUrl(req);
   const subject = typeof req.body?.subject === 'string' && req.body.subject.trim()
     ? req.body.subject.trim()
-    : 'TaskIt!';
+    : brand.name;
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   const userIds = Array.isArray(req.body?.userIds)
     ? req.body.userIds.filter((id: unknown): id is string => typeof id === 'string' && id.trim() !== '')
     : [];
 
-  if (!BASE_URL) {
+  if (!baseUrl) {
     res.status(500).json({ error: 'BASE_URL must be configured to send promotional emails.' });
     return;
   }
@@ -552,7 +555,7 @@ router.post('/promote/send', async (req: Request, res: Response): Promise<void> 
     WHERE id = ?
   `);
   const ensureToken = db.prepare('UPDATE users SET marketing_opt_out_token = ? WHERE id = ?');
-  const privacyUrl = `${BASE_URL}/privacy-policy.html`;
+  const privacyUrl = `${baseUrl}/privacy-policy.html`;
   let sent = 0;
   let skippedOptedOut = 0;
   const failures: Array<{ id: string; email?: string; error: string }> = [];
@@ -570,10 +573,10 @@ router.post('/promote/send', async (req: Request, res: Response): Promise<void> 
       token = randomUUID();
       ensureToken.run(token, user.id);
     }
-    const optOutUrl = `${BASE_URL}/api/promote/opt-out/${encodeURIComponent(token)}`;
+    const optOutUrl = `${baseUrl}/api/promote/opt-out/${encodeURIComponent(token)}`;
 
     try {
-      await sendPromotionalEmail(user.email, subject, message, optOutUrl, privacyUrl);
+      await sendPromotionalEmail(user.email, subject, message, optOutUrl, privacyUrl, brand);
       sent++;
     } catch (err) {
       failures.push({ id: user.id, email: user.email, error: (err as Error).message || 'Send failed' });

@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://taskit.jahosi.co.uk/</loc>
+    <loc>__BRAND_URL__/</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://taskit.jahosi.co.uk/user-guide.html</loc>
+    <loc>__BRAND_URL__/user-guide.html</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://taskit.jahosi.co.uk/privacy-policy.html</loc>
+    <loc>__BRAND_URL__/privacy-policy.html</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://taskit.jahosi.co.uk/howto.html</loc>
+    <loc>__BRAND_URL__/howto.html</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taskit.jahosi.co.uk/arcade-game-guide.html</loc>
+    <loc>__BRAND_URL__/arcade-game-guide.html</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

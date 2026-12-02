@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { authMiddleware } from '../middleware/auth';
 import db from '../db';
 import { ALLOWED_LOCALES } from '../constants';
+import { getReferralCode } from '../services/referrals';
 import { refreshGroupInvitations, pendingGroupInvitationAlerts } from '../services/group-invitations';
 
 const router = Router();
@@ -24,6 +25,14 @@ function isValidTimeZone(value: unknown): value is string {
 }
 
 router.use(authMiddleware);
+
+router.get('/me/referral', (req: Request, res: Response): void => {
+  const code = getReferralCode(req.user!.id);
+  const { count } = db.prepare('SELECT COUNT(*) AS count FROM referrals WHERE referrer_id = ? AND credited_at IS NOT NULL')
+    .get(req.user!.id) as { count: number };
+  res.json({ code, verifiedSignups: count });
+});
+
 
 router.get('/me/onboarding', (req: Request, res: Response): void => {
   const user = db.prepare('SELECT onboarding_completed, onboarding_seen, gamification_enabled FROM users WHERE id = ?')

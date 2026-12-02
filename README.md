@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 1.27.2** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 1.28.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -134,6 +134,11 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v1.28.1
+
+- Profile settings use closed drawers, with account actions grouped above Sign Out.
+- Share TaskIt! with friends using a permanent personal three-word referral link. Verified signups unlock achievements at 1, 5 and 10 referrals.
 
 ### v1.27.2
 

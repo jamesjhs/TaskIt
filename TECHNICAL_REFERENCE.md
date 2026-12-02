@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 1.27.2**
+**Version 1.28.1**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -1667,7 +1667,9 @@ Collapsible task sections (`significantly-overdue-list`, `sporadic-list`, and `g
 | `saveLocale()` | PATCH `/api/users/me/locale` |
 | `submitFeedback()` | POST `/api/users/me/feedback` |
 | `confirmDeleteAccount()` | Double-confirmation then DELETE `/api/users/me` |
-| `copyInviteLink()` | Copies app share link to clipboard |
+| `loadInviteReferral()` | GET `/api/users/me/referral`; loads the user’s stable three-word referral code and verified signup count |
+| `shareInvite()` | Shares `/?referral=word-word-word` using the device share menu |
+| `getPendingReferral()` | Captures a referral code until successful registration, without an expiry |
 | `loadBlockedUsers()` | GET `/api/users/blocks` |
 | `loadIcsLink()` | GET `/api/users/me/ics-token`; renders ICS URL |
 | `copyIcsLink()` | Copies ICS calendar URL to clipboard |
@@ -2312,5 +2314,10 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v1.27.2*
+*End of Technical Reference Manual — TaskIt! v1.28.1*
 
+
+
+### Verified signup referrals
+
+`users.referral_code` is allocated lazily with three distinct random short words and a unique database index. `referrals` stores one immutable inviter per new account, bound during registration. Email verification credits the referral and checks achievements in the same transaction; token retries and subsequent logins cannot credit it twice. Invalid referral codes are ignored so registration can proceed. Existing verified accounts and self-referrals cannot be attributed. New achievements are `referral_1`, `referral_5`, and `referral_10`. Counts accumulate with gamification disabled; enabling it checks earned milestones. Referral records cascade when either account is deleted, so totals describe surviving referred accounts. No XP is awarded for referral events. Shared links and saved attribution have no timeout. Codes belonging to deleted users are silently ignored at registration; if a code is later reassigned, new signups credit its current verified owner. Existing accounts are never retroactively attributed.

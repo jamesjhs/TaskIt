@@ -84,7 +84,7 @@ async function main() {
     currentUser: { id: 'collector' }, document: { getElementById: () => null },
     token: 'browser-token', console, RECYCLE_CONFIRM_RARITIES: new Set(['epic']),
     window: { confirm: () => true }, gamificationEnabled: false,
-    toast() {}, escHtml: s => s, loadInventory() {}, logout() {}, showGamificationRewardNote() {},
+    toast() {}, escHtml: s => s, loadInventory() {}, logout() {},
     setTimeout(fn) { timers.set(++timerId, fn); return timerId; },
     clearTimeout(id) { timers.delete(id); },
     fetch: async (url, options) => {

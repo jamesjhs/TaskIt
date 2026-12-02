@@ -539,8 +539,14 @@ export function checkAndGrantAchievements(userId: string): string[] {
   `).get(userId) as { maxStreak: number | null };
   const topStreak = topStreakRow.maxStreak ?? 0;
 
+  const { referralCount } = db.prepare('SELECT COUNT(*) AS referralCount FROM referrals WHERE referrer_id = ? AND credited_at IS NOT NULL')
+    .get(userId) as { referralCount: number };
+
   // --- Threshold rules -------------------------------------------------
   const rules: Array<{ key: string; earned: boolean }> = [
+    { key: 'referral_1', earned: referralCount >= 1 },
+    { key: 'referral_5', earned: referralCount >= 5 },
+    { key: 'referral_10', earned: referralCount >= 10 },
     { key: 'first_task',      earned: completedCount >= 1 },
     { key: 'task_10',         earned: completedCount >= 10 },
     { key: 'task_50',         earned: completedCount >= 50 },

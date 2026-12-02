@@ -198,11 +198,9 @@ async function testBrowser() {
   quiet.context.api = async () => { throw Error('Startup prompts must not request rewards'); };
   vm.runInContext(extract('function maybeShowArcadePseudonymPrompt()', 'function openArcadePseudonymModal()'), quiet.context);
   vm.runInContext(extract('function maybeShowPwaInstallPrompt()', 'function dismissPwaInstallPrompt()'), quiet.context);
-  vm.runInContext(extract('const gamificationNotesShown = new Set();', '// ========== Cookie / Storage Notice'), quiet.context);
   vm.runInContext(extract('async function refreshPendingDrop()', '/**\n * Populates'), quiet.context);
   quiet.context.maybeShowArcadePseudonymPrompt();
   quiet.context.maybeShowPwaInstallPrompt();
-  quiet.context.showGamificationRewardNote({ enabled: true, totalXp: 10 });
   await quiet.context.refreshPendingDrop();
 
   // Exercise the real first-task form and data loaders instead of stubbing the handoff.

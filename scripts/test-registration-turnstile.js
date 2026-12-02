@@ -18,6 +18,7 @@ async function main() {
         registerForm: { reset() { formResets++; } },
       };
       const context = vm.createContext({
+        getPendingReferral: () => undefined,
         console: { debug() {}, error() {}, warn() {} }, document: { getElementById: id => fields[id] },
         _turnstileReady: true, _turnstileWidgetId: widget === 'none' ? null : 'registration-widget',
         _turnstileEnabled: widget !== 'none', _registrationInFlight: false,
@@ -67,6 +68,7 @@ async function main() {
     regUsername: { value: 'new' }, regEmail: { value: 'new@example.test' }, regLocale: { value: 'en-GB' },
     registerSubmitBtn: { disabled: false }, registerForm: { reset() {} } };
   const pending = vm.createContext({
+    getPendingReferral: () => undefined,
     _registrationInFlight: false, _turnstileEnabled: true, _turnstileReady: true, _turnstileWidgetId: 'widget',
     document: { getElementById: id => fields[id] }, console: { debug() {}, error() {}, warn() {} },
     window: { turnstile: { getResponse: () => '', reset() {} } },

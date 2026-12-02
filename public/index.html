@@ -143,16 +143,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=1.27.2" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=1.27.2" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=1.28.1" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=1.28.1" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=1.27.2" />
+  <link rel="manifest" href="/manifest.json?v=1.28.1" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TaskIt!" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.27.2" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.27.2" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.28.1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=1.28.1" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -193,7 +193,7 @@
     <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement Unlocked!</div>
     <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 14-day streak!</div>
     <div style="position:relative;z-index:1">
-      <img class="lp-hero-logo" src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
+      <img class="lp-hero-logo" src="/RKlogo.png?v=1.28.1" width="900" height="900" alt="TaskIt! logo: a checklist with a star and tick" decoding="async" fetchpriority="high" />
       <h1>Gamify your life and compete with friends!</h1>
       <p class="lp-hero-sub">Run recurring work, household jobs, sporadic maintenance, long-term goals, and group collaboration from one privacy-first app. Add reminders, calendar sync, and optional gamification — without subscriptions or vendor lock-in.</p>
       <div class="lp-hero-ctas">
@@ -961,7 +961,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="TaskIt! logo" decoding="async" />
+        <img src="/RKlogo.png?v=1.28.1" width="900" height="900" alt="TaskIt! logo" decoding="async" />
       </div>
       <h1>TaskIt!</h1>
       <p>🎮 Gamified task management</p>
@@ -1082,7 +1082,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.27.2</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">TaskIt! v<span id="authFooterVersion">1.28.1</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1206,86 +1206,11 @@
         <p id="profileUsername" style="font-size:1.1rem;font-weight:700;color:#1a1a2e">—</p>
         <p id="profileEmail" style="font-size:.9rem;color:#6b7280">—</p>
       </div>
-      <button onclick="logout()" class="btn btn-danger btn-full">Sign Out</button>
-    </div>
-
-    <!-- Date & Time Format -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">Date &amp; Time Format</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Choose the locale used to format dates and times throughout the app.</p>
-      <div class="form-group" style="margin-bottom:12px">
-        <label>Locale</label>
-        <select id="profileLocale" class="select">
-          <option value="en-GB">British English (DD/MM/YYYY)</option>
-          <option value="en-US">US English (MM/DD/YYYY)</option>
-          <option value="en-AU">Australian English</option>
-          <option value="en-CA">Canadian English</option>
-          <option value="en-NZ">New Zealand English</option>
-          <option value="en-ZA">South African English</option>
-          <option value="fr-FR">French (France)</option>
-          <option value="fr-BE">French (Belgium)</option>
-          <option value="fr-CA">French (Canada)</option>
-          <option value="fr-CH">French (Switzerland)</option>
-          <option value="de-DE">German (Germany)</option>
-          <option value="de-AT">German (Austria)</option>
-          <option value="de-CH">German (Switzerland)</option>
-          <option value="es-ES">Spanish (Spain)</option>
-          <option value="es-MX">Spanish (Mexico)</option>
-          <option value="es-AR">Spanish (Argentina)</option>
-          <option value="it-IT">Italian</option>
-          <option value="pt-PT">Portuguese (Portugal)</option>
-          <option value="pt-BR">Portuguese (Brazil)</option>
-          <option value="nl-NL">Dutch (Netherlands)</option>
-          <option value="nl-BE">Dutch (Belgium)</option>
-          <option value="pl-PL">Polish</option>
-          <option value="cs-CZ">Czech</option>
-          <option value="sk-SK">Slovak</option>
-          <option value="hu-HU">Hungarian</option>
-          <option value="ro-RO">Romanian</option>
-          <option value="sv-SE">Swedish</option>
-          <option value="nb-NO">Norwegian</option>
-          <option value="da-DK">Danish</option>
-          <option value="fi-FI">Finnish</option>
-          <option value="ru-RU">Russian</option>
-          <option value="uk-UA">Ukrainian</option>
-          <option value="zh-CN">Chinese (Simplified)</option>
-          <option value="zh-TW">Chinese (Traditional)</option>
-          <option value="ja-JP">Japanese</option>
-          <option value="ko-KR">Korean</option>
-          <option value="ar-SA">Arabic (Saudi Arabia)</option>
-          <option value="he-IL">Hebrew</option>
-          <option value="tr-TR">Turkish</option>
-          <option value="hi-IN">Hindi</option>
-          <option value="id-ID">Indonesian</option>
-          <option value="th-TH">Thai</option>
-        </select>
-      </div>
-      <button onclick="saveLocale()" class="btn btn-primary btn-full">Save Format</button>
-    </div>
-
-    <!-- Two-Factor Authentication -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">Two-Factor Authentication</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Require an email verification code when signing in with your password. Turning this off lets you sign in with your password alone.</p>
-      <form id="twoFactorForm">
-        <div class="form-group">
-          <label><input id="twoFactorEnabled" type="checkbox" checked disabled /> Require an email verification code</label>
-        </div>
-        <div class="form-group">
-          <label for="twoFactorPassword">Current Password</label>
-          <input id="twoFactorPassword" type="password" required maxlength="128" autocomplete="current-password" class="input" />
-        </div>
-        <button id="twoFactorSave" type="submit" class="btn btn-primary btn-full" disabled>Save Two-Factor Settings</button>
-      </form>
-    </div>
-
-    <!-- Change Password -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">🔑 Change Password</p>
-      <div id="changePasswordSection">
+      <!-- Change Password -->
+      <div id="changePasswordSection" style="margin-bottom:12px">
         <button onclick="toggleChangePassword()" class="btn btn-outline btn-full">Change Password</button>
       </div>
-      <div id="changePasswordForm" class="hidden">
+      <div id="changePasswordForm" class="hidden" style="margin-bottom:12px">
         <div class="form-group">
           <label>Current Password</label>
           <input id="currentPassword" type="password" placeholder="••••••••" autocomplete="current-password" class="input" />
@@ -1303,94 +1228,37 @@
           <button onclick="toggleChangePassword()" class="btn btn-secondary" style="flex:1">Cancel</button>
         </div>
       </div>
+      <!-- Two-Factor Authentication -->
+      <div id="twoFactorSection" style="margin-bottom:12px">
+        <button id="twoFactorToggle" type="button" class="btn btn-outline btn-full" aria-controls="twoFactorSettings" aria-expanded="false">Two-factor authentication (2FA)</button>
+      </div>
+      <div id="twoFactorSettings" class="hidden" style="margin-bottom:12px">
+        <p class="card-title">Two-Factor Authentication</p>
+        <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Require an email verification code when signing in with your password. Turning this off lets you sign in with your password alone.</p>
+        <form id="twoFactorForm">
+          <div class="form-group">
+            <label><input id="twoFactorEnabled" type="checkbox" checked disabled /> Require an email verification code</label>
+          </div>
+          <div class="form-group">
+            <label for="twoFactorPassword">Current Password</label>
+            <input id="twoFactorPassword" type="password" required maxlength="128" autocomplete="current-password" class="input" />
+          </div>
+          <div style="display:flex;gap:8px">
+            <button id="twoFactorSave" type="submit" class="btn btn-primary" style="flex:1" disabled>Save Two-Factor Settings</button>
+            <button id="twoFactorCancel" type="button" class="btn btn-secondary" style="flex:1">Cancel</button>
+          </div>
+        </form>
+      </div>
+      <button onclick="logout()" class="btn btn-danger btn-full">Sign Out</button>
     </div>
+
     <div class="card" style="margin-top:16px">
       <p class="card-title">🎮 Invite to TaskIt!</p>
       <p style="font-size:.88rem;color:#374151;line-height:1.55;margin-bottom:14px">
         <strong>TaskIt!</strong> is a gamified task manager — earn XP, build streaks, and level up while staying on top of tasks. Free, lightweight, and works on any device.
       </p>
-      <button onclick="copyInviteLink()" class="btn btn-secondary btn-full" id="copyInviteBtn">
-        📋 Copy Invite Link
-      </button>
-    </div>
-
-    <!-- Calendar Feed -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">📅 Calendar Integration</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Subscribe to your TaskIt! tasks in any calendar app (Google Calendar, Apple Calendar, Outlook, etc.) using the private link below. Keep this link secret — anyone with it can view your tasks.</p>
-      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-        <input id="icsLinkInput" type="text" readonly class="input" style="flex:1;font-size:.82rem" placeholder="Loading…" />
-        <button onclick="copyIcsLink()" class="btn btn-secondary btn-sm">Copy</button>
-      </div>
-      <button onclick="rotateIcsToken()" class="btn btn-outline btn-sm" style="font-size:.8rem">🔄 Regenerate Link</button>
-    </div>
-
-    <!-- Notification Preferences -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">🔔 Notification Preferences</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Choose when you want to receive email and popup reminders for your tasks.</p>
-      
-      <div style="margin-bottom:16px">
-        <p style="font-weight:600;color:#1a1a2e;margin-bottom:10px;font-size:.95rem">📧 Email Reminders</p>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifEmail7day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>7 days before</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifEmail1day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>1 day before</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifEmailOnday" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>On the day</span>
-          </label>
-        </div>
-      </div>
-
-      <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb">
-        <p style="font-weight:600;color:#1a1a2e;margin-bottom:6px;font-size:.95rem">🖥️ Popup Reminders (Browser)</p>
-        <div id="pushStatusBanner" style="font-size:.82rem;padding:8px 10px;border-radius:6px;margin-bottom:10px;background:#f3f4f6;color:#6b7280">Checking push notification status…</div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:.9rem;margin-bottom:12px;font-weight:600;color:#1a1a2e">
-          <input type="checkbox" id="notifPushEnabled" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-          <span>Enable background push notifications</span>
-        </label>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifPopup7day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>7 days before</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifPopup1day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>1 day before</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
-            <input type="checkbox" id="notifPopupOnday" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-            <span>On the day</span>
-          </label>
-        </div>
-        <div style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb">
-          <label for="notifPushLocalTime" style="display:block;font-weight:600;color:#1a1a2e;margin-bottom:6px;font-size:.9rem">Preferred local push time</label>
-          <input id="notifPushLocalTime" type="time" class="input" value="09:00" style="max-width:180px" />
-          <p style="font-size:.82rem;color:#6b7280;line-height:1.5;margin:8px 0 0">
-            Background push reminders will aim for this local time in your current browser timezone
-            (<span id="notifPushTimeZoneLabel">Detecting…</span>).
-          </p>
-        </div>
-      </div>
-
-      <button onclick="saveNotificationPreferences()" class="btn btn-primary btn-full">Save Preferences</button>
-    </div>
-
-    <!-- Task Types Management -->
-    <div class="card" style="margin-top:16px">
-      <p class="card-title">📂 Task Types</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Create custom task types to organize and categorize your work. Types appear in all task selection dropdowns throughout the app.</p>
-      <div style="display:flex;gap:8px;margin-bottom:14px">
-        <input id="newTaskTypeName" type="text" placeholder="New task type name…" class="input" style="flex:1;font-size:.9rem" maxlength="80" />
-        <button onclick="addProfileTaskType()" class="btn btn-primary btn-sm" style="white-space:nowrap">+ Add</button>
-      </div>
-      <div id="profileTaskTypesList" style="display:flex;flex-direction:column;gap:8px"><div class="loading" style="font-size:.85rem">Loading task types…</div></div>
+      <p style="font-size:.88rem;color:#374151;margin-bottom:12px">Unlock achievements by referring friends using the button below!</p>
+      <button id="shareInviteBtn" type="button" class="btn btn-primary btn-full hidden" disabled>Share TaskIt! with friends</button>
     </div>
 
     <!-- Gamification -->
@@ -1406,21 +1274,162 @@
       <button onclick="showPage('progress')" class="btn btn-secondary btn-full btn-sm">⭐ View Progress &amp; Achievements →</button>
     </div>
 
-    <!-- Send Feedback -->
+    <!-- Calendar Feed -->
     <div class="card" style="margin-top:16px">
-      <p class="card-title">💬 Feedback &amp; Feature Requests</p>
-      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Have a suggestion or spotted a bug? Let us know. Tick the box if you'd like admin to reply to you in-app.</p>
-      <div class="form-group">
-        <label>Message</label>
-        <textarea id="feedbackMessage" rows="4" maxlength="4000" placeholder="Describe your feedback or idea…" class="textarea"></textarea>
+      <p class="card-title">📅 Calendar Integration</p>
+      <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Subscribe to your TaskIt! tasks in any calendar app (Google Calendar, Apple Calendar, Outlook, etc.) using the private link below. Keep this link secret — anyone with it can view your tasks.</p>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <input id="icsLinkInput" type="text" readonly class="input" style="flex:1;font-size:.82rem" placeholder="Loading…" />
+        <button onclick="copyIcsLink()" class="btn btn-secondary btn-sm">Copy</button>
       </div>
-      <div class="form-group" style="display:flex;align-items:center;gap:8px">
-        <input id="feedbackContactOk" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
-        <label style="font-size:.9rem;color:#374151;margin:0">Allow admin to reply to me in-app</label>
-      </div>
-      <div style="font-size:.75rem;color:#9ca3af;margin-bottom:12px;line-height:1.4">⚠️ Do <strong>not</strong> include personal or sensitive information (e.g. health data, financial details, government records, or trade secrets) in your feedback.</div>
-      <button onclick="submitFeedback()" class="btn btn-primary btn-full">Send Feedback</button>
+      <button onclick="rotateIcsToken()" class="btn btn-outline btn-sm" style="font-size:.8rem">🔄 Regenerate Link</button>
     </div>
+
+    <!-- Date & Time Format -->
+    <details class="card" style="margin-top:16px">
+      <summary class="card-title" style="margin:0;cursor:pointer">Date &amp; Time Format</summary>
+      <div style="padding-top:12px">
+        <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Choose the locale used to format dates and times throughout the app.</p>
+        <div class="form-group" style="margin-bottom:12px">
+          <label>Locale</label>
+          <select id="profileLocale" class="select">
+            <option value="en-GB">British English (DD/MM/YYYY)</option>
+            <option value="en-US">US English (MM/DD/YYYY)</option>
+            <option value="en-AU">Australian English</option>
+            <option value="en-CA">Canadian English</option>
+            <option value="en-NZ">New Zealand English</option>
+            <option value="en-ZA">South African English</option>
+            <option value="fr-FR">French (France)</option>
+            <option value="fr-BE">French (Belgium)</option>
+            <option value="fr-CA">French (Canada)</option>
+            <option value="fr-CH">French (Switzerland)</option>
+            <option value="de-DE">German (Germany)</option>
+            <option value="de-AT">German (Austria)</option>
+            <option value="de-CH">German (Switzerland)</option>
+            <option value="es-ES">Spanish (Spain)</option>
+            <option value="es-MX">Spanish (Mexico)</option>
+            <option value="es-AR">Spanish (Argentina)</option>
+            <option value="it-IT">Italian</option>
+            <option value="pt-PT">Portuguese (Portugal)</option>
+            <option value="pt-BR">Portuguese (Brazil)</option>
+            <option value="nl-NL">Dutch (Netherlands)</option>
+            <option value="nl-BE">Dutch (Belgium)</option>
+            <option value="pl-PL">Polish</option>
+            <option value="cs-CZ">Czech</option>
+            <option value="sk-SK">Slovak</option>
+            <option value="hu-HU">Hungarian</option>
+            <option value="ro-RO">Romanian</option>
+            <option value="sv-SE">Swedish</option>
+            <option value="nb-NO">Norwegian</option>
+            <option value="da-DK">Danish</option>
+            <option value="fi-FI">Finnish</option>
+            <option value="ru-RU">Russian</option>
+            <option value="uk-UA">Ukrainian</option>
+            <option value="zh-CN">Chinese (Simplified)</option>
+            <option value="zh-TW">Chinese (Traditional)</option>
+            <option value="ja-JP">Japanese</option>
+            <option value="ko-KR">Korean</option>
+            <option value="ar-SA">Arabic (Saudi Arabia)</option>
+            <option value="he-IL">Hebrew</option>
+            <option value="tr-TR">Turkish</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="id-ID">Indonesian</option>
+            <option value="th-TH">Thai</option>
+          </select>
+        </div>
+        <button onclick="saveLocale()" class="btn btn-primary btn-full">Save Format</button>
+      </div>
+    </details>
+
+    <!-- Notification Preferences -->
+    <details class="card" style="margin-top:16px">
+      <summary class="card-title" style="margin:0;cursor:pointer">🔔 Notification Preferences</summary>
+      <div style="padding-top:12px">
+        <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Choose when you want to receive email and popup reminders for your tasks.</p>
+
+        <div style="margin-bottom:16px">
+          <p style="font-weight:600;color:#1a1a2e;margin-bottom:10px;font-size:.95rem">📧 Email Reminders</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifEmail7day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>7 days before</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifEmail1day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>1 day before</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifEmailOnday" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>On the day</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb">
+          <p style="font-weight:600;color:#1a1a2e;margin-bottom:6px;font-size:.95rem">🖥️ Popup Reminders (Browser)</p>
+          <div id="pushStatusBanner" style="font-size:.82rem;padding:8px 10px;border-radius:6px;margin-bottom:10px;background:#f3f4f6;color:#6b7280">Checking push notification status…</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:.9rem;margin-bottom:12px;font-weight:600;color:#1a1a2e">
+            <input type="checkbox" id="notifPushEnabled" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+            <span>Enable background push notifications</span>
+          </label>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifPopup7day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>7 days before</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifPopup1day" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>1 day before</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.9rem">
+              <input type="checkbox" id="notifPopupOnday" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+              <span>On the day</span>
+            </label>
+          </div>
+          <div style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb">
+            <label for="notifPushLocalTime" style="display:block;font-weight:600;color:#1a1a2e;margin-bottom:6px;font-size:.9rem">Preferred local push time</label>
+            <input id="notifPushLocalTime" type="time" class="input" value="09:00" style="max-width:180px" />
+            <p style="font-size:.82rem;color:#6b7280;line-height:1.5;margin:8px 0 0">
+              Background push reminders will aim for this local time in your current browser timezone
+              (<span id="notifPushTimeZoneLabel">Detecting…</span>).
+            </p>
+          </div>
+        </div>
+
+        <button onclick="saveNotificationPreferences()" class="btn btn-primary btn-full">Save Preferences</button>
+      </div>
+    </details>
+
+    <!-- Task Types Management -->
+    <details class="card" style="margin-top:16px">
+      <summary class="card-title" style="margin:0;cursor:pointer">📂 Task Types</summary>
+      <div style="padding-top:12px">
+        <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Create custom task types to organize and categorize your work. Types appear in all task selection dropdowns throughout the app.</p>
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <input id="newTaskTypeName" type="text" placeholder="New task type name…" class="input" style="flex:1;font-size:.9rem" maxlength="80" />
+          <button onclick="addProfileTaskType()" class="btn btn-primary btn-sm" style="white-space:nowrap">+ Add</button>
+        </div>
+        <div id="profileTaskTypesList" style="display:flex;flex-direction:column;gap:8px"><div class="loading" style="font-size:.85rem">Loading task types…</div></div>
+      </div>
+    </details>
+
+    <!-- Send Feedback -->
+    <details class="card" style="margin-top:16px">
+      <summary class="card-title" style="margin:0;cursor:pointer">💬 Feedback &amp; Feature Requests</summary>
+      <div style="padding-top:12px">
+        <p style="font-size:.85rem;color:#6b7280;margin-bottom:12px">Have a suggestion or spotted a bug? Let us know. Tick the box if you'd like admin to reply to you in-app.</p>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea id="feedbackMessage" rows="4" maxlength="4000" placeholder="Describe your feedback or idea…" class="textarea"></textarea>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input id="feedbackContactOk" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed;flex-shrink:0" />
+          <label style="font-size:.9rem;color:#374151;margin:0">Allow admin to reply to me in-app</label>
+        </div>
+        <div style="font-size:.75rem;color:#9ca3af;margin-bottom:12px;line-height:1.4">⚠️ Do <strong>not</strong> include personal or sensitive information (e.g. health data, financial details, government records, or trade secrets) in your feedback.</div>
+        <button onclick="submitFeedback()" class="btn btn-primary btn-full">Send Feedback</button>
+      </div>
+    </details>
 
     <!-- Delete Account -->
     <div class="card" style="margin-top:16px;border:1px solid #fca5a5">
@@ -1965,7 +1974,7 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=1.27.2" width="48" height="48" alt="" /> TaskIt!</div>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=1.28.1" width="48" height="48" alt="" /> TaskIt!</div>
     <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
@@ -2086,7 +2095,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=1.27.2" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=1.28.1" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install TaskIt!</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add TaskIt! to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2674,6 +2683,23 @@
 </div>
 <script src="/js/qrcode.js"></script>
 <script>
+// Keep referral attribution until registration completes; shared links have no expiry.
+function getPendingReferral() {
+  const key = 'taskitPendingReferral';
+  const code = new URLSearchParams(window.location.search).get('referral');
+  if (code && /^[a-z]{2,8}-[a-z]{2,8}-[a-z]{2,8}$/.test(code)) {
+    try { localStorage.setItem(key, JSON.stringify({ code })); } catch {}
+    return code;
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved && typeof saved.code === 'string' && /^[a-z]{2,8}-[a-z]{2,8}-[a-z]{2,8}$/.test(saved.code)) return saved.code;
+    localStorage.removeItem(key);
+  } catch {}
+  return undefined;
+}
+getPendingReferral();
+
 // ========== State ==========
 const _arcadePreviewRequest = new URLSearchParams(window.location.search).get('arcadePreview');
 let _appInitPending = false;
@@ -2978,7 +3004,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '1.27.2';
+window.APP_VERSION = '1.28.1';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -3320,8 +3346,10 @@ async function handleRegister(e) {
       password,
       locale: document.getElementById('regLocale').value || 'en-GB',
       turnstileToken,
+      referral: getPendingReferral(),
     });
     console.debug('[Register] Registration succeeded:', data.message);
+    try { localStorage.removeItem('taskitPendingReferral'); } catch {}
     // Registration no longer auto-logs in — user must verify email first
     document.getElementById('registerForm').reset();
     showTab('login');
@@ -3863,6 +3891,19 @@ async function saveLocale() {
   }
 }
 
+document.getElementById('twoFactorToggle').addEventListener('click', toggleTwoFactorSettings);
+document.getElementById('twoFactorCancel').addEventListener('click', toggleTwoFactorSettings);
+
+function toggleTwoFactorSettings() {
+  const settings = document.getElementById('twoFactorSettings');
+  const isHidden = settings.classList.contains('hidden');
+  settings.classList.toggle('hidden', !isHidden);
+  document.getElementById('twoFactorSection').classList.toggle('hidden', isHidden);
+  document.getElementById('twoFactorToggle').setAttribute('aria-expanded', String(isHidden));
+  document.getElementById('twoFactorPassword').value = '';
+  if (isHidden) loadTwoFactorSettings();
+}
+
 document.getElementById('twoFactorForm').addEventListener('submit', saveTwoFactorSettings);
 
 async function loadTwoFactorSettings() {
@@ -3892,6 +3933,7 @@ async function saveTwoFactorSettings(event) {
     document.getElementById('twoFactorEnabled').checked = data.enabled;
     document.getElementById('twoFactorPassword').value = '';
     toast(data.message);
+    if (!document.getElementById('twoFactorSettings').classList.contains('hidden')) toggleTwoFactorSettings();
   } catch (err) { toast(err.message, 'error'); }
   finally { button.disabled = false; }
 }
@@ -4248,6 +4290,7 @@ function showPage(page, options = {}) {
   if (page === 'groups') renderGroups();
   if (page === 'admin') loadAdminPage();
   if (page === 'profile') {
+    loadInviteReferral();
     loadTwoFactorSettings();
     loadIcsLink();
     loadGamificationProfile();
@@ -4322,13 +4365,54 @@ function cancelAddNewType() {
   document.getElementById('taskType').value = '';
 }
 
-function copyInviteLink() {
-  const url = window.location.origin + '/';
-  const msg = `I'd like to introduce you to TaskIt!, a gamified task manager — earn XP, build streaks, and level up while staying on top of tasks. Free and works on any device! ${url}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(msg).then(() => toast('Invite message copied!')).catch(() => fallbackCopy(msg));
-  } else { fallbackCopy(msg); }
+function getInviteData() {
+  return {
+    title: 'Join me on TaskIt!',
+    text: "I'd like to introduce you to TaskIt!, a gamified task manager — earn XP, build streaks, and level up while staying on top of tasks. Free and works on any device!",
+    url: window.location.origin + '/?referral=' + encodeURIComponent(document.getElementById('shareInviteBtn').dataset.referral),
+  };
 }
+
+function setupInviteSharing() {
+  const shareButton = document.getElementById('shareInviteBtn');
+  if (typeof navigator.share === 'function') {
+    shareButton.classList.remove('hidden');
+    shareButton.addEventListener('click', shareInvite);
+  }
+}
+
+async function loadInviteReferral() {
+  const button = document.getElementById('shareInviteBtn');
+  const userId = currentUser && currentUser.id;
+  const requestToken = token;
+  button.disabled = true;
+  delete button.dataset.referral;
+  delete button.dataset.owner;
+  try {
+    const data = await api('GET', '/users/me/referral');
+    if (token !== requestToken || !currentUser || currentUser.id !== userId) return;
+    button.dataset.referral = data.code;
+    button.dataset.owner = userId;
+    button.disabled = false;
+  } catch (err) {
+    if (token !== requestToken || !currentUser || currentUser.id !== userId) return;
+    toast('Could not load your invitation. Reopen Profile to try again.', 'info');
+  }
+}
+
+async function shareInvite() {
+  const button = document.getElementById('shareInviteBtn');
+  if (!currentUser || button.dataset.owner !== currentUser.id || !button.dataset.referral) return;
+  try {
+    await navigator.share(getInviteData());
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      toast('Could not open sharing. Please try again.', 'info');
+    }
+  }
+}
+
+setupInviteSharing();
 
 function fallbackCopy(text) {
   const ta = document.createElement('textarea');
@@ -6266,6 +6350,7 @@ function jsArg(value) {
 
 // ========== Gamification ==========
 const ACHIEVEMENT_ICONS = {
+  referral_1: '🤝', referral_5: '🌱', referral_10: '🌍',
   first_task: '🥇', task_10: '🚀', task_50: '🔥', task_100: '⚔️', task_500: '👑',
   detail_oriented: '📝', early_bird: '🐦', type_explorer: '🗺️',
   skill_level_5: '🎯', skill_level_10: '🎓',
@@ -6283,7 +6368,6 @@ async function loadGamificationProfile() {
     ]);
     if (!profile) return;
     gamificationEnabled = !!profile.enabled;
-    showGamificationRewardNote(profile);
     arcadeTokens = profile.arcadeTokens ?? 0;
     arcadeDailyPlayMinutes = profile.dailyPlayMinutes ?? 5;
     arcadePseudonym = profile.arcadePseudonym || '';
@@ -6740,21 +6824,6 @@ async function loadGroupLeaderboards() {
   } catch {
     el.innerHTML = '<p style="font-size:.85rem;color:#9ca3af;font-style:italic">Could not load group leaderboards.</p>';
   }
-}
-
-// ========== First Reward Note ==========
-const gamificationNotesShown = new Set();
-function showGamificationRewardNote(profile, hasDrop = false) {
-  if (_startupPromptsPaused || _onboardingQuietSession) return;
-  const userId = currentUser && currentUser.id;
-  if (!userId || !profile || !profile.enabled || profile.noticeSeen ||
-      (!hasDrop && !(profile.totalXp > 0)) || gamificationNotesShown.has(userId)) return;
-  gamificationNotesShown.add(userId);
-  const key = 'taskitGamificationNote:' + userId;
-  let seen = false;
-  try { seen = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
-  if (!seen) toast('Gamification is enabled. You can disable it any time from the Profile menu.', 'info', 10000);
-  api('POST', '/gamification/notice-seen').catch(() => {});
 }
 
 // ========== Cookie / Storage Notice ==========
@@ -8560,7 +8629,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.27.2', badge: '/icons/notification-badge-96x96.png?v=1.27.2', tag: k });
+              new Notification('TaskIt! Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=1.28.1', badge: '/icons/notification-badge-96x96.png?v=1.28.1', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -9513,7 +9582,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=1.27.2"></script>
+<script src="/games/js/arcade-wrapper.js?v=1.28.1"></script>
 <script>
 // ========== Loot Drop Modal ==========
 
@@ -9578,7 +9647,6 @@ async function refreshPendingDrop() {
     if (token !== requestToken || version !== _pendingDropRefreshVersion || _lootDropActionInFlight || _startupPromptsPaused || _onboardingActive) return;
     _availablePendingDrop = data && data.drop && (!profile || profile.enabled) ? data.drop : null;
     updatePendingLootNotice();
-    showGamificationRewardNote(profile, !!(data && data.drop));
     const firstTaskOpen = _onboardingQuietSession && !document.getElementById('taskModal').classList.contains('hidden');
     if (_availablePendingDrop && !firstTaskOpen && !isLootDropDismissed(_availablePendingDrop)) openLootDropModal(_availablePendingDrop);
     else if (_pendingDrop && (!_availablePendingDrop || lootDropDismissalKey(_pendingDrop) !== lootDropDismissalKey(_availablePendingDrop))) closeLootDropModal();

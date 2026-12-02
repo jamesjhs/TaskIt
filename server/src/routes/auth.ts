@@ -7,6 +7,7 @@ import { BASE_URL, JWT_SECRET, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES, ADMIN_EMAIL 
 import { sendMagicLink, sendOTP, sendPasswordReset } from '../services/mail';
 import { ALLOWED_LOCALES } from '../constants';
 import { awardEventXp } from '../services/gamification';
+import { recordReferral, creditVerifiedReferral } from '../services/referrals';
 
 const router = Router();
 
@@ -100,7 +101,7 @@ interface UserRow {
 // POST /api/auth/register
 // Creates an unverified account and sends an email verification magic link.
 router.post('/register', async (req: Request, res: Response): Promise<void> => {
-  const { username, email, password, locale, turnstileToken } = req.body;
+  const { username, email, password, locale, turnstileToken, referral } = req.body;
 
   if (!username || !email || !password) {
     res.status(400).json({ error: 'username, email, and password are required' });
@@ -176,12 +177,15 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
     }
   }
 
-  // Insert with email_verified = 0; magic link will flip this to 1
-  db.prepare(
-    `INSERT INTO users
-      (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled, onboarding_completed)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1, 0)`
-  ).run(id, username.trim(), normalizedEmail, passwordHash, now, role, userLocale, crypto.randomUUID());
+  db.transaction(() => {
+    // Insert with email_verified = 0; magic link will flip this to 1
+    db.prepare(
+      `INSERT INTO users
+        (id, username, email, password_hash, created_at, role, email_verified, locale, marketing_emails_opted_out, marketing_opt_out_token, gamification_enabled, onboarding_completed)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, ?, 1, 0)`
+    ).run(id, username.trim(), normalizedEmail, passwordHash, now, role, userLocale, crypto.randomUUID());
+    recordReferral(id, referral);
+  })();
 
   // Award sign-up XP; the welcome guide explains the Profile opt-out on first login.
   try {
@@ -438,8 +442,11 @@ router.get('/magic-link/verify', (req: Request, res: Response): void => {
   }
 
   // Mark token as used and mark the user's email as verified
-  db.prepare('UPDATE magic_tokens SET used = 1 WHERE token = ?').run(token);
-  db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').run(magicToken.user_id);
+  db.transaction(() => {
+    db.prepare('UPDATE magic_tokens SET used = 1 WHERE token = ?').run(token);
+    db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').run(magicToken.user_id);
+    creditVerifiedReferral(magicToken.user_id);
+  })();
 
   const user = db.prepare('SELECT id, username, email, role, locale, token_version FROM users WHERE id = ?').get(magicToken.user_id) as
     | { id: string; username: string; email: string; role: string; locale: string; token_version: number | null }

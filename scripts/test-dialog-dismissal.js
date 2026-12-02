@@ -18,7 +18,7 @@ function makeContext() {
     _startupPromptsPaused: false, _onboardingActive: false, _onboardingQuietSession: false,
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
     document: { getElementById: id => nodes.get(id) }, RARITY_ICONS: { common: 'C' },
-    showGamificationRewardNote() {}, api: async () => ({ drop: context.drop }),
+    api: async () => ({ drop: context.drop }),
     setTimeout() {}, clearTimeout() {}, toast() {},
   });
   vm.runInContext(extract('let _pendingDrop = null;', '/**\n * "Keep" button handler'), context);

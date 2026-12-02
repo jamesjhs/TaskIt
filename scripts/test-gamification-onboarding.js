@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 
 process.env.DB_PATH = ':memory:';
@@ -50,48 +49,12 @@ async function main() {
   await request('/opt-in', 'PATCH', { enabled: true });
   assert.equal((await request('/profile')).noticeSeen, true);
 
-  // Exercise the real browser note logic without a browser or live account.
+  // The retired first-reward popup must not return.
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.ok(!html.includes('gamifOptInModal'));
   assert.ok(!html.includes('maybeShowGamifOptIn'));
-  const start = html.indexOf('const gamificationNotesShown = new Set();');
-  const end = html.indexOf('// ========== Cookie / Storage Notice', start);
-  const messages = [];
-  const savedPrompts = new Map();
-  let acknowledgements = 0;
-  const context = vm.createContext({
-    _startupPromptsPaused: false, _onboardingQuietSession: false,
-    localStorage: { getItem: key => savedPrompts.get(key) || null, setItem: (key, value) => savedPrompts.set(key, value) },
-    currentUser: { id: 'new-user' },
-    toast: (...args) => messages.push(args),
-    api: async (method, url) => { assert.equal(url, '/gamification/notice-seen'); acknowledgements++; },
-  });
-  vm.runInContext(html.slice(start, end), context);
-  const show = source => vm.runInContext(`showGamificationRewardNote(${source});`, context);
-  show('{ enabled: true, totalXp: 0, noticeSeen: false }');
-  assert.equal(messages.length, 0, 'No note before the first reward');
-  show('{ enabled: true, totalXp: 10, noticeSeen: false }');
-  show('{ enabled: true, totalXp: 20, noticeSeen: false }');
-  assert.equal(messages.length, 1, 'Concurrent refreshes show only one note');
-  assert.match(messages[0][0], /disable it any time from the Profile menu/);
-  assert.equal(acknowledgements, 1);
-  context.currentUser = { id: 'other-user' };
-  show('{ enabled: true, totalXp: 0, noticeSeen: false }, true');
-  assert.equal(messages.length, 2, 'A first drop also triggers the note, independently per account');
-  context.currentUser = { id: 'seen-on-another-device' };
-  show('{ enabled: true, totalXp: 10, noticeSeen: true }');
-  context.currentUser = { id: 'disabled-user' };
-  show('{ enabled: false, totalXp: 10, noticeSeen: false }');
-  assert.equal(messages.length, 2);
-
-  const reloaded = vm.createContext({
-    _startupPromptsPaused: false, _onboardingQuietSession: false,
-    currentUser: { id: 'new-user' }, localStorage: context.localStorage,
-    toast: (...args) => messages.push(args), api: async () => {},
-  });
-  vm.runInContext(html.slice(start, end), reloaded);
-  vm.runInContext('showGamificationRewardNote({ enabled: true, totalXp: 10, noticeSeen: false });', reloaded);
-  assert.equal(messages.length, 2, 'The first-reward note must not repeat after reload, even before server acknowledgement');
+  assert.ok(!html.includes('showGamificationRewardNote'));
+  assert.ok(!html.includes('Gamification is enabled. You can disable it any time from the Profile menu.'));
 
   // Upgrade an old database and verify a later opt-out survives another startup.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'taskit-gamification-'));
@@ -119,7 +82,7 @@ async function main() {
     for (const name of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, name));
     fs.rmdirSync(dir);
   }
-  console.log('Gamification defaults, migration, opt-out, and first-reward note checks passed.');
+  console.log('Gamification defaults, migration, opt-out, and retired-popup checks passed.');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {

@@ -481,6 +481,19 @@ addCol('otp_tokens', 'failed_attempts', 'INTEGER NOT NULL DEFAULT 0');
 // New accounts start with gamification enabled; Profile can disable it.
 addCol('users', 'gamification_enabled', 'INTEGER NOT NULL DEFAULT 1');
 addCol('users', 'gamification_notice_seen', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'referral_code', 'TEXT');
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_unique ON users(referral_code);
+  CREATE TABLE IF NOT EXISTS referrals (
+    invitee_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    referrer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    credited_at INTEGER,
+    CHECK (invitee_id != referrer_id)
+  );
+  CREATE INDEX IF NOT EXISTS referrals_referrer ON referrals(referrer_id, credited_at);
+`);
+
 // Existing accounts keep their usual launch; registration opts new users into the guide.
 addCol('users', 'onboarding_completed', 'INTEGER NOT NULL DEFAULT 1');
 addCol('users', 'onboarding_seen', 'INTEGER NOT NULL DEFAULT 0');
@@ -674,6 +687,10 @@ if (countRow.cnt === 0) {
     { key: 'task_50',           name: 'On a Roll',           description: 'Complete 50 tasks.' },
     { key: 'task_100',          name: 'Centurion',           description: 'Complete 100 tasks.' },
     { key: 'task_500',          name: 'Task Master',         description: 'Complete 500 tasks.' },
+    // Verified referral milestones
+    { key: 'referral_1', name: 'First Invite', description: 'Invite 1 person who signs up and verifies their email.' },
+    { key: 'referral_5', name: 'Growing Circle', description: 'Invite 5 people who sign up and verify their email.' },
+    { key: 'referral_10', name: 'Community Builder', description: 'Invite 10 people who sign up and verify their email.' },
     // Quality / detail
     { key: 'detail_oriented',   name: 'Detail Oriented',     description: 'Add 50 progress notes across all tasks.' },
     { key: 'early_bird',        name: 'Early Bird',          description: 'Complete 10 tasks before their due date.' },

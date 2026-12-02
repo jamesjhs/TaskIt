@@ -92,6 +92,37 @@ async function main() {
   networkFailure = true;
   await register('token', 503);
   networkFailure = false;
+  validation = { success: true };
+  for (const [route, body, allowedStatus] of [
+    ['login', { email: 'unknown@example.test', password: 'test-password-123' }, 401],
+    ['verify-otp', { sessionId: 'unknown', code: '123456' }, 400],
+    ['magic-link', { email: 'unknown@example.test' }, 200],
+    ['forgot-password', { email: 'unknown@example.test' }, 200],
+    ['reset-password', { token: 'unknown', newPassword: 'test-password-123' }, 400],
+  ]) {
+    async function postChallenge(turnstileToken) {
+      const response = await originalFetch(base + '/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, turnstileToken }) });
+      return { status: response.status, data: await response.json() };
+    }
+    const beforeMissingChallenge = calls;
+    const missing = await postChallenge('');
+    assert.equal(missing.status, 400, route);
+    assert.match(missing.data.error, /CAPTCHA verification failed/, route);
+    assert.equal(calls, beforeMissingChallenge, route + ': reject missing tokens locally');
+    validation = { success: false, 'error-codes': ['timeout-or-duplicate'] };
+    const expired = await postChallenge('expired-' + route);
+    assert.equal(expired.status, 400, route);
+    assert.match(expired.data.error, /expired or was already used/, route);
+    validation = { success: false, 'error-codes': ['internal-error'] };
+    assert.equal((await postChallenge('unavailable-' + route)).status, 503, route);
+    validation = { success: true };
+    const beforeValidChallenge = calls;
+    const valid = await postChallenge('valid-' + route);
+    assert.equal(calls, beforeValidChallenge + 1, route + ': verify tokens server-side');
+    assert.equal(valid.status, allowedStatus, route + ': continue normal authentication after verification');
+    assert(!JSON.stringify(valid.data).includes(expectedSecret));
+  }
   db.prepare("UPDATE turnstile_settings SET secret_key = '' WHERE id = 1").run();
   const beforeIncomplete = calls;
   await register('token', 503);
@@ -124,7 +155,7 @@ async function main() {
   await context.loadTurnstileSettings();
   assert.equal(nodes.adminTurnstileControls.disabled, true, 'Failed loads cannot overwrite saved settings');
   assert.match(nodes.adminTurnstileSecretStatus.textContent, /Could not load/);
-  console.log('Turnstile: environment seeding, admin controls, hidden/retained secrets, live key changes, validation, registration verification and form recovery passed.');
+  console.log('Turnstile: saved keys, admin controls, registration, sign-in, OTP, email links and password recovery verification passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   global.fetch = originalFetch;

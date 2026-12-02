@@ -12,22 +12,28 @@
   <script src="/js/auth.js" defer></script>
 </head>
 <body>
-  <main>
-    <a href="/">Back to homepage</a>
+  <main id="main">
+    __BRAND_HOMEPAGE_LINK__
+    <header class="auth-brand">
+    <img src="/favicon.png" width="64" height="64" alt="" />
     <h1>__BRAND_NAME__</h1>
-    <p>Sign in to your account or create one to get started.</p>
+    <p>Your next small win starts here.</p>
+    </header>
+    <section class="auth-card" aria-labelledby="heading">
     <nav aria-label="Account access">
-      <button type="button" data-mode="login">Sign in</button>
-      <button type="button" data-mode="register">Create account</button>
+      <button type="button" data-mode="login" aria-pressed="true" aria-controls="accessForm">Sign in</button>
+      <button type="button" data-mode="register" aria-pressed="false" aria-controls="accessForm">Create account</button>
     </nav>
     <p id="message" role="status" aria-live="polite"></p>
-    <form id="accessForm">
-      <h2 id="heading">Sign in</h2>
+    <form id="accessForm" aria-labelledby="heading">
+      <h2 id="heading" tabindex="-1">Sign in</h2>
+      <p id="formHelp" class="form-help">Welcome back. Pick up where you left off.</p>
+      <p class="required-note">All fields shown are required.</p>
       <label id="usernameField" hidden>Username<input name="username" autocomplete="username" maxlength="50" /></label>
-      <label id="emailField">Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
-      <label id="passwordField">Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required /></label>
+      <label id="emailField">Email<input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required /></label>
+      <label id="passwordField">Password<input name="password" type="password" autocomplete="current-password" aria-describedby="passwordHelp" maxlength="128" required /><span id="passwordHelp" class="field-help" hidden>Use at least 8 characters.</span></label>
       <label id="confirmField" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" /></label>
-      <label id="otpField" hidden>Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" /></label>
+      <label id="otpField" hidden>Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" aria-describedby="otpHelp" pattern="[0-9]{6}" maxlength="6" /><span id="otpHelp" class="field-help">Enter the 6-digit code sent to your email.</span></label>
       <div id="captcha"></div>
       <p id="captchaStatus" role="status"></p>
       <button type="submit" id="submit">Sign in</button>
@@ -36,9 +42,10 @@
       <button type="button" data-mode="magic">Email me a sign-in link</button>
       <button type="button" data-mode="forgot">Forgot password?</button>
     </div>
-    <p>Signing in stores your session on this device. Sign out when using a shared device.</p>
-    <footer><a href="/privacy-policy.html">Privacy policy</a> · <a href="/user-guide.html">User guide</a> · <a href="https://www.taskwhack.com/">Discover TaskWhack!</a></footer>
+    <p class="session-note">Signing in stores your session on this device. Sign out when using a shared device.</p>
     <noscript>JavaScript is required to sign in.</noscript>
+    </section>
+    <footer><a href="/privacy-policy.html">Privacy policy</a><span aria-hidden="true">·</span><a href="/user-guide.html">User guide</a></footer>
   </main>
 </body>
 </html>

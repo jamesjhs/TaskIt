@@ -1,5 +1,4 @@
 import { getBaseUrl, getBrand } from '../branding';
-import { expectedTurnstileHostname, turnstileProfileId } from '../turnstile-profiles';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -46,18 +45,16 @@ function signAuthToken(
 }
 
 // Verify Turnstile CAPTCHA token with Cloudflare
-async function verifyTurnstileToken(token: unknown, secret: string, req: Request): Promise<{ success: boolean; errorCodes: string[] }> {
+async function verifyTurnstileToken(token: unknown, secret: string): Promise<{ success: boolean; errorCodes: string[] }> {
   if (typeof token !== 'string' || !token || token.length > 2048) {
     return { success: false, errorCodes: ['invalid-input-response'] };
   }
-  const expectedHostname = expectedTurnstileHostname(req);
-  if (!expectedHostname) return { success: false, errorCodes: ['invalid-hostname'] };
 
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret, response: token, ...(req.ip ? { remoteip: req.ip } : {}) }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret, response: token }),
       signal: AbortSignal.timeout(10000),
     });
 
@@ -66,15 +63,43 @@ async function verifyTurnstileToken(token: unknown, secret: string, req: Request
       return { success: false, errorCodes: ['internal-error'] };
     }
 
-    const data = (await response.json()) as { success?: boolean; action?: string; hostname?: string; 'error-codes'?: string[] };
-    if (data.success === true && data.action !== 'signup') return { success: false, errorCodes: ['invalid-action'] };
-    if (data.success === true && data.hostname !== expectedHostname) return { success: false, errorCodes: ['invalid-hostname'] };
+    const data = (await response.json()) as { success?: boolean; 'error-codes'?: string[] };
     return { success: data.success === true, errorCodes: Array.isArray(data['error-codes']) ? data['error-codes'] : [] };
   } catch (err) {
-    console.error('[Turnstile] Verification request failed');
+    console.error('[Turnstile] Verification failed:', err);
     return { success: false, errorCodes: ['internal-error'] };
   }
 }
+
+async function checkTurnstile(req: Request, res: Response): Promise<boolean> {
+  const turnstileSettings = db.prepare('SELECT enabled, site_key, secret_key FROM turnstile_settings WHERE id = 1').get() as
+    { enabled: number; site_key: string; secret_key: string } | undefined;
+  if (turnstileSettings?.enabled) {
+    if (!turnstileSettings.site_key.trim() || !turnstileSettings.secret_key.trim()) {
+      console.error('[Turnstile] Enabled but the saved key pair is incomplete');
+      res.status(503).json({ error: 'The security check is not configured correctly. Please contact the site administrator.' });
+      return false;
+    }
+    const verification = await verifyTurnstileToken(req.body?.turnstileToken, turnstileSettings.secret_key.trim());
+    if (!verification.success) {
+      console.warn('[Turnstile] Verification rejected:', verification.errorCodes);
+      const unavailable = verification.errorCodes.some(code => ['missing-input-secret', 'invalid-input-secret', 'internal-error'].includes(code));
+      res.status(unavailable ? 503 : 400).json({ error: unavailable
+        ? 'The security check is temporarily unavailable. Please try again or contact the site administrator.'
+        : verification.errorCodes.includes('timeout-or-duplicate')
+          ? 'Your security check expired or was already used. Please complete it again.'
+          : 'CAPTCHA verification failed. Please complete the security check and try again.' });
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// Validate challenges before sign-in or recovery can change account state or send mail.
+router.post(['/login', '/verify-otp', '/magic-link', '/forgot-password', '/reset-password'], async (req, res, next) => {
+  if (await checkTurnstile(req, res)) next();
+});
 
 interface UserRow {
   id: string;
@@ -93,7 +118,7 @@ interface UserRow {
 // POST /api/auth/register
 // Creates an unverified account and sends an email verification magic link.
 router.post('/register', async (req: Request, res: Response): Promise<void> => {
-  const { username, email, password, locale, turnstileToken, referral } = req.body;
+  const { username, email, password, locale, referral } = req.body;
 
   if (!username || !email || !password) {
     res.status(400).json({ error: 'username, email, and password are required' });
@@ -115,31 +140,7 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  // Check if Turnstile is enabled
-  const turnstileSettings = db.prepare('SELECT enabled, site_key, secret_key FROM turnstile_settings WHERE id = ?').get(turnstileProfileId(req)) as
-    { enabled: number; site_key: string; secret_key: string } | undefined;
-  if (!turnstileSettings) {
-    res.status(503).json({ error: 'The security check is not configured. Please contact the site administrator.' });
-    return;
-  }
-  if (turnstileSettings?.enabled) {
-    if (!turnstileSettings.site_key.trim() || !turnstileSettings.secret_key.trim()) {
-      console.error('[Turnstile] Enabled but the saved key pair is incomplete');
-      res.status(503).json({ error: 'The security check is not configured correctly. Please contact the site administrator.' });
-      return;
-    }
-    const verification = await verifyTurnstileToken(turnstileToken, turnstileSettings.secret_key.trim(), req);
-    if (!verification.success) {
-      console.warn('[Turnstile] Verification rejected:', verification.errorCodes);
-      const unavailable = verification.errorCodes.some(code => ['missing-input-secret', 'invalid-input-secret', 'internal-error'].includes(code));
-      res.status(unavailable ? 503 : 400).json({ error: unavailable
-        ? 'The security check is temporarily unavailable. Please try again or contact the site administrator.'
-        : verification.errorCodes.includes('timeout-or-duplicate')
-          ? 'Your security check expired or was already used. Please complete it again.'
-          : 'CAPTCHA verification failed. Please complete the security check and try again.' });
-      return;
-    }
-  }
+  if (!await checkTurnstile(req, res)) return;
 
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -548,14 +549,13 @@ router.post('/reset-password', async (req: Request, res: Response): Promise<void
 
 // GET /api/auth/turnstile (public)
 // Returns Turnstile site key and enabled status (no authentication required)
-// Used by frontend during registration to initialize CAPTCHA
-router.get('/turnstile', (req: Request, res: Response): void => {
-  const row = db.prepare('SELECT site_key, enabled FROM turnstile_settings WHERE id = ?').get(turnstileProfileId(req)) as { site_key: string; enabled: number } | undefined;
+// Used by all public account forms to initialize CAPTCHA
+router.get('/turnstile', (_req: Request, res: Response): void => {
+  const row = db.prepare('SELECT site_key, enabled FROM turnstile_settings WHERE id = 1').get() as { site_key: string; enabled: number } | undefined;
   if (!row) {
     res.status(404).json({ error: 'Turnstile settings not found' });
     return;
   }
-  res.setHeader('Cache-Control', 'no-store');
   res.json({ site_key: row.site_key, enabled: row.enabled === 1 });
 });
 

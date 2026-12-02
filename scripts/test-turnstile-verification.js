@@ -15,7 +15,7 @@ let server;
 
 async function main() {
   let emails = 0, calls = 0, expectedSecret = 'saved-secret';
-  let validation = { success: true }, networkFailure = false;
+  let validation = { success: true, action: 'signup', hostname: '127.0.0.1' }, networkFailure = false;
   mail.sendMagicLink = async () => { emails++; };
   const seeded = db.prepare('SELECT site_key, secret_key, enabled FROM turnstile_settings WHERE id = 1').get();
   assert.equal(seeded.site_key, process.env.TURNSTILE_SITE_KEY);
@@ -26,7 +26,8 @@ async function main() {
   global.fetch = async (url, options) => {
     if (url !== 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return originalFetch(url, options);
     calls++;
-    const body = JSON.parse(options.body);
+    const body = Object.fromEntries(new URLSearchParams(options.body));
+    assert.equal(options.headers['Content-Type'], 'application/x-www-form-urlencoded');
     assert.equal(body.secret, expectedSecret, 'Use the secret paired with the saved site key, not the environment seed');
     assert.ok(body.response);
     assert.ok(options.signal);
@@ -107,7 +108,7 @@ async function main() {
     const response = await originalFetch(`http://127.0.0.1:${server.address().port}/api${route}`, { method, headers: adminHeaders, body: body ? JSON.stringify(body) : undefined });
     const result = await response.json(); if (!response.ok) throw Error(result.error); return result;
   } });
-  vm.runInContext(html.slice(html.indexOf('async function loadTurnstileSettings()'), html.indexOf('async function loadVapidSettings()')), context);
+  vm.runInContext(html.slice(html.indexOf('function turnstileAdminNode('), html.indexOf('async function loadVapidSettings()')), context);
   await context.loadTurnstileSettings();
   assert.equal(nodes.adminTurnstileSiteKey.value, 'saved-site-key');
   assert.equal(nodes.adminTurnstileSecretKey.value, '');

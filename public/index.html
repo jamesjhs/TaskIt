@@ -73,18 +73,18 @@
 </div>
 
 <!-- ===== LANDING PAGE ===== -->
-<main id="landingPage">
+<main id="landingPage" class="taskit-placeholder">
 
-  <section class="lp-hero">
+  <section class="taskit-placeholder-hero">
     <h1>__BRAND_NAME__</h1>
-    <p class="lp-hero-sub">Our homepage is taking a break. Your account, tasks and groups are still here.</p>
-    <div class="lp-hero-ctas">
-      <button type="button" id="placeholderSignInBtn" class="lp-btn-hero-primary">Sign in to __BRAND_NAME__</button>
-      <a href="https://taskwhack.com" class="lp-btn-hero-outline">Discover TaskWhack!</a>
+    <p class="taskit-placeholder-intro">Our homepage is taking a break. Your account, tasks and groups are still here.</p>
+    <div class="taskit-placeholder-actions">
+      <button type="button" id="placeholderSignInBtn" class="taskit-placeholder-primary">Sign in to __BRAND_NAME__</button>
+      <a href="https://taskwhack.com" class="taskit-placeholder-secondary">Discover TaskWhack!</a>
     </div>
-    <p class="lp-hero-note">TaskWhack! is our new brand. You can use your existing account on either site.</p>
+    <p class="taskit-placeholder-note">TaskWhack! is our new brand. You can use your existing account on either site.</p>
   </section>
-  <footer class="lp-footer">
+  <footer class="taskit-placeholder-footer">
     <a href="/privacy-policy.html">Privacy Policy</a> &middot; <a href="/user-guide.html">User Guide</a>
   </footer>
 </main><!-- end #landingPage -->
@@ -673,7 +673,9 @@
       <details id="adminTurnstileDrawer" class="card admin-collapsible" style="margin-bottom:16px">
         <summary class="admin-collapsible-summary"><span>Turnstile / CAPTCHA</span></summary>
         <div style="padding-top:12px">
-          <p style="margin-bottom:12px">Initially loaded from TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env when the database is created. Saved changes apply immediately to registration.</p>
+          <p style="margin-bottom:12px">Each site uses its own Turnstile widget and secret. Changes apply immediately to registration on that site. Secrets are stored on the server and are never returned to the browser.</p>
+          <h3>TaskIt! / Jahosi</h3>
+          <p style="font-size:.85rem;color:#6b7280;margin:8px 0 12px">taskit.jahosi.co.uk</p>
           <form id="adminTurnstileForm">
             <fieldset id="adminTurnstileControls" disabled style="border:0;padding:0;min-width:0">
               <div class="form-group">
@@ -689,7 +691,27 @@
                 <input id="adminTurnstileEnabled" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed" />
                 <label for="adminTurnstileEnabled" style="margin:0">Enable Turnstile CAPTCHA for registration</label>
               </div>
-              <button type="submit" class="btn btn-primary">Save Turnstile Settings</button>
+              <button type="submit" class="btn btn-primary">Save TaskIt! Turnstile Settings</button>
+            </fieldset>
+          </form>
+          <h3 style="margin-top:24px">TaskWhack!</h3>
+          <p style="font-size:.85rem;color:#6b7280;margin:8px 0 12px">taskwhack.com and www.taskwhack.com share this configuration.</p>
+          <form id="adminTurnstileFormTaskwhack">
+            <fieldset id="adminTurnstileControlsTaskwhack" disabled style="border:0;padding:0;min-width:0">
+              <div class="form-group">
+                <label for="adminTurnstileSiteKeyTaskwhack">Site key</label>
+                <input id="adminTurnstileSiteKeyTaskwhack" type="text" class="input" maxlength="2048" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="adminTurnstileSecretKeyTaskwhack">Secret key</label>
+                <input id="adminTurnstileSecretKeyTaskwhack" type="password" class="input" maxlength="2048" autocomplete="new-password" placeholder="leave blank to keep current" />
+              </div>
+              <p id="adminTurnstileSecretStatusTaskwhack" style="font-size:.82rem;color:#6b7280;margin-bottom:12px" role="status"></p>
+              <div class="form-group" style="display:flex;align-items:center;gap:8px">
+                <input id="adminTurnstileEnabledTaskwhack" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed" />
+                <label for="adminTurnstileEnabledTaskwhack" style="margin:0">Enable Turnstile CAPTCHA for registration</label>
+              </div>
+              <button type="submit" class="btn btn-primary">Save TaskWhack! Turnstile Settings</button>
             </fieldset>
           </form>
         </div>
@@ -2469,6 +2491,7 @@ async function initializeRegistrationTurnstile() {
 
     console.debug('[Turnstile] Calling turnstile.render()…');
     _turnstileWidgetId = window.turnstile.render(container, {
+      action: 'signup',
       sitekey: settings.site_key,
       theme: 'light',
       callback: function (token) {
@@ -6407,6 +6430,7 @@ function showAdminTab(tab) {
 
 document.getElementById('adminTabSmtp').addEventListener('click', () => showAdminTab('smtp'));
 document.getElementById('adminTurnstileForm').addEventListener('submit', handleTurnstileSave);
+document.getElementById('adminTurnstileFormTaskwhack').addEventListener('submit', event => handleTurnstileSave(event, 'taskwhack'));
 document.querySelectorAll('[data-backup-kind]').forEach(form => {
   form.addEventListener('submit', event => adminTransferBackup(event, form.dataset.backupKind, form.dataset.backupAction));
 });
@@ -6479,46 +6503,53 @@ async function loadAdminPage() {
   } catch (err) { toast('Failed to load SMTP settings: ' + err.message, 'error'); }
   loadVapidSettings();
   loadTurnstileSettings();
+  loadTurnstileSettings('taskwhack');
 }
 
-async function loadTurnstileSettings() {
-  const controls = document.getElementById('adminTurnstileControls');
+function turnstileAdminNode(field, site) {
+  return document.getElementById('adminTurnstile' + field + (site === 'taskwhack' ? 'Taskwhack' : ''));
+}
+
+async function loadTurnstileSettings(site = 'taskit') {
+  const controls = turnstileAdminNode('Controls', site);
   controls.disabled = true;
   try {
-    const settings = await api('GET', '/admin/turnstile');
+    const settings = await api('GET', '/admin/turnstile/' + site);
     if (!settings) return;
-    document.getElementById('adminTurnstileSiteKey').value = settings.site_key || '';
-    document.getElementById('adminTurnstileSecretKey').value = '';
-    document.getElementById('adminTurnstileEnabled').checked = !!settings.enabled;
-    document.getElementById('adminTurnstileSecretStatus').textContent = settings.secret_key_configured ? 'Secret key is configured (hidden). Leave blank to keep it.' : 'No secret key configured. Add both keys before enabling CAPTCHA.';
+    turnstileAdminNode('SiteKey', site).value = settings.site_key || '';
+    turnstileAdminNode('SecretKey', site).value = '';
+    turnstileAdminNode('Enabled', site).checked = !!settings.enabled;
+    turnstileAdminNode('SecretStatus', site).textContent = settings.secret_key_configured
+      ? 'Secret key is configured (hidden). Leave blank to keep it.'
+      : 'No secret key configured. Enter the matching secret to activate this widget. Registration is blocked while CAPTCHA is enabled without a secret.';
     controls.disabled = false;
   } catch (error) {
-    document.getElementById('adminTurnstileSecretStatus').textContent = 'Could not load Turnstile settings. Reopen the Superuser page to retry.';
-    toast('Failed to load Turnstile settings: ' + error.message, 'error');
+    turnstileAdminNode('SecretStatus', site).textContent = 'Could not load Turnstile settings. Reopen the Superuser page to retry.';
+    toast('Failed to load ' + site + ' Turnstile settings: ' + error.message, 'error');
   }
 }
 
-let _adminTurnstileSaving = false;
-async function handleTurnstileSave(event) {
+const _adminTurnstileSaving = new Set();
+async function handleTurnstileSave(event, site = 'taskit') {
   event.preventDefault();
-  if (_adminTurnstileSaving) return;
-  _adminTurnstileSaving = true;
-  const controls = document.getElementById('adminTurnstileControls');
+  if (_adminTurnstileSaving.has(site)) return;
+  _adminTurnstileSaving.add(site);
+  const controls = turnstileAdminNode('Controls', site);
   controls.disabled = true;
   try {
-    const result = await api('PUT', '/admin/turnstile', {
-      site_key: document.getElementById('adminTurnstileSiteKey').value.trim(),
-      secret_key: document.getElementById('adminTurnstileSecretKey').value.trim(),
-      enabled: document.getElementById('adminTurnstileEnabled').checked,
+    const result = await api('PUT', '/admin/turnstile/' + site, {
+      site_key: turnstileAdminNode('SiteKey', site).value.trim(),
+      secret_key: turnstileAdminNode('SecretKey', site).value.trim(),
+      enabled: turnstileAdminNode('Enabled', site).checked,
     });
     if (!result) return;
-    document.getElementById('adminTurnstileSecretKey').value = '';
-    toast('Turnstile settings saved!');
-    await loadTurnstileSettings();
+    turnstileAdminNode('SecretKey', site).value = '';
+    toast((site === 'taskwhack' ? 'TaskWhack!' : 'TaskIt!') + ' Turnstile settings saved!');
+    await loadTurnstileSettings(site);
   } catch (error) {
     controls.disabled = false;
     toast(error.message, 'error');
-  } finally { _adminTurnstileSaving = false; }
+  } finally { _adminTurnstileSaving.delete(site); }
 }
 
 async function loadVapidSettings() {

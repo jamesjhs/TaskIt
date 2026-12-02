@@ -977,6 +977,57 @@ a:hover { text-decoration: underline; }
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
+/* TaskIt's placeholder uses its own classes, independent of marketing styles. */
+#landingPage.taskit-placeholder {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #1e1b4b, #312e81 55%, #4c1d95);
+  color: #fff;
+  line-height: 1.6;
+}
+#landingPage.taskit-placeholder .taskit-placeholder-hero {
+  width: min(760px, calc(100% - 40px));
+  margin: auto;
+  padding: 72px 0;
+  text-align: center;
+}
+#landingPage.taskit-placeholder h1 {
+  margin: 0 0 20px;
+  font-size: clamp(2.5rem, 7vw, 3.5rem);
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -.03em;
+}
+#landingPage .taskit-placeholder-intro { max-width: 590px; margin: 0 auto; color: #e9e2ff; font-size: 1.05rem; }
+#landingPage .taskit-placeholder-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 32px 0 18px; }
+#landingPage .taskit-placeholder-actions > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+#landingPage .taskit-placeholder-primary { background: #fff; color: #5b21b6; }
+#landingPage .taskit-placeholder-primary:hover { background: #ede9fe; }
+#landingPage .taskit-placeholder-actions > .taskit-placeholder-secondary { border-color: #c4b5fd; background: transparent; color: #fff; }
+#landingPage .taskit-placeholder-secondary:hover { background: #ffffff14; }
+#landingPage .taskit-placeholder-note { color: #c4b5fd; font-size: .85rem; }
+#landingPage .taskit-placeholder-footer { padding: 24px 20px; border-top: 1px solid #ffffff24; background: #0f172a80; color: #ddd6fe; text-align: center; font-size: .85rem; }
+#landingPage .taskit-placeholder-footer a { display: inline-block; margin: 0 8px; color: #ddd6fe; text-decoration: none; }
+#landingPage .taskit-placeholder-footer a:hover { text-decoration: underline; }
+#landingPage.taskit-placeholder :is(a, button):focus-visible { outline: 3px solid #facc15; outline-offset: 5px; }
+@media (max-width: 420px) {
+  #landingPage .taskit-placeholder-actions { flex-direction: column; }
+  #landingPage.taskit-placeholder .taskit-placeholder-hero { padding-block: 56px; }
+}
+
 /* =====================================================================
    HOMEPAGE 2.0 — scoped to the public landing page
    ===================================================================== */

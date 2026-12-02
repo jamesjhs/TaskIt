@@ -1,4 +1,5 @@
 import { getBaseUrl, getBrand } from '../branding';
+import { TURNSTILE_PROFILES } from '../turnstile-profiles';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
@@ -1229,8 +1230,13 @@ router.post('/collectibles/seed', (req: Request, res: Response): void => {
 
 // ─── Turnstile / CAPTCHA Settings ────────────────────────────────────────────
 
-router.get('/turnstile', (_req: Request, res: Response): void => {
-  const row = db.prepare("SELECT id, site_key, enabled, updated_at, length(trim(secret_key)) > 0 AS secret_key_configured FROM turnstile_settings WHERE id = 1").get() as {
+router.get(['/turnstile', '/turnstile/:site'], (req: Request, res: Response): void => {
+  const site = req.params.site === undefined ? 'taskit' : routeParam(req.params.site);
+  if (site !== 'taskit' && site !== 'taskwhack') {
+    res.status(400).json({ error: 'Unknown Turnstile site' });
+    return;
+  }
+  const row = db.prepare("SELECT id, site_key, enabled, updated_at, length(trim(secret_key)) > 0 AS secret_key_configured FROM turnstile_settings WHERE id = ?").get(TURNSTILE_PROFILES[site].id) as {
     id: number;
     site_key: string;
     secret_key_configured: number;
@@ -1246,7 +1252,13 @@ router.get('/turnstile', (_req: Request, res: Response): void => {
   res.json({ id: row.id, site_key: row.site_key, enabled: row.enabled, updated_at: row.updated_at, secret_key_configured: !!row.secret_key_configured });
 });
 
-router.put('/turnstile', (req: Request, res: Response): void => {
+router.put(['/turnstile', '/turnstile/:site'], (req: Request, res: Response): void => {
+  const site = req.params.site === undefined ? 'taskit' : routeParam(req.params.site);
+  if (site !== 'taskit' && site !== 'taskwhack') {
+    res.status(400).json({ error: 'Unknown Turnstile site' });
+    return;
+  }
+  const profileId = TURNSTILE_PROFILES[site].id;
   const { site_key, secret_key, enabled } = req.body;
 
   if (typeof site_key !== 'string' || (secret_key !== undefined && typeof secret_key !== 'string') || site_key.length > 2048 || (typeof secret_key === 'string' && secret_key.length > 2048)) {
@@ -1257,7 +1269,15 @@ router.put('/turnstile', (req: Request, res: Response): void => {
     res.status(400).json({ error: 'enabled must be a boolean' });
     return;
   }
-  const current = db.prepare('SELECT secret_key FROM turnstile_settings WHERE id = 1').get() as { secret_key: string } | undefined;
+  const current = db.prepare('SELECT site_key, secret_key FROM turnstile_settings WHERE id = ?').get(profileId) as { site_key: string; secret_key: string } | undefined;
+  if (!current) {
+    res.status(404).json({ error: 'Turnstile settings not found' });
+    return;
+  }
+  if (site_key.trim() !== current.site_key && current.secret_key && !(typeof secret_key === 'string' && secret_key.trim())) {
+    res.status(400).json({ error: 'Enter the matching secret key when changing the site key' });
+    return;
+  }
   const savedSecret = typeof secret_key === 'string' && secret_key.trim() ? secret_key.trim() : (current?.secret_key || '');
   if (enabled && (!site_key.trim() || !savedSecret.trim())) {
     res.status(400).json({ error: 'Both Turnstile keys are required before enabling CAPTCHA' });
@@ -1267,12 +1287,13 @@ router.put('/turnstile', (req: Request, res: Response): void => {
   db.prepare(`
     UPDATE turnstile_settings
     SET site_key = ?, secret_key = ?, enabled = ?, updated_at = ?
-    WHERE id = 1
+    WHERE id = ?
   `).run(
     site_key.trim(),
     savedSecret,
     enabled ? 1 : 0,
-    Date.now()
+    Date.now(),
+    profileId
   );
 
   res.json({ message: 'Turnstile settings updated' });

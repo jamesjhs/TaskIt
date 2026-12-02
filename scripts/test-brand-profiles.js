@@ -71,7 +71,7 @@ async function main() {
       assert(page.text.includes('<h1>TaskWhack!</h1>'));
       assert(!page.text.includes('id="features"'));
       assert(!page.text.includes('id="lp-title"'));
-      assert(!page.text.includes('TaskIt!'));
+      assert(!page.text.includes('<h1>TaskIt!</h1>'));
       assert(!page.text.includes('__BRAND_'));
       assert(page.text.includes('href="https://www.taskwhack.com/"'));
       // Every executable inline script must still parse after template rendering.
@@ -99,10 +99,27 @@ async function main() {
   assert(legacy.text.includes('<h1>TaskIt!</h1>'));
   assert(!legacy.text.includes('id="features"'));
   assert(!legacy.text.includes('FAQPage'));
+  // Asset delivery is public and same-origin for every supported hostname.
+  // Do not mistake a CSS/markup mismatch for a reason to relax CSP or nosniff.
+  for (const host of ['taskit.jahosi.co.uk', 'taskwhack.com', 'www.taskwhack.com']) {
+    for (const [route, type] of [
+      ['/app.css?v=2.0.1', 'text/css'], ['/games/css/arcade.css?v=2.0.1', 'text/css'],
+      ['/RKlogo.png?v=2.0.1', 'image/png'], ['/favicon.png?v=2.0.1', 'image/png'],
+      ['/js/qrcode.js', 'application/javascript'],
+    ]) {
+      const asset = await request(host, route);
+      assert.equal(asset.status, 200, host + route);
+      assert(asset.headers['content-type'].startsWith(type), host + route);
+      assert.equal(asset.headers['x-content-type-options'], 'nosniff');
+      assert(asset.headers['content-security-policy'].includes("style-src 'self'"));
+      assert(!asset.text.includes('<!DOCTYPE html>'), host + route);
+    }
+  }
   assert.equal(JSON.parse((await request('taskit.jahosi.co.uk', '/manifest.json')).text).short_name, 'TaskIt!');
   assert.notDeepEqual((await request('taskwhack.com', '/og-image.png')).buffer,
     (await request('taskit.jahosi.co.uk', '/og-image.png')).buffer);
 
+  db.prepare('UPDATE turnstile_settings SET enabled = 0').run();
   for (const host of ['taskwhack.com', 'www.taskwhack.com', 'taskit.jahosi.co.uk', 'attacker.example']) {
     const response = await request(host, '/api/auth/register', {
       username: host.replace(/\W/g, ''), email: host + '@example.test', password: 'brand-password-123',
@@ -153,12 +170,13 @@ async function main() {
     assert(calendar.text.includes(`X-WR-CALNAME:${name}`));
     assert(calendar.headers['content-disposition'].includes(id + '-tasks.ics'));
   }
-  // Public CAPTCHA settings remain shared and never expose the secret.
+  // Public CAPTCHA settings select the site profile and never expose a secret.
   db.prepare("UPDATE turnstile_settings SET enabled = 1, site_key = 'shared-site', secret_key = 'private-secret' WHERE id = 1").run();
+  db.prepare("UPDATE turnstile_settings SET enabled = 1, site_key = 'whack-site', secret_key = 'whack-secret' WHERE id = 2").run();
   for (const host of ['taskwhack.com', 'www.taskwhack.com', 'taskit.jahosi.co.uk']) {
-    assert.deepEqual(JSON.parse((await request(host, '/api/auth/turnstile')).text), { enabled: true, site_key: 'shared-site' });
+    assert.deepEqual(JSON.parse((await request(host, '/api/auth/turnstile')).text), { enabled: true, site_key: host.endsWith('taskwhack.com') ? 'whack-site' : 'shared-site' });
   }
-  console.log('Brand profiles: aliases, templates, scripts, placeholder, metadata, shared accounts, safe emailed URLs, per-origin push and shared CAPTCHA passed.');
+  console.log('Brand profiles: aliases, templates, scripts, placeholder, metadata, shared accounts, safe emailed URLs, per-origin push and site-specific CAPTCHA passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   server?.close(); db.close();

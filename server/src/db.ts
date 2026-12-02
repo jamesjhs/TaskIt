@@ -3,6 +3,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { DB_PATH as DB_PATH_OVERRIDE, DB_ENCRYPTION_KEY } from './config';
 import { generateGroupName, generateFriendKey } from './wordlists';
+import { TURNSTILE_PROFILES } from './turnstile-profiles';
 
 const DB_PATH = DB_PATH_OVERRIDE || path.join(__dirname, '..', 'taskit.db');
 
@@ -120,7 +121,7 @@ db.exec(`
   );
 
   CREATE TABLE IF NOT EXISTS turnstile_settings (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
+    id INTEGER PRIMARY KEY CHECK (id IN (1, 2)),
     site_key TEXT NOT NULL DEFAULT '',
     secret_key TEXT NOT NULL DEFAULT '',
     enabled INTEGER NOT NULL DEFAULT 0,
@@ -622,17 +623,42 @@ if (!smtpRow) {
   );
 }
 
-// Ensure turnstile_settings has exactly one row (singleton pattern)
+// Migrate the original singleton without changing its saved TaskIt key pair.
+const turnstileSchema = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'turnstile_settings'").get() as { sql: string };
+if (/CHECK\s*\(\s*id\s*=\s*1\s*\)/i.test(turnstileSchema.sql)) {
+  db.transaction(() => {
+    db.exec(`
+      ALTER TABLE turnstile_settings RENAME TO turnstile_settings_legacy;
+      CREATE TABLE turnstile_settings (
+        id INTEGER PRIMARY KEY CHECK (id IN (1, 2)),
+        site_key TEXT NOT NULL DEFAULT '', secret_key TEXT NOT NULL DEFAULT '',
+        enabled INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT INTO turnstile_settings SELECT id, site_key, secret_key, enabled, updated_at FROM turnstile_settings_legacy;
+      DROP TABLE turnstile_settings_legacy;
+    `);
+  })();
+}
+
+// TaskIt retains the existing environment names and any saved configuration.
 const turnstileRow = db.prepare('SELECT id FROM turnstile_settings WHERE id = 1').get();
 if (!turnstileRow) {
   db.prepare(`INSERT INTO turnstile_settings (id, site_key, secret_key, enabled, updated_at)
     VALUES (1, ?, ?, ?, ?)`).run(
-    process.env.TURNSTILE_SITE_KEY || '',
+    process.env.TURNSTILE_SITE_KEY || TURNSTILE_PROFILES.taskit.siteKey,
     process.env.TURNSTILE_SECRET_KEY || '',
     process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY ? 1 : 0,
     Date.now()
   );
 }
+
+// TaskWhack never inherits TaskIt's secret. Until its own secret is entered,
+// registration fails closed; an administrator can explicitly disable CAPTCHA.
+db.prepare(`INSERT OR IGNORE INTO turnstile_settings (id, site_key, secret_key, enabled, updated_at)
+  VALUES (2, ?, ?, 1, ?)`).run(
+  process.env.TASKWHACK_TURNSTILE_SITE_KEY || TURNSTILE_PROFILES.taskwhack.siteKey,
+  process.env.TASKWHACK_TURNSTILE_SECRET_KEY || '', Date.now()
+);
 
 // Ensure vapid_settings has exactly one row (singleton pattern)
 const vapidRow = db.prepare('SELECT id FROM vapid_settings WHERE id = 1').get();

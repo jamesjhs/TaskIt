@@ -9,7 +9,7 @@ A task management web application with a Node.js/TypeScript server, web frontend
 One deployment and database serve both brands. `taskwhack.com` and
 `www.taskwhack.com` show **TaskWhack!**, with the full marketing homepage.
 The existing TaskIt domain keeps **TaskIt!**, with a placeholder homepage and
-sign-in access. Accounts, tasks, groups and administrator settings are shared.
+sign-in access. Accounts, tasks and groups are shared. Turnstile settings are separate for each brand.
 
 The TaskWhack public homepage is `public/taskwhack-homepage.html`, served
 verbatim on both TaskWhack hosts. Its copy, metadata, structured data, FAQ answers
@@ -37,8 +37,9 @@ For deployment:
    and security configuration. TaskWhack email/invite links use the exact
    supported hostname used for the request. Both TaskWhack hosts use
    `https://www.taskwhack.com` as their search canonical URL.
-3. Add `taskwhack.com` to the existing Turnstile widget's authorised hostnames.
-   Its site/secret pair and Admin settings are shared by both brands.
+3. In Admin → Superuser → Turnstile / CAPTCHA, enter the matching secret for
+   each site's existing widget. TaskWhack uses its own configuration shared by
+   `taskwhack.com` and `www.taskwhack.com`; TaskIt keeps its existing settings.
 4. Rebuild and restart the server. Serve the frontend through Express so the
    brand templates are rendered; a static-only deployment is insufficient.
 
@@ -88,7 +89,7 @@ Run `npm test` for the full suite, including domain-profile regression tests.
 - User feedback submission with in-app admin replies
 - Self-service account deletion (GDPR right to erasure)
 - Admin panel: stats dashboard, SMTP configuration, user management with last-seen ordering, locked accounts, user reports, feedback management
-- **Turnstile configuration** — Admin → Superuser → Turnstile / CAPTCHA lets administrators edit the site key, replace the secret key, and enable or disable registration CAPTCHA. `.env` keys seed the settings when the database is first created; saved changes apply immediately and persist across restarts. The secret remains hidden; leaving it blank keeps the current key.
+- **Turnstile configuration** — Admin → Superuser → Turnstile / CAPTCHA has independent TaskIt/Jahosi and TaskWhack forms. Both TaskWhack domains share its widget; neither site inherits the other's secret. Existing TaskIt settings survive migration. Secret fields are write-only, blank means retain, and changing a site key requires the matching new secret. New TaskWhack registration fails closed until its secret is entered or CAPTCHA is explicitly disabled. See [the configuration guide](TURNSTILE_ADMIN_GUIDE.md).
 - **Separate backups** — Admin → Superuser → Import / Export provides independent database, collection images, and game folder downloads and restores. Database downloads require a new 12–256 character password and confirmation; restore requires the same password. The portable plaintext SQLite snapshot is compressed and encrypted with AES-256-GCM using a scrypt-derived key, independently of `DB_ENCRYPTION_KEY`. Passwords are not stored. Restores preserve the server's storage encryption and require the same database table/column schema, then sign you out. Image and game backups are unencrypted TaskIt `.taskit.gz` archives of `public/collectables` and `server/games`; each restore replaces only that folder. Keep all three files for full recovery. Uploads and decompressed backups are limited to 192 MB; folder exports allow up to 96 MB of file contents and 20,000 files. Database restores run in a transaction; folder restores validate and stage the files before replacing the folder.
 - **Database encryption** — full SQLite file encryption at rest via SQLCipher (set `DB_ENCRYPTION_KEY` env var)
 - **Gamification Engine** — XP enabled by default with a Profile opt-out, overall level progression, XP breakdown by skill, dynamic titles, personal achievements, streak tracking, and freeze mechanic (see below)

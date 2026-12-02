@@ -284,7 +284,7 @@ When `NODE_ENV=production`, `server/src/config.ts` performs a startup readiness 
 **Engine:** `better-sqlite3-multiple-ciphers` (SQLite 3 + SQLCipher)  
 **Default path:** `server/taskit.db`  
 **Pragmas set at startup:** `journal_mode = WAL`, `foreign_keys = ON`  
-**Key type convention:** All primary keys are UUID (TEXT) except `smtp_settings.id` (INTEGER = 1, singleton), `turnstile_settings.id` (INTEGER = 1, singleton), `site_settings.key` (TEXT, keyed by setting name), and junction table composite PKs.  
+**Key type convention:** All primary keys are UUID (TEXT) except `smtp_settings.id` (INTEGER = 1, singleton), `turnstile_settings.id` (INTEGER: 1 = TaskIt/Jahosi, 2 = TaskWhack), `site_settings.key` (TEXT, keyed by setting name), and junction table composite PKs.
 **Timestamp convention:** All `*_at` columns store Unix milliseconds (JavaScript `Date.now()`).
 
 ---
@@ -582,13 +582,15 @@ Created automatically on startup for new and existing databases. A partial uniqu
 #### `turnstile_settings`
 | Column | Type | Notes |
 |---|---|---|
-| `id` | INTEGER PK | Always 1 (singleton pattern) |
+| `id` | INTEGER PK | 1 = TaskIt/Jahosi; 2 = TaskWhack (both hostnames) |
 | `site_key` | TEXT NOT NULL DEFAULT `''` | Cloudflare Turnstile site key for CAPTCHA widget |
 | `secret_key` | TEXT NOT NULL DEFAULT `''` | Cloudflare Turnstile secret key for server-side verification |
 | `enabled` | INTEGER NOT NULL DEFAULT 0 | 0 = CAPTCHA disabled; 1 = enforced on registration |
 | `updated_at` | INTEGER NOT NULL DEFAULT 0 | Unix ms when settings were last modified |
 
 **Note:** The `secret_key` is never exposed to the client. Only `site_key` and `enabled` are returned by the public `/api/auth/turnstile` endpoint. Server-side verification always uses the secret key directly from the database.
+
+The automatic singleton migration preserves every existing TaskIt value in row 1. Row 2 starts with the supplied TaskWhack public key and no inherited secret; registration fails closed until that secret is entered or its CAPTCHA is explicitly disabled. Admin reads expose only whether a secret exists. Environment values seed missing rows only.
 
 #### `site_settings`
 | Column | Type | Notes |
@@ -1007,10 +1009,10 @@ Attached to `req.user` by `authMiddleware`.
 **Turnstile CAPTCHA Integration:**
 | Component | Details |
 |---|---|
-| `verifyTurnstileToken(token, secret)` | POSTs to Cloudflare Siteverify with the saved widget secret and a ten-second timeout; returns `{ success, errorCodes }`. Validates token type and maximum length before sending. |
+| `verifyTurnstileToken(token, secret, req)` | POSTs to Cloudflare Siteverify with the saved widget secret and a ten-second timeout; returns `{ success, errorCodes }`. Validates token type/length and an approved request hostname before sending; requires `success=true`, action `signup`, and the exact frontend hostname. Production does not allow loopback hostnames. |
 | Token verification | Occurs **before** user creation. Failed or expired tokens return 400; missing saved keys, rejected secrets, or service outages return 503. Enabled CAPTCHA is never bypassed because an environment secret is missing. |
 | Disabled CAPTCHA | When `turnstile_settings.enabled=0`, registration accepts requests without token and skips verification. |
-| Database check | Reads enabled status and the saved site/secret key pair from `turnstile_settings`; the public settings endpoint exposes only the site key and enabled status. Environment values seed the initial row. |
+| Database check | Reads enabled status and the saved site/secret key pair from `turnstile_settings`; the public settings endpoint exposes only the site key and enabled status. The request Host selects row 1 or row 2; environment values seed missing rows. |
 
 ---
 
@@ -1180,8 +1182,8 @@ Requires both `authMiddleware` + `adminMiddleware`.
 |---|---|
 | `GET /smtp` | Returns SMTP settings (omits `pass`) |
 | `PUT /smtp` | Updates SMTP settings (empty pass = keep existing) |
-| `GET /turnstile` | Returns Turnstile settings (omits `secret_key` for security) |
-| `PUT /turnstile` | Updates Turnstile site key, secret key, and enabled status |
+| `GET /turnstile/:site` | Returns settings for `taskit` or `taskwhack`, omitting the secret. Legacy `/turnstile` selects TaskIt. |
+| `PUT /turnstile/:site` | Updates only that site; a blank secret retains its current value. Changing the site key requires a matching replacement secret. Legacy `/turnstile` selects TaskIt. |
 | `GET /arcade-games` | Lists all arcade game registrations for admin management |
 | `POST /arcade-games` | Creates an arcade game registration; validates achievement key, game ID, sort order, enabled flag, and safe script path |
 | `PATCH /arcade-games/:id` | Updates arcade game metadata/configuration |

@@ -770,7 +770,7 @@
       </div>
     </div>
     <div class="tab-group" style="margin-bottom:20px">
-      <button onclick="showAdminTab('smtp')" id="adminTabSmtp" class="tab-btn active">SMTP</button>
+      <button id="adminTabSmtp" class="tab-btn active">Superuser</button>
       <button onclick="showAdminTab('users')" id="adminTabUsers" class="tab-btn">👥 Users</button>
       <button onclick="showAdminTab('feedback')" id="adminTabFeedback" class="tab-btn">Feedback</button>
       <button onclick="showAdminTab('gamify')" id="adminTabGamify" class="tab-btn">🎮 Gamify</button>
@@ -841,6 +841,75 @@
               <button type="submit" class="btn btn-primary">Save VAPID Settings</button>
             </div>
           </form>
+        </div>
+      </details>
+      <details id="adminTurnstileDrawer" class="card admin-collapsible" style="margin-bottom:16px">
+        <summary class="admin-collapsible-summary"><span>Turnstile / CAPTCHA</span></summary>
+        <div style="padding-top:12px">
+          <p style="margin-bottom:12px">Initially loaded from TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env when the database is created. Saved changes apply immediately to registration.</p>
+          <form id="adminTurnstileForm">
+            <fieldset id="adminTurnstileControls" disabled style="border:0;padding:0;min-width:0">
+              <div class="form-group">
+                <label for="adminTurnstileSiteKey">Site key</label>
+                <input id="adminTurnstileSiteKey" type="text" class="input" maxlength="2048" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="adminTurnstileSecretKey">Secret key</label>
+                <input id="adminTurnstileSecretKey" type="password" class="input" maxlength="2048" autocomplete="new-password" placeholder="leave blank to keep current" />
+              </div>
+              <p id="adminTurnstileSecretStatus" style="font-size:.82rem;color:#6b7280;margin-bottom:12px" role="status"></p>
+              <div class="form-group" style="display:flex;align-items:center;gap:8px">
+                <input id="adminTurnstileEnabled" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed" />
+                <label for="adminTurnstileEnabled" style="margin:0">Enable Turnstile CAPTCHA for registration</label>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Turnstile Settings</button>
+            </fieldset>
+          </form>
+        </div>
+      </details>
+      <details id="adminBackupsDrawer" class="card admin-collapsible" style="margin-bottom:16px">
+        <summary class="admin-collapsible-summary">
+          <span>Import / Export</span>
+        </summary>
+        <div style="padding-top:12px">
+          <p style="margin-bottom:16px">Download and restore each component separately. Restoring replaces the selected component. Keep all three backups together for a complete recovery.</p>
+          <fieldset id="adminBackupControls" style="border:0;padding:0;min-width:0">
+            <div class="card" style="margin-bottom:16px">
+              <h2>Database</h2>
+              <p>All users, tasks, settings, collection records and game registrations. The backup contains an unencrypted SQLite snapshot protected by a separate encryption password. Collection images and game files are backed up separately.</p>
+              <p>Set a password before downloading; enter that same password before restoring. Use 12–256 characters. The server does not save this password.</p>
+              <form data-backup-kind="database" data-backup-action="export" style="margin-top:12px">
+                <div class="form-group"><label for="databaseExportPassword">New backup encryption password</label><input id="databaseExportPassword" type="password" class="input" autocomplete="new-password" required minlength="12" maxlength="256" /></div>
+                <div class="form-group"><label for="databaseExportConfirm">Confirm backup password</label><input id="databaseExportConfirm" type="password" class="input" autocomplete="new-password" required minlength="12" maxlength="256" /></div>
+                <button class="btn btn-primary" type="submit">Download database</button>
+              </form>
+              <form data-backup-kind="database" data-backup-action="restore" style="margin-top:16px">
+                <div class="form-group"><label for="databaseBackupFile">Database backup file</label><input id="databaseBackupFile" type="file" accept=".enc" required /></div>
+                <div class="form-group"><label for="databaseRestorePassword">Backup encryption password</label><input id="databaseRestorePassword" type="password" class="input" autocomplete="off" required minlength="12" maxlength="256" /></div>
+                <button class="btn btn-secondary" type="submit">Restore database</button>
+              </form>
+              <p style="margin-top:12px">Restore requires a backup with the same database schema. After restoring, sign in using an account from that backup.</p>
+            </div>
+            <div class="card" style="margin-bottom:16px">
+              <h2>Collection images</h2>
+              <p>All files and subfolders in the collection images folder. Collection records are included in the database backup.</p>
+              <form data-backup-kind="images" data-backup-action="export" style="margin-top:12px"><button class="btn btn-primary" type="submit">Download collection images</button></form>
+              <form data-backup-kind="images" data-backup-action="restore" style="margin-top:16px">
+                <div class="form-group"><label for="imagesBackupFile">Collection images backup file</label><input id="imagesBackupFile" type="file" accept=".gz" required /></div>
+                <button class="btn btn-secondary" type="submit">Restore collection images</button>
+              </form>
+            </div>
+            <div class="card" style="margin-bottom:16px">
+              <h2>Game folder</h2>
+              <p>The complete game folder, including scripts, pages, icons and assets. Game registrations and settings are included in the database backup.</p>
+              <form data-backup-kind="games" data-backup-action="export" style="margin-top:12px"><button class="btn btn-primary" type="submit">Download game folder</button></form>
+              <form data-backup-kind="games" data-backup-action="restore" style="margin-top:16px">
+                <div class="form-group"><label for="gamesBackupFile">Game folder backup file</label><input id="gamesBackupFile" type="file" accept=".gz" required /></div>
+                <button class="btn btn-secondary" type="submit">Restore game folder</button>
+              </form>
+            </div>
+          </fieldset>
+          <p id="adminBackupStatus" role="status" aria-live="polite"></p>
         </div>
       </details>
     </div>
@@ -6505,6 +6574,66 @@ function showAdminTab(tab) {
   if (tab === 'gamify') { loadXpEvents(); loadCollectiblesAdmin(); loadArcadeSettings(); loadAdminArcadeGames(); }
 }
 
+document.getElementById('adminTabSmtp').addEventListener('click', () => showAdminTab('smtp'));
+document.getElementById('adminTurnstileForm').addEventListener('submit', handleTurnstileSave);
+document.querySelectorAll('[data-backup-kind]').forEach(form => {
+  form.addEventListener('submit', event => adminTransferBackup(event, form.dataset.backupKind, form.dataset.backupAction));
+});
+let _adminBackupBusy = false;
+async function adminTransferBackup(event, kind, action) {
+  event.preventDefault();
+  if (_adminBackupBusy) return;
+  const status = document.getElementById('adminBackupStatus');
+  const controls = document.getElementById('adminBackupControls');
+  const passwordField = kind === 'database' ? document.getElementById(action === 'export' ? 'databaseExportPassword' : 'databaseRestorePassword') : null;
+  const password = passwordField ? passwordField.value : '';
+  if (kind === 'database' && action === 'export' && password !== document.getElementById('databaseExportConfirm').value) {
+    toast('Backup passwords do not match.', 'error'); return;
+  }
+  const file = action === 'restore' ? document.getElementById(kind + 'BackupFile').files[0] : null;
+  if (action === 'restore' && !file) { toast('Select a backup file.', 'error'); return; }
+  if (file && file.size > 192 * 1024 * 1024) { toast('Backup files must be 192 MB or smaller.', 'error'); return; }
+  const label = { database: 'database', images: 'collection images', games: 'game folder' }[kind];
+  if (action === 'restore' && !window.confirm('Replace the current ' + label + ' with this backup? This cannot be undone.' + (kind === 'database' ? ' You will be signed out after restoring.' : ''))) return;
+  _adminBackupBusy = true;
+  controls.disabled = true;
+  status.textContent = action === 'export' ? 'Preparing download…' : 'Restoring backup…';
+  try {
+    const headers = { Authorization: 'Bearer ' + token, 'Content-Type': action === 'export' ? 'application/json' : 'application/octet-stream' };
+    if (kind === 'database' && action === 'restore') headers['X-Backup-Password'] = btoa(String.fromCharCode(...new TextEncoder().encode(password)));
+    const response = await fetch('/api/admin/backups/' + kind + '/' + action, { method: 'POST', headers, body: action === 'export' ? JSON.stringify({ password }) : file });
+    if (response.status === 401) { logout(); throw new Error('Please sign in again.'); }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || 'Backup request failed (HTTP ' + response.status + ').');
+    }
+    if (action === 'export') {
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'taskit-' + kind + '-' + new Date().toISOString().slice(0, 10) + (kind === 'database' ? '.db.enc' : '.taskit.gz');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status.textContent = 'Backup downloaded. Keep it in a safe place.';
+    } else {
+      status.textContent = 'Backup restored.';
+      event.target.reset();
+      if (kind === 'database') logout();
+    }
+    if (passwordField) passwordField.value = '';
+    if (kind === 'database') document.getElementById('databaseExportConfirm').value = '';
+    toast(action === 'export' ? 'Backup downloaded.' : 'Backup restored.' + (kind === 'database' ? ' Sign in using an account from the backup.' : ''));
+  } catch (error) {
+    status.textContent = error.message;
+    toast(error.message, 'error');
+  } finally {
+    _adminBackupBusy = false;
+    controls.disabled = false;
+  }
+}
+
 async function loadAdminPage() {
   loadAdminStats();
   try {
@@ -6518,6 +6647,47 @@ async function loadAdminPage() {
     document.getElementById('smtpPass').value = '';
   } catch (err) { toast('Failed to load SMTP settings: ' + err.message, 'error'); }
   loadVapidSettings();
+  loadTurnstileSettings();
+}
+
+async function loadTurnstileSettings() {
+  const controls = document.getElementById('adminTurnstileControls');
+  controls.disabled = true;
+  try {
+    const settings = await api('GET', '/admin/turnstile');
+    if (!settings) return;
+    document.getElementById('adminTurnstileSiteKey').value = settings.site_key || '';
+    document.getElementById('adminTurnstileSecretKey').value = '';
+    document.getElementById('adminTurnstileEnabled').checked = !!settings.enabled;
+    document.getElementById('adminTurnstileSecretStatus').textContent = settings.secret_key_configured ? 'Secret key is configured (hidden). Leave blank to keep it.' : 'No secret key configured. Add both keys before enabling CAPTCHA.';
+    controls.disabled = false;
+  } catch (error) {
+    document.getElementById('adminTurnstileSecretStatus').textContent = 'Could not load Turnstile settings. Reopen the Superuser page to retry.';
+    toast('Failed to load Turnstile settings: ' + error.message, 'error');
+  }
+}
+
+let _adminTurnstileSaving = false;
+async function handleTurnstileSave(event) {
+  event.preventDefault();
+  if (_adminTurnstileSaving) return;
+  _adminTurnstileSaving = true;
+  const controls = document.getElementById('adminTurnstileControls');
+  controls.disabled = true;
+  try {
+    const result = await api('PUT', '/admin/turnstile', {
+      site_key: document.getElementById('adminTurnstileSiteKey').value.trim(),
+      secret_key: document.getElementById('adminTurnstileSecretKey').value.trim(),
+      enabled: document.getElementById('adminTurnstileEnabled').checked,
+    });
+    if (!result) return;
+    document.getElementById('adminTurnstileSecretKey').value = '';
+    toast('Turnstile settings saved!');
+    await loadTurnstileSettings();
+  } catch (error) {
+    controls.disabled = false;
+    toast(error.message, 'error');
+  } finally { _adminTurnstileSaving = false; }
 }
 
 async function loadVapidSettings() {

@@ -10,14 +10,19 @@ const db = require('../server/dist/db').default;
 const express = require('express');
 const mail = require('../server/dist/services/mail');
 const originalFetch = global.fetch;
+const jwt = require('jsonwebtoken');
 let server;
 
 async function main() {
   let emails = 0, calls = 0, expectedSecret = 'saved-secret';
   let validation = { success: true }, networkFailure = false;
   mail.sendMagicLink = async () => { emails++; };
-  db.prepare('UPDATE turnstile_settings SET site_key = ?, secret_key = ?, enabled = 1 WHERE id = 1')
-    .run('saved-site-key', expectedSecret);
+  const seeded = db.prepare('SELECT site_key, secret_key, enabled FROM turnstile_settings WHERE id = 1').get();
+  assert.equal(seeded.site_key, process.env.TURNSTILE_SITE_KEY);
+  assert.equal(seeded.secret_key, process.env.TURNSTILE_SECRET_KEY);
+  assert.equal(seeded.enabled, 1);
+  db.prepare('INSERT INTO users (id, username, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run('turnstile-admin', 'turnstile-admin', 'admin@example.test', 'unused', 'admin', Date.now());
   global.fetch = async (url, options) => {
     if (url !== 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return originalFetch(url, options);
     calls++;
@@ -30,9 +35,31 @@ async function main() {
   };
   const app = express(); app.use(express.json());
   app.use('/api/auth', require('../server/dist/routes/auth').default);
+  app.use('/api/admin', require('../server/dist/routes/admin').default);
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;
+  const adminUrl = `http://127.0.0.1:${server.address().port}/api/admin/turnstile`;
+  const adminHeaders = { Authorization: 'Bearer ' + jwt.sign({ id: 'turnstile-admin', token_version: 0 }, process.env.JWT_SECRET), 'Content-Type': 'application/json' };
+  async function saveSettings(body, status = 200) {
+    const response = await originalFetch(adminUrl, { method: 'PUT', headers: adminHeaders, body: JSON.stringify(body) });
+    const data = await response.json();
+    assert.equal(response.status, status, JSON.stringify(data));
+  }
+  assert.equal((await originalFetch(adminUrl)).status, 401);
+  await saveSettings({ site_key: ' saved-site-key ', secret_key: ' saved-secret ', enabled: true });
+  const adminSettings = await (await originalFetch(adminUrl, { headers: adminHeaders })).json();
+  assert.equal(adminSettings.site_key, 'saved-site-key');
+  assert.equal(adminSettings.secret_key_configured, true);
+  assert(!('secret_key' in adminSettings));
+  assert(!JSON.stringify(adminSettings).includes(expectedSecret));
+  await saveSettings({ site_key: 'saved-site-key', secret_key: '', enabled: false });
+  await saveSettings({ site_key: 'saved-site-key', enabled: true });
+  assert.equal(db.prepare('SELECT secret_key FROM turnstile_settings WHERE id = 1').get().secret_key, expectedSecret);
+  await saveSettings({ site_key: '', secret_key: '', enabled: true }, 400);
+  await saveSettings({ site_key: 'saved-site-key', secret_key: {}, enabled: true }, 400);
+  await saveSettings({ site_key: 'saved-site-key', secret_key: '', enabled: 'false' }, 400);
+  await saveSettings({ site_key: 'x'.repeat(2049), secret_key: '', enabled: false }, 400);
   let counter = 0;
   async function register(token, status) {
     const username = 'captcha-user-' + (++counter);
@@ -50,7 +77,7 @@ async function main() {
   await register('valid-token', 201);
   assert.equal(emails, 1);
   expectedSecret = 'updated-secret';
-  db.prepare('UPDATE turnstile_settings SET secret_key = ? WHERE id = 1').run(expectedSecret);
+  await saveSettings({ site_key: 'saved-site-key', secret_key: expectedSecret, enabled: true });
   await register('another-valid-token', 201);
   const beforeMissing = calls;
   await register('', 400);
@@ -72,7 +99,31 @@ async function main() {
   await register('', 201);
   assert.equal(calls, beforeIncomplete, 'Explicitly disabled CAPTCHA needs no verification');
   assert.equal(emails, 3);
-  console.log('Turnstile verification: saved key pair, key updates, token validation, expired tokens, outages, and disabled CAPTCHA passed.');
+  // Form loading never reveals the saved secret, and saving preserves a blank secret.
+  const vm = require('node:vm');
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/index.html'), 'utf8');
+  const nodes = Object.fromEntries(['adminTurnstileControls', 'adminTurnstileSiteKey', 'adminTurnstileSecretKey', 'adminTurnstileEnabled', 'adminTurnstileSecretStatus'].map(id => [id, { value: '', checked: false, disabled: false, textContent: '' }]));
+  const context = vm.createContext({ document: { getElementById: id => nodes[id] }, toast() {}, api: async (method, route, body) => {
+    const response = await originalFetch(`http://127.0.0.1:${server.address().port}/api${route}`, { method, headers: adminHeaders, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json(); if (!response.ok) throw Error(result.error); return result;
+  } });
+  vm.runInContext(html.slice(html.indexOf('async function loadTurnstileSettings()'), html.indexOf('async function loadVapidSettings()')), context);
+  await context.loadTurnstileSettings();
+  assert.equal(nodes.adminTurnstileSiteKey.value, 'saved-site-key');
+  assert.equal(nodes.adminTurnstileSecretKey.value, '');
+  assert.equal(nodes.adminTurnstileControls.disabled, false);
+  nodes.adminTurnstileSecretKey.value = 'replacement-secret';
+  nodes.adminTurnstileEnabled.checked = true;
+  await context.handleTurnstileSave({ preventDefault() {} });
+  assert.equal(nodes.adminTurnstileSecretKey.value, '');
+  assert.equal(db.prepare('SELECT secret_key FROM turnstile_settings WHERE id = 1').get().secret_key, 'replacement-secret');
+  await context.handleTurnstileSave({ preventDefault() {} });
+  assert.equal(db.prepare('SELECT secret_key FROM turnstile_settings WHERE id = 1').get().secret_key, 'replacement-secret');
+  context.api = async () => { throw Error('Settings outage'); };
+  await context.loadTurnstileSettings();
+  assert.equal(nodes.adminTurnstileControls.disabled, true, 'Failed loads cannot overwrite saved settings');
+  assert.match(nodes.adminTurnstileSecretStatus.textContent, /Could not load/);
+  console.log('Turnstile: environment seeding, admin controls, hidden/retained secrets, live key changes, validation, registration verification and form recovery passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   global.fetch = originalFetch;

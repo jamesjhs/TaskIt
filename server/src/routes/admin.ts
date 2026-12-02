@@ -11,6 +11,7 @@ import { getVapidFromDb, reconfigureWebpush } from '../webpush-config';
 import { routeParam } from '../http';
 import { listGameFiles, resolveGameScript, withGameRevisions, GAMES_PUBLIC_DIR } from '../services/arcade-games';
 import { sendPromotionalEmail } from '../services/mail';
+import backupRoutes from './backups';
 
 /** Absolute path to the server-side PNG icons directory. */
 const COLLECTABLES_DIR = path.resolve(__dirname, '..', '..', '..', 'public', 'collectables');
@@ -128,6 +129,7 @@ function normaliseArcadeGamePayload(body: Request['body'], partial = false): Arc
 const router = Router();
 
 router.use(authMiddleware, adminMiddleware);
+router.use('/backups', backupRoutes);
 
 interface SmtpSettings {
   id: number;
@@ -1225,29 +1227,36 @@ router.post('/collectibles/seed', (req: Request, res: Response): void => {
 // ─── Turnstile / CAPTCHA Settings ────────────────────────────────────────────
 
 router.get('/turnstile', (_req: Request, res: Response): void => {
-  const row = db.prepare('SELECT id, site_key, secret_key, enabled, updated_at FROM turnstile_settings WHERE id = 1').get() as Omit<{
+  const row = db.prepare("SELECT id, site_key, enabled, updated_at, length(trim(secret_key)) > 0 AS secret_key_configured FROM turnstile_settings WHERE id = 1").get() as {
     id: number;
     site_key: string;
-    secret_key: string;
+    secret_key_configured: number;
     enabled: number;
     updated_at: number;
-  }, 'secret_key'> | undefined;
+  } | undefined;
   if (!row) {
     res.status(404).json({ error: 'Turnstile settings not found' });
     return;
   }
   // Never send the secret key to the client
-  res.json({ id: row.id, site_key: row.site_key, enabled: row.enabled, updated_at: row.updated_at });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ id: row.id, site_key: row.site_key, enabled: row.enabled, updated_at: row.updated_at, secret_key_configured: !!row.secret_key_configured });
 });
 
 router.put('/turnstile', (req: Request, res: Response): void => {
   const { site_key, secret_key, enabled } = req.body;
 
-  if (typeof site_key !== 'string' || typeof secret_key !== 'string') {
-    res.status(400).json({ error: 'site_key and secret_key must be strings' });
+  if (typeof site_key !== 'string' || (secret_key !== undefined && typeof secret_key !== 'string') || site_key.length > 2048 || (typeof secret_key === 'string' && secret_key.length > 2048)) {
+    res.status(400).json({ error: 'Turnstile keys must be strings of at most 2048 characters' });
     return;
   }
-  if (enabled && (!site_key.trim() || !secret_key.trim())) {
+  if (typeof enabled !== 'boolean' && enabled !== 0 && enabled !== 1) {
+    res.status(400).json({ error: 'enabled must be a boolean' });
+    return;
+  }
+  const current = db.prepare('SELECT secret_key FROM turnstile_settings WHERE id = 1').get() as { secret_key: string } | undefined;
+  const savedSecret = typeof secret_key === 'string' && secret_key.trim() ? secret_key.trim() : (current?.secret_key || '');
+  if (enabled && (!site_key.trim() || !savedSecret.trim())) {
     res.status(400).json({ error: 'Both Turnstile keys are required before enabling CAPTCHA' });
     return;
   }
@@ -1257,8 +1266,8 @@ router.put('/turnstile', (req: Request, res: Response): void => {
     SET site_key = ?, secret_key = ?, enabled = ?, updated_at = ?
     WHERE id = 1
   `).run(
-    site_key,
-    secret_key,
+    site_key.trim(),
+    savedSecret,
     enabled ? 1 : 0,
     Date.now()
   );

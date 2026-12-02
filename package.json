@@ -31,7 +31,8 @@
     "test:registration-turnstile": "node scripts/test-registration-turnstile.js",
     "test:turnstile-verification": "npm run build -w server && node scripts/test-turnstile-verification.js",
     "test:task-rewards": "npm run build -w server && node scripts/test-task-rewards.js",
-    "test:games": "npm run build -w server && node scripts/test-game-packages.js"
+    "test:games": "npm run build -w server && node scripts/test-game-packages.js",
+    "test:backups": "npm run build -w server && node scripts/test-backups.js"
   },
   "engines": {
     "node": "26.x"

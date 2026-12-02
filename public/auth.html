@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, follow" />
+  <meta name="description" content="__BRAND_DESCRIPTION__" />
+  <title>Sign in | __BRAND_NAME__</title>
+  <link rel="canonical" href="__BRAND_URL__/" />
+  <link rel="icon" href="/favicon.png" />
+  <link rel="stylesheet" href="/auth.css" />
+  <script src="/js/auth.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="/">Back to homepage</a>
+    <h1>__BRAND_NAME__</h1>
+    <p>Sign in to your account or create one to get started.</p>
+    <nav aria-label="Account access">
+      <button type="button" data-mode="login">Sign in</button>
+      <button type="button" data-mode="register">Create account</button>
+    </nav>
+    <p id="message" role="status" aria-live="polite"></p>
+    <form id="accessForm">
+      <h2 id="heading">Sign in</h2>
+      <label id="usernameField" hidden>Username<input name="username" autocomplete="username" maxlength="50" /></label>
+      <label id="emailField">Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+      <label id="passwordField">Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required /></label>
+      <label id="confirmField" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" /></label>
+      <label id="otpField" hidden>Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" /></label>
+      <div id="captcha"></div>
+      <p id="captchaStatus" role="status"></p>
+      <button type="submit" id="submit">Sign in</button>
+    </form>
+    <div class="alternatives">
+      <button type="button" data-mode="magic">Email me a sign-in link</button>
+      <button type="button" data-mode="forgot">Forgot password?</button>
+    </div>
+    <p>Signing in stores your session on this device. Sign out when using a shared device.</p>
+    <footer><a href="/privacy-policy.html">Privacy policy</a> · <a href="/user-guide.html">User guide</a> · <a href="https://www.taskwhack.com/">Discover TaskWhack!</a></footer>
+    <noscript>JavaScript is required to sign in.</noscript>
+  </main>
+</body>
+</html>

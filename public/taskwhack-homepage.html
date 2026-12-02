@@ -126,7 +126,7 @@
       "name": "Does TaskWhack! work offline or need an app store?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No app store is required. Use TaskWhack! in a browser or install it as a PWA on a supported device. The app shell can be cached, but live tasks need a connection to the server. Installation and browser notification support vary by browser and device."
+        "text": "No app store is required. Use TaskWhack! in a browser or install it as a PWA on a supported device. A connection is required to sign in and use the app. Installation and browser notification support vary by browser and device."
       }
     },
     {
@@ -159,16 +159,37 @@
     </nav>
   </header>
 
-  <section class="lp-hero lp-wrap" id="lp-content" tabindex="-1" aria-labelledby="lp-title">
+  <section class="lp-hero" id="lp-content" tabindex="-1" aria-labelledby="lp-title">
+    <div class="lp-hero-float lp-float-xp" aria-hidden="true">⭐ +50 XP earned!</div>
+    <div class="lp-hero-float lp-float-achievement" aria-hidden="true">🏆 Achievement unlocked!</div>
+    <div class="lp-hero-float lp-float-streak" aria-hidden="true">🔥 Keep your streak going!</div>
     <div class="lp-hero-copy">
+      <img class="lp-hero-logo" src="/RKlogo.png" width="900" height="900" alt="TaskWhack! checklist with a star and tick" decoding="async" fetchpriority="high" />
       <p class="lp-eyebrow">Free task management. Shared wins.</p>
       <h1 id="lp-title">Get things done.<br /><span>Level up together.</span></h1>
       <p class="lp-intro">A free task manager for your life and the people you share it with. Organise routines, share the work, and turn completed tasks into XP, achievements and friendly competition.</p>
       <div class="lp-actions lp-hero-actions"><a href="/app?auth=register" class="lp-button lp-button-primary">Start your next win</a><a href="#how-it-works" class="lp-button lp-button-secondary">See how it works</a></div>
       <p class="lp-reassurance">Free to use. No subscription. Gamification optional.</p>
+      <div class="lp-hero-badges"><span>📱 Installable web app</span><span>🎮 Gamification optional</span><span>🤝 Personal &amp; shared tasks</span></div>
       <div class="lp-device-note"><span aria-hidden="true">▣</span> In your browser. On your home screen. In your corner.</div>
     </div>
 
+  </section>
+
+  <div class="lp-benefit-strip"><ul class="lp-wrap" aria-label="At a glance"><li><span aria-hidden="true">✓</span> Personal &amp; shared tasks</li><li><span aria-hidden="true">✓</span> XP &amp; leaderboards</li><li><span aria-hidden="true">✓</span> Reminders &amp; calendar feeds</li><li><span aria-hidden="true">✓</span> Installable web app</li></ul></div>
+
+  <section class="lp-section lp-wrap" id="how-it-works" aria-labelledby="lp-how-title">
+    <div class="lp-section-head"><p class="lp-eyebrow">Less remembering. More doing.</p><h2 id="lp-how-title">Life doesn’t fit into<br />one kind of to-do list.</h2><p>Daily routines, once-in-a-while jobs, and big ambitions all need a place. TaskWhack! gives each one the right kind of space.</p></div>
+    <div class="lp-modes">
+      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">↻</span><h3>Keep life ticking</h3><p>Give tasks a due date. Set routines to repeat automatically when you complete them. Break bigger jobs into subtasks.</p><div class="lp-example"><span class="lp-small-label">Scheduled &amp; recurring tasks</span><strong>Put the bins out</strong><span>Every week · Our home</span></div></article>
+      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">◷</span><h3>Remember the occasional</h3><p>No fixed schedule? Sporadic tasks show when you last did something, so those easy-to-forget jobs stay on your radar.</p><div class="lp-example"><span class="lp-small-label">Sporadic tasks</span><strong>Clean the oven</strong><span>See how long since it was last done</span></div></article>
+      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">⚑</span><h3>Make room for “one day”</h3><p>Keep long-term goals outside your active queue. When you’re ready, give a goal a deadline and turn intention into action.</p><div class="lp-example"><span class="lp-small-label">Long-term goals</span><strong>Learn a new language</strong><span>A big ambition, without a deadline yet</span></div></article>
+    </div>
+  </section>
+
+  <section class="lp-showcase" aria-labelledby="lp-showcase-title">
+    <div class="lp-wrap lp-split">
+      <div class="lp-section-head"><p class="lp-eyebrow">See it in action</p><h2 id="lp-showcase-title">Small steps.<br />Real momentum.</h2><p>A clear view of what’s next, with a little encouragement along the way. Try ticking off the illustrative tasks to see your progress grow.</p><a href="/app?auth=register" class="lp-button lp-button-light">Start your own list</a></div>
     <div class="lp-demo-area">
       <div class="lp-demo" aria-labelledby="lp-demo-heading">
         <div class="lp-demo-top"><span class="lp-demo-brand">TaskWhack!</span><span class="lp-pill">Interactive example</span></div>
@@ -185,16 +206,6 @@
       </div>
       <p class="lp-demo-caption">Real features, illustrative tasks. Your list, your pace.</p>
     </div>
-  </section>
-
-  <div class="lp-benefit-strip"><ul class="lp-wrap" aria-label="At a glance"><li><span aria-hidden="true">✓</span> Personal &amp; shared tasks</li><li><span aria-hidden="true">✓</span> XP &amp; leaderboards</li><li><span aria-hidden="true">✓</span> Reminders &amp; calendar feeds</li><li><span aria-hidden="true">✓</span> Installable web app</li></ul></div>
-
-  <section class="lp-section lp-wrap" id="how-it-works" aria-labelledby="lp-how-title">
-    <div class="lp-section-head"><p class="lp-eyebrow">Less remembering. More doing.</p><h2 id="lp-how-title">Life doesn’t fit into<br />one kind of to-do list.</h2><p>Daily routines, once-in-a-while jobs, and big ambitions all need a place. TaskWhack! gives each one the right kind of space.</p></div>
-    <div class="lp-modes">
-      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">↻</span><h3>Keep life ticking</h3><p>Give tasks a due date. Set routines to repeat automatically when you complete them. Break bigger jobs into subtasks.</p><div class="lp-example"><span class="lp-small-label">Scheduled &amp; recurring tasks</span><strong>Put the bins out</strong><span>Every week · Our home</span></div></article>
-      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">◷</span><h3>Remember the occasional</h3><p>No fixed schedule? Sporadic tasks show when you last did something, so those easy-to-forget jobs stay on your radar.</p><div class="lp-example"><span class="lp-small-label">Sporadic tasks</span><strong>Clean the oven</strong><span>See how long since it was last done</span></div></article>
-      <article class="lp-mode"><span class="lp-icon" aria-hidden="true">⚑</span><h3>Make room for “one day”</h3><p>Keep long-term goals outside your active queue. When you’re ready, give a goal a deadline and turn intention into action.</p><div class="lp-example"><span class="lp-small-label">Long-term goals</span><strong>Learn a new language</strong><span>A big ambition, without a deadline yet</span></div></article>
     </div>
   </section>
 
@@ -218,7 +229,7 @@
     <details><summary>How do I get started?</summary><p>Create a free account, verify your email address, and add your first task. You can use TaskWhack! straight from your browser, then invite friends or create a group when you want to collaborate.</p></details>
     <details><summary>Can I use it without the game elements?</summary><p>Yes. Gamification starts enabled, and you can disable it in Profile. This stops new XP and collectible drops, preserves existing progress, and keeps the core task features available.</p></details>
     <details><summary>Who can see my tasks?</summary><p>Personal tasks are visible only to their creator in the app. Selecting a group shares a task with that group’s members. Group members can edit shared tasks; deletion is restricted to the task creator or a group admin.</p></details>
-    <details><summary>Does TaskWhack! work offline or need an app store?</summary><p>No app store is required. Use TaskWhack! in a browser or install it as a PWA on a supported device. The app shell can be cached, but live tasks need a connection to the server. Installation and browser notification support vary by browser and device.</p></details>
+    <details><summary>Does TaskWhack! work offline or need an app store?</summary><p>No app store is required. Use TaskWhack! in a browser or install it as a PWA on a supported device. A connection is required to sign in and use the app. Installation and browser notification support vary by browser and device.</p></details>
     <details><summary>How does the competition work?</summary><p>With gamification enabled, eligible completions earn XP towards your overall level and task-type skills. Connect with friends to compare XP on friends leaderboards, or use group leaderboards. Collectible drops are random, and rewards are not guaranteed for every task.</p></details>
   </div></section>
 

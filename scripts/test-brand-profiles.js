@@ -51,6 +51,8 @@ function request(host, pathname, body, token, extraHeaders = {}) {
 }
 
 async function main() {
+  db.prepare('INSERT INTO users (id, username, email, password_hash, created_at, email_verified) VALUES (?, ?, ?, ?, ?, 1)').run('asset-reader', 'asset-reader', 'reader@example.test', 'unused', Date.now());
+  const assetToken = require('jsonwebtoken').sign({ id: 'asset-reader', token_version: 0 }, process.env.JWT_SECRET, { expiresIn: '1h' });
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   for (const host of ['taskwhack.com', 'www.taskwhack.com', 'TASKWHACK.COM:443']) {
@@ -83,7 +85,7 @@ async function main() {
     for (const pathname of ['/user-guide.html', '/privacy-policy.html', '/games/arcade-game-guide.html',
       '/arcade-game-guide.html', '/games/labyrinth/labyrinth.html', '/labyrinth/labyrinth.html',
       '/games/js/game-labyrinth.js', '/llms.txt', '/sitemap.xml', '/robots.txt', '/sw.js']) {
-      const page = await request(host, pathname);
+      const page = await request(host, pathname, undefined, assetToken);
       assert.equal(page.status, 200, pathname);
       assert(!page.text.includes('__BRAND_'), pathname);
       assert(!page.text.includes('TaskIt!'), pathname);
@@ -94,8 +96,8 @@ async function main() {
     assert.equal(manifest.scope, '/');
   }
   const legacy = await request('taskit.jahosi.co.uk', '/');
-  assert(legacy.text.includes('Our homepage is taking a break'));
-  assert(legacy.text.includes('placeholderSignInBtn'));
+  assert(legacy.text.includes('id="accessForm"'));
+  assert(!legacy.text.includes('function loadAdminPage'));
   assert(legacy.text.includes('<h1>TaskIt!</h1>'));
   assert(!legacy.text.includes('id="features"'));
   assert(!legacy.text.includes('FAQPage'));

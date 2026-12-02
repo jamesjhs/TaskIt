@@ -2698,6 +2698,15 @@
       "examples": [
         1877
       ]
+    },
+    {
+      "file": "public/js/auth.js",
+      "kind": "dynamic-script-element",
+      "line": "const loader = document.createElement('script');",
+      "count": 1,
+      "examples": [
+        53
+      ]
     }
   ]
 }

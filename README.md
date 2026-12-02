@@ -8,8 +8,7 @@ A task management web application with a Node.js/TypeScript server, web frontend
 
 One deployment and database serve both brands. `taskwhack.com` and
 `www.taskwhack.com` show **TaskWhack!**, with the full marketing homepage.
-The existing TaskIt domain keeps **TaskIt!**, with a placeholder homepage and
-sign-in access. Accounts, tasks and groups are shared. Turnstile settings are separate for each brand.
+The existing TaskIt domain keeps **TaskIt!**, with a minimal sign-in homepage. Accounts, tasks, groups and administrator settings are shared.
 
 The TaskWhack public homepage is `public/taskwhack-homepage.html`, served
 verbatim on both TaskWhack hosts. Its copy, metadata, structured data, FAQ answers
@@ -23,10 +22,35 @@ service worker and discovery files use explicit `__BRAND_*__` template values,
 rendered by Express. The app shell contains no marketing homepage. Existing
 root URLs carrying auth, invitation, referral, task or page parameters continue
 to open the app; public visits (including tracking parameters) get the static
-homepage. PWA startup uses `/app`, and the service worker caches the public page
-and app shell separately.
+homepage. PWA startup uses `/app`. Protected pages and resources require a
+network connection; the service worker does not retain application code offline.
 The internal `TaskItArcade` API, browser storage keys and repository name remain
 stable for compatibility.
+
+Public entry points serve `public/auth.html` and its small authentication-only
+script instead of the application shell. Sign-in (including OTP and email links)
+exchanges a verified bearer token at `POST /api/auth/asset-session` for a
+host-only, HttpOnly, SameSite=Strict cookie (Secure in production). This cookie
+only authorizes application documents and assets; API requests still require
+bearer authorization. Each asset request rechecks account existence, verification,
+lock state and token version. Ordinary accounts receive the shell without the
+main administrator interface and implementation; the current database role
+controls this, including after demotion. Admin APIs independently enforce roles.
+Application CSS, QR code helpers, games and collectible artwork require sign-in.
+The shared utility stylesheet remains public for the user guide and privacy page;
+those pages load no JavaScript.
+New static resources are private unless explicitly added to the public allowlist.
+Protected responses use `private, no-store`. Signing out clears the asset cookie,
+local session and service-worker caches, then unloads the application.
+
+When deploying this change, restart Express and purge any reverse-proxy/CDN
+caches of old HTML, scripts and game assets. Route these requests through Express;
+do not expose `public/` or `server/games/public/` through a separate static server.
+The new service worker deletes legacy caches when it activates. Previously
+retrieved copies cannot be recalled from users or disconnected installations.
+Client code remains inspectable by authorized users; secrets and security checks
+must remain on the server.
+
 
 For deployment:
 
@@ -37,9 +61,8 @@ For deployment:
    and security configuration. TaskWhack email/invite links use the exact
    supported hostname used for the request. Both TaskWhack hosts use
    `https://www.taskwhack.com` as their search canonical URL.
-3. In Admin → Superuser → Turnstile / CAPTCHA, enter the matching secret for
-   each site's existing widget. TaskWhack uses its own configuration shared by
-   `taskwhack.com` and `www.taskwhack.com`; TaskIt keeps its existing settings.
+3. Add `taskwhack.com` to the existing Turnstile widget's authorised hostnames.
+   Its site/secret pair and Admin settings are shared by both brands.
 4. Rebuild and restart the server. Serve the frontend through Express so the
    brand templates are rendered; a static-only deployment is insufficient.
 
@@ -89,7 +112,7 @@ Run `npm test` for the full suite, including domain-profile regression tests.
 - User feedback submission with in-app admin replies
 - Self-service account deletion (GDPR right to erasure)
 - Admin panel: stats dashboard, SMTP configuration, user management with last-seen ordering, locked accounts, user reports, feedback management
-- **Turnstile configuration** — Admin → Superuser → Turnstile / CAPTCHA has independent TaskIt/Jahosi and TaskWhack forms. Both TaskWhack domains share its widget; neither site inherits the other's secret. Existing TaskIt settings survive migration. Secret fields are write-only, blank means retain, and changing a site key requires the matching new secret. New TaskWhack registration fails closed until its secret is entered or CAPTCHA is explicitly disabled. See [the configuration guide](TURNSTILE_ADMIN_GUIDE.md).
+- **Turnstile configuration** — Admin → Superuser → Turnstile / CAPTCHA lets administrators edit the site key, replace the secret key, and enable or disable registration CAPTCHA. `.env` keys seed the settings when the database is first created; saved changes apply immediately and persist across restarts. The secret remains hidden; leaving it blank keeps the current key.
 - **Separate backups** — Admin → Superuser → Import / Export provides independent database, collection images, and game folder downloads and restores. Database downloads require a new 12–256 character password and confirmation; restore requires the same password. The portable plaintext SQLite snapshot is compressed and encrypted with AES-256-GCM using a scrypt-derived key, independently of `DB_ENCRYPTION_KEY`. Passwords are not stored. Restores preserve the server's storage encryption and require the same database table/column schema, then sign you out. Image and game backups are unencrypted TaskIt `.taskit.gz` archives of `public/collectables` and `server/games`; each restore replaces only that folder. Keep all three files for full recovery. Uploads and decompressed backups are limited to 192 MB; folder exports allow up to 96 MB of file contents and 20,000 files. Database restores run in a transaction; folder restores validate and stage the files before replacing the folder.
 - **Database encryption** — full SQLite file encryption at rest via SQLCipher (set `DB_ENCRYPTION_KEY` env var)
 - **Gamification Engine** — XP enabled by default with a Profile opt-out, overall level progression, XP breakdown by skill, dynamic titles, personal achievements, streak tracking, and freeze mechanic (see below)

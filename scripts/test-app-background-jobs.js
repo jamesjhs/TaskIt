@@ -14,6 +14,7 @@ const context = vm.createContext({
   document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
   clearStoredAuth() {}, localStorage: {}, sessionStorage: {}, unlockedArcadeKeys: new Set(),
   closeArcade() {}, closeDetailModal() {},
+  fetch: async () => ({}), window: { location: { replace() {} } },
 });
 vm.runInContext(html.slice(html.indexOf('let _appBackgroundIntervals ='), html.indexOf('async function initApp()')), context);
 vm.runInContext(html.slice(html.indexOf('function logout()'), html.indexOf('function goToAuth(')), context);

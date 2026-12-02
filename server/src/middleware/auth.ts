@@ -19,6 +19,18 @@ declare global {
   }
 }
 
+export function verifyAuthToken(token: string): AuthPayload {
+  const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as AuthPayload;
+  const user = db.prepare(
+    'SELECT locked_until, token_version, email_verified, role FROM users WHERE id = ?'
+  ).get(payload.id) as { locked_until: number | null; token_version: number | null; email_verified: number; role: string } | undefined;
+  if (!user || !user.email_verified || (user.locked_until && user.locked_until > Date.now()) ||
+      typeof payload.token_version !== 'number' || payload.token_version !== (user.token_version ?? 0)) {
+    throw new Error('Invalid or expired token');
+  }
+  return { ...payload, role: user.role };
+}
+
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

@@ -21,3 +21,18 @@ export function renderBrandAsset(filename: string, brand: BrandProfile): string 
   };
   return source.replace(/__BRAND_(NAME|ID|URL|DESCRIPTION|TAGLINE)__/g, (_match, key: string) => values[key]);
 }
+
+// Omit administrator markup and implementation for ordinary accounts. Keep the
+// empty view container because shared navigation toggles every view by its ID.
+export function renderApplication(brand: BrandProfile, isAdmin: boolean): string {
+  const source = renderBrandAsset('index.html', brand);
+  if (isAdmin) return source;
+  const adminPage = /<!-- ===== ADMIN PAGE ===== -->[\s\S]*?(?=<div id="progressPage")/;
+  const adminScript = /\/\/ ========== Admin Panel ==========[\s\S]*?(?=\/\/ ========== Notifications ==========)/;
+  if (!adminPage.test(source) || !adminScript.test(source)) {
+    throw new Error('Application template is missing administrator section boundaries');
+  }
+  return source
+    .replace(adminPage, '<div id="adminPage" class="view hidden"></div>\n  ')
+    .replace(adminScript, '');
+}

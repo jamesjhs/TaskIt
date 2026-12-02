@@ -8,8 +8,7 @@ A task management web application with a Node.js/TypeScript server, web frontend
 
 One deployment and database serve both brands. `taskwhack.com` and
 `www.taskwhack.com` show **TaskWhack!**, with the full marketing homepage.
-The existing TaskIt domain keeps **TaskIt!**, with a placeholder homepage and
-sign-in access. Accounts, tasks, groups and administrator settings are shared.
+The existing TaskIt domain keeps **TaskIt!**, with a minimal sign-in homepage. Accounts, tasks, groups and administrator settings are shared.
 
 The TaskWhack public homepage is `public/taskwhack-homepage.html`, served
 verbatim on both TaskWhack hosts. Its copy, metadata, structured data, FAQ answers
@@ -23,10 +22,35 @@ service worker and discovery files use explicit `__BRAND_*__` template values,
 rendered by Express. The app shell contains no marketing homepage. Existing
 root URLs carrying auth, invitation, referral, task or page parameters continue
 to open the app; public visits (including tracking parameters) get the static
-homepage. PWA startup uses `/app`, and the service worker caches the public page
-and app shell separately.
+homepage. PWA startup uses `/app`. Protected pages and resources require a
+network connection; the service worker does not retain application code offline.
 The internal `TaskItArcade` API, browser storage keys and repository name remain
 stable for compatibility.
+
+Public entry points serve `public/auth.html` and its small authentication-only
+script instead of the application shell. Sign-in (including OTP and email links)
+exchanges a verified bearer token at `POST /api/auth/asset-session` for a
+host-only, HttpOnly, SameSite=Strict cookie (Secure in production). This cookie
+only authorizes application documents and assets; API requests still require
+bearer authorization. Each asset request rechecks account existence, verification,
+lock state and token version. Ordinary accounts receive the shell without the
+main administrator interface and implementation; the current database role
+controls this, including after demotion. Admin APIs independently enforce roles.
+Application CSS, QR code helpers, games and collectible artwork require sign-in.
+The shared utility stylesheet remains public for the user guide and privacy page;
+those pages load no JavaScript.
+New static resources are private unless explicitly added to the public allowlist.
+Protected responses use `private, no-store`. Signing out clears the asset cookie,
+local session and service-worker caches, then unloads the application.
+
+When deploying this change, restart Express and purge any reverse-proxy/CDN
+caches of old HTML, scripts and game assets. Route these requests through Express;
+do not expose `public/` or `server/games/public/` through a separate static server.
+The new service worker deletes legacy caches when it activates. Previously
+retrieved copies cannot be recalled from users or disconnected installations.
+Client code remains inspectable by authorized users; secrets and security checks
+must remain on the server.
+
 
 For deployment:
 

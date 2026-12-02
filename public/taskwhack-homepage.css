@@ -1,4 +1,5 @@
 /* Public TaskWhack homepage. All marketing content lives in the HTML source. */
+:root { --lp-divider-gold: #fbbf24; }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 body { margin: 0; color: #22213b; background: #fff; font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -69,7 +70,7 @@ img { display: block; max-width: 100%; }
 .lp-demo-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; background: #faf8ff; color: #625e77; font-size: .65rem; }
 .lp-demo-bottom button { background: none; border: 0; padding: 4px; color: #6d28d9; font-size: .7rem; font-weight: 700; }
 .lp-demo-caption { text-align: center; margin-top: 16px; color: #625e77; font-size: .72rem; }
-.lp-benefit-strip { border-block: 1px solid #eee8f6; background: #fbfaff; }
+.lp-benefit-strip { border-block: 3px solid var(--lp-divider-gold); background: #fbfaff; }
 .lp-benefit-strip ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 24px; padding: 22px 0; list-style: none; }
 .lp-benefit-strip li { font-size: .8rem; font-weight: 650; }
 .lp-benefit-strip li > span { color: #7c3aed; margin-right: 6px; }
@@ -87,7 +88,7 @@ img { display: block; max-width: 100%; }
 .lp-small-label { color: #6d28d9; font-size: .67rem; font-weight: 750; }
 .lp-example strong { margin-block: 12px 6px; font-size: .87rem; }
 .lp-example > span:last-child { color: #625e77; font-size: .78rem; }
-.lp-together, .lp-anywhere { padding-block: 80px; background: #faf8ff; border-block: 1px solid #f0ebf8; }
+.lp-together, .lp-anywhere { padding-block: 80px; background: #faf8ff; border-block: 3px solid var(--lp-divider-gold); }
 .lp-split { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 80px; }
 .lp-shared-example { padding: 28px; border: 1px solid #e1d6f5; border-radius: 16px; background: #fff; box-shadow: 0 12px 40px #4c1d9508; }
 .lp-example-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
@@ -135,7 +136,7 @@ img { display: block; max-width: 100%; }
 .lp-faq-list summary::after { content: "+"; position: absolute; right: 4px; top: 20px; font-size: 1.3rem; color: #7c3aed; }
 .lp-faq-list details[open] summary::after { content: "−"; }
 .lp-faq-list details p { padding: 0 36px 26px 0; color: #625e77; font-size: .9rem; }
-.lp-final { padding-block: 80px; background: #2e1065; color: #fff; text-align: center; }
+.lp-final { padding-block: 80px; border-block: 3px solid var(--lp-divider-gold); background: #2e1065; color: #fff; text-align: center; }
 .lp-final .lp-eyebrow { color: #c4b5fd; }
 .lp-final h2 { margin: 20px 0 16px; }
 .lp-final h2 + p { color: #ddd6fe; margin-bottom: 28px; }

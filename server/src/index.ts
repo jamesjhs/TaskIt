@@ -1,5 +1,5 @@
 import { getBrand } from './branding';
-import { renderBrandAsset } from './brand-assets';
+import { renderBrandAsset, renderApplication } from './brand-assets';
 import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import fs from 'fs';
@@ -9,6 +9,8 @@ import jwt from 'jsonwebtoken';
 import db from './db'; // initialize database
 import { APP_VERSION, CORS_ORIGIN, JWT_SECRET, PORT, TRUST_PROXY } from './config';
 import { routeParam } from './http';
+import { authMiddleware, verifyAuthToken } from './middleware/auth';
+import { assetAuth, assetToken, createAssetSession, clearAssetSession } from './middleware/asset-auth';
 import { reconfigureWebpush } from './webpush-config';
 import { startScheduler } from './services/scheduler';
 
@@ -325,7 +327,9 @@ app.use('/api/auth/register', authEmailLimiter);
 app.use('/api/auth/magic-link', authEmailLimiter);
 app.use('/api/auth/forgot-password', authEmailLimiter);
 app.use('/api/auth/reset-password', authEmailLimiter);
-app.use('/api/auth', authRoutes);
+app.post('/api/auth/asset-session', authReadLimiter, authMiddleware, createAssetSession);
+app.delete('/api/auth/asset-session', clearAssetSession);
+app.use('/api/auth', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, authRoutes);
 app.use('/api/promote', authReadLimiter, promoteRoutes);
 app.use('/api/groups', authenticatedLimiter, groupRoutes);
 app.use('/api/tasks', authenticatedLimiter, taskRoutes);
@@ -351,8 +355,21 @@ app.get('/sw.js', (req, res) => {
 // Render the original source templates before the static middleware can serve
 // them. Both / and /index.html use the same handler as the SPA fallback.
 function sendApp(req: Request, res: Response): void {
-  res.setHeader('Cache-Control', 'no-cache');
-  res.type('html').send(renderBrandAsset('index.html', getBrand(req)));
+  const sendSignIn = () => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.vary('Cookie');
+    res.vary('Authorization');
+    res.type('html').send(renderBrandAsset('auth.html', getBrand(req)));
+  };
+  // Public entry points contain authentication UI only, never the SPA source.
+  try {
+    if (req.query.token || req.query.resetToken) { sendSignIn(); return; }
+    req.user = verifyAuthToken(assetToken(req));
+  } catch { sendSignIn(); return; }
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.vary('Cookie');
+  res.vary('Authorization');
+  res.type('html').send(renderApplication(getBrand(req), req.user.role === 'admin'));
 }
 // Public copy and SEO metadata are served verbatim from their static source.
 // Existing emailed and shared links still reach the app's token/invite handlers.
@@ -365,7 +382,12 @@ app.get(['/', '/index.html'], staticLimiter, (req, res) => {
   }
   sendApp(req, res);
 });
-app.get('/app', staticLimiter, sendApp);
+app.get(['/app', '/app/*path'], staticLimiter, sendApp);
+app.get('/auth.html', staticLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.type('html').send(renderBrandAsset('auth.html', getBrand(req)));
+});
+app.get('/howto.html', (_req, res) => { res.redirect('/user-guide.html'); });
 app.get('/og-image.png', staticLimiter, (req, res) => {
   const filename = getBrand(req).id === 'taskwhack' ? 'taskwhack-og-image.png' : 'og-image.png';
   res.setHeader('Cache-Control', 'no-cache');
@@ -389,6 +411,23 @@ for (const [filename, contentType] of [
 // important when the server runs behind a reverse proxy or CDN that presents
 // all upstream clients under a single IP address.
 // Only games/public is web-accessible; server-side files stay private.
+// Default-deny resource serving: new files are private unless explicitly public.
+const publicFiles = new Set([
+  '/taskwhack-homepage.html', '/taskwhack-homepage.css', '/auth.css', '/tailwind.css',
+  '/js/auth.js', '/js/taskwhack-homepage.js', '/favicon.png', '/apple-touch-icon.png',
+  '/og-image.png', '/taskwhack-og-image.png', '/android.png', '/RKlogo.png',
+]);
+app.use(staticLimiter, (req, res, next) => {
+  let pathname: string;
+  try { pathname = decodeURIComponent(req.path); } catch { res.sendStatus(400); return; }
+  // Never serve the raw shell through encoded/case variants or static indexes.
+  if (/(^|[\\/])index\.html/i.test(pathname)) { res.sendStatus(404); return; }
+  if (publicFiles.has(pathname) || /^\/icons\/[a-zA-Z0-9_-]+\.png$/.test(pathname)) {
+    next();
+    return;
+  }
+  assetAuth(req, res, next);
+});
 const gamesPublicDir = path.join(__dirname, '..', 'games', 'public');
 for (const [filename, contentType, routes] of [
   ['games/arcade-game-guide.html', 'text/html', ['/arcade-game-guide.html', '/games/arcade-game-guide.html']],
@@ -396,23 +435,25 @@ for (const [filename, contentType, routes] of [
   ['games/js/game-labyrinth.js', 'application/javascript', ['/js/game-labyrinth.js', '/games/js/game-labyrinth.js']],
 ] as const) {
   app.get([...routes], staticLimiter, (req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.type(contentType).send(renderBrandAsset(filename, getBrand(req)));
   });
 }
 const gameAssets = express.static(gamesPublicDir, {
-  setHeaders: (res) => { res.setHeader('Cache-Control', 'no-cache'); },
+  setHeaders: (res) => { res.setHeader('Cache-Control', 'private, no-store'); },
 });
 app.use('/games', staticLimiter, gameAssets, (_req, res) => { res.sendStatus(404); });
 // Compatibility for cached clients and existing links, without duplicate files.
-app.use('/labyrinth', staticLimiter, express.static(path.join(gamesPublicDir, 'labyrinth')));
+app.use('/labyrinth', staticLimiter, express.static(path.join(gamesPublicDir, 'labyrinth'), { setHeaders: res => { res.setHeader('Cache-Control', 'private, no-store'); } }));
 app.get(/^\/js\/(game-[a-zA-Z0-9_-]+\.js)$/, staticLimiter, (req, res, next) => {
   const filename = routeParam(req.params[0]);
   res.sendFile(path.join(gamesPublicDir, 'js', filename), err => { if (err) next(err); });
 });
 
 app.use(staticLimiter, express.static(path.join(__dirname, '..', '..', 'public'), {
+  index: false,
   setHeaders: (res, filePath) => {
+    if (res.getHeader('Cache-Control') === 'private, no-store') return;
     if (filePath.endsWith('.html')) {
       // Always revalidate HTML shells/pages so clients pick up new asset
       // fingerprints immediately, even when the Service Worker has been bypassed
@@ -433,7 +474,7 @@ app.use(staticLimiter, express.static(path.join(__dirname, '..', '..', 'public')
       res.setHeader('Cache-Control', 'no-cache');
     } else if (filePath.endsWith('.js')) {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Cache-Control', 'no-cache');
     } else {
       // Images, fonts, manifests and other static assets — allow caching with
       // revalidation so browsers and CDNs can serve them efficiently without
@@ -444,7 +485,7 @@ app.use(staticLimiter, express.static(path.join(__dirname, '..', '..', 'public')
 }));
 
 // SPA fallback
-app.get(/.*/, generalLimiter, sendApp);
+app.use((_req, res) => { res.sendStatus(404); });
 
 startScheduler();
 

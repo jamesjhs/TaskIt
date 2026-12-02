@@ -83,7 +83,7 @@ let fixtureGameId;
   const gameRows=await get('/api/gamification/arcade/games');
   const wrapperSource=fs.readFileSync(path.join(gamesRoot,'js/arcade-wrapper.js'),'utf8');
   const catalogueSource=wrapperSource.slice(wrapperSource.indexOf('function setArcadeCatalogue'),wrapperSource.indexOf('window.TaskItArcade ='));
-  const cardSource=addPage.slice(addPage.indexOf('function renderArcadeGameCards('),addPage.indexOf('async function handleGamifToggle'));
+  const cardSource=addPage.slice(addPage.indexOf('function setArcadeGameIcon(element, icon)'),addPage.indexOf('async function handleGamifToggle'));
   const iconHelpers=addPage.slice(addPage.indexOf('function arcadeGameIconMarkup(icon)'),addPage.indexOf('function renderAdminArcadeGameList()'));
   class CardElement { constructor(){this.children=[];this.dataset={};} replaceChildren(...children){this.children=children;} appendChild(child){this.children.push(child);} append(...children){this.children.push(...children);} }
   const gameContainer=new CardElement();
@@ -135,7 +135,7 @@ let fixtureGameId;
   await move('missing','up',404);
   // Render the actual list function to verify numbering and script-independent controls.
   const page = fs.readFileSync(path.join(root,'public/index.html'),'utf8');
-  const renderSource = page.slice(page.indexOf('function arcadeGameIconMarkup(icon)'),page.indexOf('async function adminMoveArcadeGame'));
+  const renderSource = page.slice(page.indexOf('function setArcadeGameIcon(element, icon)'), page.indexOf('function renderArcadeGameCards(')) + page.slice(page.indexOf('function arcadeGameIconMarkup(icon)'),page.indexOf('async function adminMoveArcadeGame'));
   const list = {innerHTML:'',dataset:{},addEventListener(){}};
   const toggleInput = {checked:false,disabled:false};
   const uiDocument = {body:{},activeElement:toggleInput,getElementById:id=>id==='adminArcadeGamesList'?list:{value:'',focus(){}}};
@@ -291,7 +291,7 @@ let fixtureGameId;
   assert.equal(edited.title,'Inline title');assert.equal(edited.subtitle,'Inline description');assert.equal(edited.scriptPath,bundled[0]);
   assert.match(edited.icon,/^\/games\/icons\/[a-f0-9-]+\.png$/);assert.equal(uiContext._adminArcadeDrafts.size,0);
   assert(list.innerHTML.includes('class="arcade-game-png"'));
-  const imageResponse=await fetch(`http://localhost:${port}${edited.icon}`);assert.equal(imageResponse.status,200);assert(imageResponse.headers.get('content-type').includes('image/png'));
+  const imageResponse=await fetch(`http://localhost:${port}${edited.icon}`,{headers});assert.equal(imageResponse.status,200);assert(imageResponse.headers.get('content-type').includes('image/png'));
   vm.runInContext('adminEditArcadeGame(toggleId)',uiContext);
   draft=uiContext._adminArcadeDrafts.get(placeholder.id);draft.scriptPath='';
   await vm.runInContext('adminSaveArcadeRow(toggleId)',uiContext);
@@ -323,7 +323,7 @@ let fixtureGameId;
   assert.match(fixtureGameId, /^g_[a-f0-9]{32}$/);
   const added = (await get('/api/gamification/arcade/games')).find(game => game.gameId === fixtureGameId);
   assert(added); assert.equal(added.achievementKey, 'game_' + fixtureGameId);
-  for (const filename of ['main.js', 'helper.js', 'style.css', 'data.json']) assert.equal((await fetch(`http://localhost:${port}/games/${path.basename(fixture)}/${filename}`)).status, 200);
+  for (const filename of ['main.js', 'helper.js', 'style.css', 'data.json']) assert.equal((await fetch(`http://localhost:${port}/games/${path.basename(fixture)}/${filename}`,{headers})).status, 200);
 
   // Exercise the actual browser loader: dependency execution must precede mount.
   const context = { window: { location: { origin: `http://localhost:${port}`, href: `http://localhost:${port}/` } }, URL, Map, console, document: {} };

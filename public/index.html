@@ -2602,6 +2602,11 @@ function logout() {
   document.getElementById('appPage').classList.add('hidden');
   document.getElementById('authPage').classList.remove('hidden');
   document.getElementById('landingPage').classList.add('hidden');
+  void (async () => {
+    await fetch('/api/auth/asset-session', { method: 'DELETE', cache: 'no-store' }).catch(() => {});
+    if ('caches' in window) await Promise.all((await caches.keys()).map(key => caches.delete(key)));
+    window.location.replace('/auth.html');
+  })();
 }
 
 function goToAuth(tab) {
@@ -3025,7 +3030,7 @@ async function initApp() {
     document.getElementById('profileAvatar').textContent = (currentUser.username || '?')[0].toUpperCase();
     const localeSelect = document.getElementById('profileLocale');
     if (localeSelect) localeSelect.value = currentUser.locale || 'en-GB';
-    if (currentUser.role === 'admin') {
+    if (currentUser.role === 'admin' && typeof loadAdminPage === 'function') {
       document.getElementById('navAdmin').classList.remove('hidden');
     } else {
       document.getElementById('navAdmin').classList.add('hidden');
@@ -3073,7 +3078,7 @@ async function initApp() {
   // Background-load gamification state so the strip and streak panel work immediately;
   // then offer the arcade name setup.
   loadGamificationProfile().then(async () => {
-    if (_arcadePreviewRequest) {
+    if (_arcadePreviewRequest && typeof launchAdminArcadePreview === 'function') {
       await launchAdminArcadePreview();
       return;
     }
@@ -3474,6 +3479,7 @@ window.addEventListener('popstate', event => {
 });
 
 function showPage(page, options = {}) {
+  if (page === 'admin' && typeof loadAdminPage !== 'function') page = 'tasks';
   if (!APP_PAGES.includes(page)) page = 'tasks';
   const previousPage = currentAppPage;
   currentAppPage = page;
@@ -5776,6 +5782,18 @@ function renderGamificationProfile(profile, streaks) {
   }
 }
 
+function setArcadeGameIcon(element, icon) {
+  if (!element) return;
+  element.replaceChildren();
+  if (/^\/games\/icons\/[a-f0-9-]+\.png$/.test(icon) || /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(icon)) {
+    const image = document.createElement('img');
+    image.src = icon;
+    image.alt = '';
+    image.className = 'arcade-game-png';
+    element.appendChild(image);
+  } else element.textContent = '🎮';
+}
+
 function renderArcadeGameCards(achievements, isAdmin) {
   const earnedCount = achievements.filter(achievement => achievement.unlockedAt).length;
   const keys = ARCADE_GAME_ORDER.slice(0, isAdmin ? ARCADE_GAME_ORDER.length : earnedCount);
@@ -7089,18 +7107,6 @@ function arcadeGameIconMarkup(icon) {
     return '<img src="' + escHtml(icon) + '" class="arcade-game-png" alt="" />';
   }
   return '🎮';
-}
-
-function setArcadeGameIcon(element, icon) {
-  if (!element) return;
-  element.replaceChildren();
-  if (/^\/games\/icons\/[a-f0-9-]+\.png$/.test(icon) || /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(icon)) {
-    const image = document.createElement('img');
-    image.src = icon;
-    image.alt = '';
-    image.className = 'arcade-game-png';
-    element.appendChild(image);
-  } else element.textContent = '🎮';
 }
 
 function renderAdminArcadeGameList() {
@@ -8488,6 +8494,7 @@ document.addEventListener('click', function(e) {
 // ========== Bootstrap ==========
 (async function() {
   const params = new URLSearchParams(window.location.search);
+  if (!token || !currentUser) { window.location.replace('/auth.html' + window.location.search); return; }
   const magicToken = params.get('token');
   const inviteToken = params.get('invite');
   const friendToken = params.get('friend');

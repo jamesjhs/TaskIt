@@ -14,13 +14,13 @@
  *   • 4×4 grid of bug holes.  55-second base timer.
  *   • Regular bugs (🐛) appear for ~1.8 s — clicking awards +1 point.
  *   • Golden bugs (✨) appear less often — clicking awards +3 points
- *     and adds 5 bonus seconds to the timer.  Their spawn rate slowly
- *     decreases as the game progresses (−1 weight per 10 elapsed seconds,
- *     floor of 5).
+ *     and adds up to 5 bonus seconds to the timer. Golden bugs become
+ *     rarer and their time bonus drops to 1 second as difficulty rises.
  *   • System errors (💀) appear occasionally — clicking deducts 10 points
  *     AND applies a 5-second time penalty.
  *   • Bugs that are not clicked in time simply disappear.
- *   • Spawn rate ramps up linearly: +5 % speed every 30 seconds of play.
+ *   • Every 15 seconds, spawns speed up, bugs hide sooner, and system
+ *     errors become more common. Extra time never resets difficulty.
  *
  * CSS classes are defined in app.css under the .wab-* namespace.
  */
@@ -36,7 +36,7 @@
 
   /**
    * Bug type definitions.
-   *   weight    — relative spawn probability (must sum to TOTAL_WEIGHT below).
+   *   weight    — initial relative spawn probability.
    *   duration  — milliseconds the bug stays visible before auto-hiding.
    *   emoji     — displayed inside the cell.
    *   points    — score delta when clicked.
@@ -49,10 +49,9 @@
     { id: 'error',  weight: 10, duration: 2200, emoji: '\uD83D\uDC80', points: -10, bonusTime: 0, cssClass: 'wab-cell--error'  },
   ];
 
-  const TOTAL_WEIGHT = BUG_TYPES.reduce(function (s, b) { return s + b.weight; }, 0);
-
   /** Minimum ms between two consecutive spawns (base rate). */
   const SPAWN_INTERVAL_MS = 700;
+  const DIFFICULTY_STEP_SECONDS = 15;
 
   // ── Game state ────────────────────────────────────────────────────────────
 
@@ -66,15 +65,16 @@
   let _over = false;
   /** Elapsed seconds since the game started (used for speed ramping). */
   let _elapsedSeconds = 0;
-  /** Current speed multiplier; increases by 5 % every 30 elapsed seconds. */
+  /** Current speed multiplier; increases by 15 % every 15 seconds, up to 2.5. */
   let _speedMultiplier = 1.0;
 
   /**
    * Per-cell state.  Index corresponds to the DOM cell index (0–15).
-   * Each entry: { bugType: BUG_TYPES[n] | null, timeoutId: number | null }
+   * Each entry: { bugType: BUG_TYPES[n] | null, timeoutId: number | null,
+   *               whacked: boolean }
    */
   const _cells = Array.from({ length: GRID_SIZE }, function () {
-    return { bugType: null, timeoutId: null };
+    return { bugType: null, timeoutId: null, whacked: false };
   });
 
   /** Main 1-second countdown interval. */
@@ -84,15 +84,16 @@
 
   // ── Weighted-random bug picker ─────────────────────────────────────────────
 
-  /**
-   * Returns a dynamically-weighted bug type.
-   * The golden-bug weight starts at 20 and decreases by 1 for every 10
-   * elapsed seconds, down to a minimum of 5, so golden bugs become rarer
-   * as the game progresses.
-   */
+  function difficultyStep() {
+    return Math.floor(_elapsedSeconds / DIFFICULTY_STEP_SECONDS);
+  }
+
+  /** Golden bugs become rarer while errors become more common. */
   function pickBugType() {
-    var goldenWeight = Math.max(5, BUG_TYPES[1].weight - Math.floor(_elapsedSeconds / 10));
-    var weights = [BUG_TYPES[0].weight, goldenWeight, BUG_TYPES[2].weight];
+    var step = difficultyStep();
+    var goldenWeight = Math.max(3, BUG_TYPES[1].weight - 2 * step);
+    var errorWeight = Math.min(35, BUG_TYPES[2].weight + 3 * step);
+    var weights = [BUG_TYPES[0].weight, goldenWeight, errorWeight];
     var total   = weights.reduce(function (s, w) { return s + w; }, 0);
     var roll    = Math.random() * total;
     var cumulative = 0;
@@ -113,7 +114,7 @@
     _over           = false;
     _elapsedSeconds = 0;
     _speedMultiplier = 1.0;
-    _cells.forEach(function (c) { c.bugType = null; c.timeoutId = null; });
+    _cells.forEach(function (c) { c.bugType = null; c.timeoutId = null; c.whacked = false; });
     render();
     startTimers();
   }
@@ -154,7 +155,7 @@
 
   /** Start the countdown and spawn scheduler. */
   function startTimers() {
-    // 1-second countdown with linear speed ramp
+    // Difficulty follows elapsed play time, including bonus/purchased time.
     _countdownInterval = setInterval(function () {
       if (!_active) return;
       _timeLeft--;
@@ -162,8 +163,7 @@
       updateHud();
       if (_timeLeft <= 0) { endGame(); return; }
 
-      // Recalculate speed multiplier: +5 % per 30 elapsed seconds
-      var newMultiplier = 1.0 + 0.05 * Math.floor(_elapsedSeconds / 30);
+      var newMultiplier = Math.min(2.5, 1.0 + 0.15 * difficultyStep());
       if (newMultiplier !== _speedMultiplier) {
         _speedMultiplier = newMultiplier;
         restartSpawnInterval();
@@ -193,16 +193,18 @@
     cellEl.textContent = bugType.emoji;
     cellEl.className   = 'wab-cell ' + bugType.cssClass;
 
-    // Auto-hide after the bug's duration elapses
+    // Keep errors visible as traps while rewarding bugs need quicker reactions.
+    var duration = bugType.id === 'error' ? bugType.duration : bugType.duration / _speedMultiplier;
     var tid = setTimeout(function () {
       hideBug(idx);
-    }, bugType.duration);
+    }, duration);
     _cells[idx].timeoutId = tid;
   }
 
   function hideBug(idx) {
     _cells[idx].bugType   = null;
     _cells[idx].timeoutId = null;
+    _cells[idx].whacked   = false;
     var cellEl = document.getElementById('wab-cell-' + idx);
     if (cellEl) {
       cellEl.textContent = '';
@@ -215,9 +217,10 @@
   function handleCellClick(idx) {
     if (!_active || _over) return;
     var cell = _cells[idx];
-    if (!cell.bugType) return; // empty hole — no-op
+    if (!cell.bugType || cell.whacked) return;
 
     var bugType = cell.bugType;
+    cell.whacked = true; // Each bug can award points/time only once.
 
     // Cancel the auto-hide timeout
     if (cell.timeoutId !== null) {
@@ -228,7 +231,8 @@
     // Award points and bonus time (or apply time penalty for errors)
     _score = Math.max(-999, _score + bugType.points);
     if (bugType.bonusTime > 0) {
-      _timeLeft = Math.min(_timeLeft + bugType.bonusTime, 999);
+      var bonusTime = Math.max(1, bugType.bonusTime - difficultyStep());
+      _timeLeft = Math.min(_timeLeft + bonusTime, 999);
     } else if (bugType.id === 'error') {
       _timeLeft = Math.max(0, _timeLeft - 5);
     }
@@ -240,7 +244,7 @@
     var cellEl = document.getElementById('wab-cell-' + idx);
     if (cellEl) {
       cellEl.classList.add('wab-cell--whacked');
-      setTimeout(function () { hideBug(idx); }, 180);
+      cell.timeoutId = setTimeout(function () { hideBug(idx); }, 180);
     } else {
       hideBug(idx);
     }

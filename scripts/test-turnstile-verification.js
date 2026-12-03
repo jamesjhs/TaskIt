@@ -153,6 +153,41 @@ async function main() {
       });
       assert.equal(response.status, expectedStatus, host + ': ' + JSON.stringify(result));
     }
+    const testUrl = base.replace('/auth', '/admin') + '/turnstile/taskwhack/test';
+    const headers = { ...adminHeaders, Host: host };
+    assert.equal((await hostRequest(testUrl, { headers: { Host: host } })).status, 401);
+    const preflight = await hostRequest(testUrl, { headers });
+    assert.equal(preflight.status, 200);
+    assert.deepEqual(await preflight.json(), { site_key: '0x4AAAAAAGcjuEvTtnGDl2RX', hostname: host, enabled: true });
+    async function testWidget(result, status, body = { site_key: '0x4AAAAAAGcjuEvTtnGDl2RX', turnstileToken: 'admin-token' }) {
+      validation = result;
+      const response = await hostRequest(testUrl, { method: 'POST', headers, body: JSON.stringify(body) });
+      const data = await response.json();
+      assert.equal(response.status, status, JSON.stringify(data));
+      assert(!JSON.stringify(data).includes(expectedSecret), 'Test never exposes the secret');
+      return data;
+    }
+    const passed = await testWidget({ success: true, action: 'auth', hostname: host }, 200);
+    assert.equal(passed.success, true);
+    assert.match(passed.message, /Passed/);
+    assert.match((await testWidget({ success: false, 'error-codes': ['invalid-input-secret'] }, 400)).error, /saved secret/);
+    await testWidget({ success: true, action: 'wrong', hostname: host }, 400);
+    await testWidget({ success: true, action: 'auth', hostname: 'wrong.test' }, 400);
+    await testWidget({ success: false, 'error-codes': ['timeout-or-duplicate'] }, 400);
+    networkFailure = true;
+    assert.match((await testWidget({}, 400)).error, /unavailable/);
+    networkFailure = false;
+    const beforeInvalidTest = calls;
+    await testWidget({}, 409, { site_key: 'changed', turnstileToken: 'admin-token' });
+    await testWidget({}, 400, { site_key: '0x4AAAAAAGcjuEvTtnGDl2RX', turnstileToken: '' });
+    assert.equal(calls, beforeInvalidTest);
+    assert.equal((await hostRequest(testUrl.replace('/taskwhack/', '/taskit/'), { headers })).status, 400);
+    assert.equal((await hostRequest(testUrl.replace('/taskwhack/', '/invalid/'), { headers })).status, 400);
+    db.prepare('UPDATE turnstile_settings SET enabled = 0 WHERE id = 2').run();
+    assert.equal((await testWidget({ success: true, action: 'auth', hostname: host }, 200)).enabled, false);
+    db.prepare("UPDATE turnstile_settings SET secret_key = '' WHERE id = 2").run();
+    assert.equal((await hostRequest(testUrl, { headers })).status, 400);
+    db.prepare('UPDATE turnstile_settings SET secret_key = ?, enabled = 1 WHERE id = 2').run(expectedSecret);
     await login({ success: true, action: 'auth', hostname: host }, 401);
     await login({ success: true, action: 'auth', hostname: 'taskit.jahosi.co.uk' }, 400);
     await login({ success: true, action: 'wrong', hostname: host }, 400);

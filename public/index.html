@@ -692,6 +692,10 @@
                 <label for="adminTurnstileEnabled" style="margin:0">Enable Turnstile CAPTCHA for registration</label>
               </div>
               <button type="submit" class="btn btn-primary">Save TaskIt! Turnstile Settings</button>
+              <button type="button" id="adminTurnstileTestButton" class="btn btn-secondary" data-turnstile-test="taskit">Test Turnstile</button>
+              <p style="font-size:.85rem;margin-top:10px">Tests the saved settings on the current domain. Save any changes first. Test each domain separately.</p>
+              <p id="adminTurnstileTestStatus" role="status" aria-live="polite" style="margin-top:10px"></p>
+              <div id="adminTurnstileTestWidget" style="margin-top:10px"></div>
             </fieldset>
           </form>
           <h3 style="margin-top:24px">TaskWhack!</h3>
@@ -712,6 +716,10 @@
                 <label for="adminTurnstileEnabledTaskwhack" style="margin:0">Enable Turnstile CAPTCHA for registration</label>
               </div>
               <button type="submit" class="btn btn-primary">Save TaskWhack! Turnstile Settings</button>
+              <button type="button" id="adminTurnstileTestButtonTaskwhack" class="btn btn-secondary" data-turnstile-test="taskwhack">Test Turnstile</button>
+              <p style="font-size:.85rem;margin-top:10px">Tests the saved settings on the current domain. Save any changes first. Test each domain separately.</p>
+              <p id="adminTurnstileTestStatusTaskwhack" role="status" aria-live="polite" style="margin-top:10px"></p>
+              <div id="adminTurnstileTestWidgetTaskwhack" style="margin-top:10px"></div>
             </fieldset>
           </form>
         </div>
@@ -6447,6 +6455,9 @@ function showAdminTab(tab) {
 }
 
 document.getElementById('adminTabSmtp').addEventListener('click', () => showAdminTab('smtp'));
+document.querySelectorAll('[data-turnstile-test]').forEach(button => {
+  button.addEventListener('click', () => testAdminTurnstile(button.dataset.turnstileTest));
+});
 document.getElementById('adminTurnstileForm').addEventListener('submit', handleTurnstileSave);
 document.getElementById('adminTurnstileFormTaskwhack').addEventListener('submit', event => handleTurnstileSave(event, 'taskwhack'));
 document.querySelectorAll('[data-backup-kind]').forEach(form => {
@@ -6552,6 +6563,11 @@ async function handleTurnstileSave(event, site = 'taskit') {
   event.preventDefault();
   if (_adminTurnstileSaving.has(site)) return;
   _adminTurnstileSaving.add(site);
+  const activeTest = _adminTurnstileTests.get(site);
+  if (activeTest) {
+    activeTest.cleanup();
+    turnstileAdminNode('TestStatus', site).textContent = 'Settings changed. Start a new test after saving.';
+  }
   const controls = turnstileAdminNode('Controls', site);
   controls.disabled = true;
   try {
@@ -6568,6 +6584,63 @@ async function handleTurnstileSave(event, site = 'taskit') {
     controls.disabled = false;
     toast(error.message, 'error');
   } finally { _adminTurnstileSaving.delete(site); }
+}
+
+const _adminTurnstileTests = new Map();
+async function testAdminTurnstile(site) {
+  const button = turnstileAdminNode('TestButton', site);
+  const status = turnstileAdminNode('TestStatus', site);
+  const container = turnstileAdminNode('TestWidget', site);
+  const previous = _adminTurnstileTests.get(site);
+  if (previous) previous.cleanup();
+  button.disabled = true;
+  status.textContent = 'Checking saved configuration…';
+  let widget, timer;
+  const run = { cleanup() {
+    clearTimeout(timer);
+    if (widget !== undefined && window.turnstile) {
+      try { window.turnstile.remove(widget); } catch {}
+    }
+    if (_adminTurnstileTests.get(site) === run) {
+      _adminTurnstileTests.delete(site);
+      button.disabled = false;
+    }
+  } };
+  _adminTurnstileTests.set(site, run);
+  const finish = message => {
+    if (_adminTurnstileTests.get(site) !== run) return;
+    status.textContent = message;
+    run.cleanup();
+  };
+  try {
+    const settings = await api('GET', '/admin/turnstile/' + site + '/test');
+    if (!settings) { finish('Unable to load saved settings. Sign in again and retry.'); return; }
+    if (turnstileAdminNode('SiteKey', site).value.trim() !== settings.site_key ||
+        turnstileAdminNode('SecretKey', site).value.trim() ||
+        turnstileAdminNode('Enabled', site).checked !== settings.enabled) {
+      finish('Save your changes before testing.'); return;
+    }
+    if (!window.turnstile) { finish('Turnstile has not loaded. Check your connection or content blocker, reload and retry.'); return; }
+    status.textContent = 'Complete the security challenge for ' + settings.hostname + '…';
+    let verifying = false;
+    timer = setTimeout(() => finish('The test timed out. Start a new test.'), 120000);
+    widget = window.turnstile.render(container, {
+      sitekey: settings.site_key, action: 'auth', theme: 'auto', size: 'flexible',
+      'response-field': false,
+      callback: async token => {
+        if (verifying || _adminTurnstileTests.get(site) !== run) return;
+        verifying = true;
+        status.textContent = 'Challenge completed. Verifying with the server…';
+        try {
+          const result = await api('POST', '/admin/turnstile/' + site + '/test', { site_key: settings.site_key, turnstileToken: token });
+          finish(result?.success ? result.message : 'Verification did not complete. Sign in again and retry.');
+        } catch (error) { finish('Failed: ' + error.message); }
+      },
+      'error-callback': code => { finish('Widget failed (code ' + code + '). Check this hostname is allowed in Cloudflare and the saved site key is correct.'); return true; },
+      'expired-callback': () => finish('The challenge expired. Start a new test.'),
+      'timeout-callback': () => finish('The challenge timed out. Start a new test.'),
+    });
+  } catch (error) { finish('Failed: ' + error.message); }
 }
 
 async function loadVapidSettings() {

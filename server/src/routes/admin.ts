@@ -1,5 +1,6 @@
 import { getBaseUrl, getBrand } from '../branding';
-import { TURNSTILE_PROFILES } from '../turnstile-profiles';
+import { verifyTurnstileToken } from '../services/turnstile';
+import { TURNSTILE_PROFILES, expectedTurnstileHostname } from '../turnstile-profiles';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
@@ -1250,6 +1251,52 @@ router.get(['/turnstile', '/turnstile/:site'], (req: Request, res: Response): vo
   // Never send the secret key to the client
   res.setHeader('Cache-Control', 'no-store');
   res.json({ id: row.id, site_key: row.site_key, enabled: row.enabled, updated_at: row.updated_at, secret_key_configured: !!row.secret_key_configured });
+});
+
+// Test saved settings using the same verifier as public authentication.
+// A challenge must run on the selected site's actual frontend hostname.
+router.all('/turnstile/:site/test', async (req: Request, res: Response): Promise<void> => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
+    res.status(405).json({ error: 'Method not allowed' }); return;
+  }
+  const site = routeParam(req.params.site);
+  if (site !== 'taskit' && site !== 'taskwhack') {
+    res.status(400).json({ error: 'Unknown Turnstile site' }); return;
+  }
+  const hostname = expectedTurnstileHostname(req);
+  if (getBrand(req).id !== site || !hostname) {
+    res.status(400).json({ error: 'Open the Superuser area on ' + (site === 'taskwhack'
+      ? 'taskwhack.com or www.taskwhack.com' : 'taskit.jahosi.co.uk') + ' to test this widget. Each test checks the hostname you are visiting.' }); return;
+  }
+  const row = db.prepare('SELECT site_key, secret_key, enabled FROM turnstile_settings WHERE id = ?')
+    .get(TURNSTILE_PROFILES[site].id) as { site_key: string; secret_key: string; enabled: number } | undefined;
+  if (!row?.site_key.trim() || !row.secret_key.trim()) {
+    res.status(400).json({ error: 'Save both the site key and its matching secret before testing.' }); return;
+  }
+  if (req.method === 'GET') {
+    res.json({ site_key: row.site_key, hostname, enabled: !!row.enabled }); return;
+  }
+  if (req.body?.site_key !== row.site_key) {
+    res.status(409).json({ error: 'Saved settings changed. Start a new test.' }); return;
+  }
+  const result = await verifyTurnstileToken(req.body?.turnstileToken, row.secret_key.trim(), hostname);
+  if (!result.success) {
+    const messages: Record<string, string> = {
+      'invalid-input-secret': 'Cloudflare rejected the saved secret. Check that it matches this site key.',
+      'missing-input-secret': 'The Turnstile secret is missing.',
+      'invalid-input-response': 'Cloudflare rejected the token. Check the saved key pair and try a fresh challenge.',
+      'timeout-or-duplicate': 'The challenge expired or was already used. Start a new test.',
+      'hostname-or-action-mismatch': 'The token hostname or action does not match this site.',
+      'internal-error': 'Cloudflare verification is unavailable. Try again.',
+    };
+    const code = result.errorCodes.find(value => Object.prototype.hasOwnProperty.call(messages, value));
+    res.status(400).json({ error: code ? messages[code] + ' (' + code + ')' : 'Cloudflare rejected the challenge. Check the widget configuration.' }); return;
+  }
+  res.json({ success: true, hostname, enabled: !!row.enabled,
+    message: 'Passed: Cloudflare accepted the saved key pair, hostname and auth action for ' + hostname + '.' +
+      (row.enabled ? '' : ' CAPTCHA is currently disabled for public forms.') });
 });
 
 router.put(['/turnstile', '/turnstile/:site'], (req: Request, res: Response): void => {

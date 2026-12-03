@@ -1,4 +1,5 @@
 import { getBaseUrl, getBrand } from '../branding';
+import { turnstileProfileId, expectedTurnstileHostname } from '../turnstile-profiles';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -45,16 +46,16 @@ function signAuthToken(
 }
 
 // Verify Turnstile CAPTCHA token with Cloudflare
-async function verifyTurnstileToken(token: unknown, secret: string): Promise<{ success: boolean; errorCodes: string[] }> {
-  if (typeof token !== 'string' || !token || token.length > 2048) {
+async function verifyTurnstileToken(token: unknown, secret: string, hostname: string | null): Promise<{ success: boolean; errorCodes: string[] }> {
+  if (typeof token !== 'string' || !token || token.length > 2048 || !hostname) {
     return { success: false, errorCodes: ['invalid-input-response'] };
   }
 
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret, response: token }),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, response: token }),
       signal: AbortSignal.timeout(10000),
     });
 
@@ -63,7 +64,10 @@ async function verifyTurnstileToken(token: unknown, secret: string): Promise<{ s
       return { success: false, errorCodes: ['internal-error'] };
     }
 
-    const data = (await response.json()) as { success?: boolean; 'error-codes'?: string[] };
+    const data = (await response.json()) as { success?: boolean; hostname?: string; action?: string; 'error-codes'?: string[] };
+    if (data.success === true && (data.hostname !== hostname || data.action !== 'auth')) {
+      return { success: false, errorCodes: ['hostname-or-action-mismatch'] };
+    }
     return { success: data.success === true, errorCodes: Array.isArray(data['error-codes']) ? data['error-codes'] : [] };
   } catch (err) {
     console.error('[Turnstile] Verification failed:', err);
@@ -72,7 +76,7 @@ async function verifyTurnstileToken(token: unknown, secret: string): Promise<{ s
 }
 
 async function checkTurnstile(req: Request, res: Response): Promise<boolean> {
-  const turnstileSettings = db.prepare('SELECT enabled, site_key, secret_key FROM turnstile_settings WHERE id = 1').get() as
+  const turnstileSettings = db.prepare('SELECT enabled, site_key, secret_key FROM turnstile_settings WHERE id = ?').get(turnstileProfileId(req)) as
     { enabled: number; site_key: string; secret_key: string } | undefined;
   if (turnstileSettings?.enabled) {
     if (!turnstileSettings.site_key.trim() || !turnstileSettings.secret_key.trim()) {
@@ -80,7 +84,7 @@ async function checkTurnstile(req: Request, res: Response): Promise<boolean> {
       res.status(503).json({ error: 'The security check is not configured correctly. Please contact the site administrator.' });
       return false;
     }
-    const verification = await verifyTurnstileToken(req.body?.turnstileToken, turnstileSettings.secret_key.trim());
+    const verification = await verifyTurnstileToken(req.body?.turnstileToken, turnstileSettings.secret_key.trim(), expectedTurnstileHostname(req));
     if (!verification.success) {
       console.warn('[Turnstile] Verification rejected:', verification.errorCodes);
       const unavailable = verification.errorCodes.some(code => ['missing-input-secret', 'invalid-input-secret', 'internal-error'].includes(code));
@@ -550,12 +554,13 @@ router.post('/reset-password', async (req: Request, res: Response): Promise<void
 // GET /api/auth/turnstile (public)
 // Returns Turnstile site key and enabled status (no authentication required)
 // Used by all public account forms to initialize CAPTCHA
-router.get('/turnstile', (_req: Request, res: Response): void => {
-  const row = db.prepare('SELECT site_key, enabled FROM turnstile_settings WHERE id = 1').get() as { site_key: string; enabled: number } | undefined;
+router.get('/turnstile', (req: Request, res: Response): void => {
+  const row = db.prepare('SELECT site_key, enabled FROM turnstile_settings WHERE id = ?').get(turnstileProfileId(req)) as { site_key: string; enabled: number } | undefined;
   if (!row) {
     res.status(404).json({ error: 'Turnstile settings not found' });
     return;
   }
+  res.setHeader('Cache-Control', 'no-store');
   res.json({ site_key: row.site_key, enabled: row.enabled === 1 });
 });
 

@@ -15,7 +15,7 @@ let server;
 
 async function main() {
   let emails = 0, calls = 0, expectedSecret = 'saved-secret';
-  let validation = { success: true, action: 'signup', hostname: '127.0.0.1' }, networkFailure = false;
+  let validation = { success: true, action: 'auth', hostname: '127.0.0.1' }, networkFailure = false;
   mail.sendMagicLink = async () => { emails++; };
   const seeded = db.prepare('SELECT site_key, secret_key, enabled FROM turnstile_settings WHERE id = 1').get();
   assert.equal(seeded.site_key, process.env.TURNSTILE_SITE_KEY);
@@ -92,7 +92,7 @@ async function main() {
   networkFailure = true;
   await register('token', 503);
   networkFailure = false;
-  validation = { success: true };
+  validation = { success: true, action: 'auth', hostname: '127.0.0.1' };
   for (const [route, body, allowedStatus] of [
     ['login', { email: 'unknown@example.test', password: 'test-password-123' }, 401],
     ['verify-otp', { sessionId: 'unknown', code: '123456' }, 400],
@@ -116,13 +116,51 @@ async function main() {
     assert.match(expired.data.error, /expired or was already used/, route);
     validation = { success: false, 'error-codes': ['internal-error'] };
     assert.equal((await postChallenge('unavailable-' + route)).status, 503, route);
-    validation = { success: true };
+    validation = { success: true, action: 'auth', hostname: '127.0.0.1' };
     const beforeValidChallenge = calls;
     const valid = await postChallenge('valid-' + route);
     assert.equal(calls, beforeValidChallenge + 1, route + ': verify tokens server-side');
     assert.equal(valid.status, allowedStatus, route + ': continue normal authentication after verification');
     assert(!JSON.stringify(valid.data).includes(expectedSecret));
   }
+  // Use HTTP directly: fetch controls the Host header itself on this Node version.
+  function hostRequest(url, options) {
+    return new Promise((resolve, reject) => {
+      const request = require('node:http').request(url, options, response => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { body += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode,
+          headers: { get: key => response.headers[key] }, json: async () => JSON.parse(body) }));
+      });
+      request.on('error', reject);
+      request.end(options.body);
+    });
+  }
+  // Both TaskWhack hosts must expose and verify their own widget pair.
+  const taskitSecret = expectedSecret;
+  expectedSecret = 'taskwhack-test-secret';
+  db.prepare('UPDATE turnstile_settings SET secret_key = ?, enabled = 1 WHERE id = 2').run(expectedSecret);
+  for (const host of ['taskwhack.com', 'www.taskwhack.com']) {
+    const settingsResponse = await hostRequest(base + '/turnstile', { headers: { Host: host } });
+    assert.equal(settingsResponse.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await settingsResponse.json(), { enabled: true, site_key: '0x4AAAAAAGcjuEvTtnGDl2RX' });
+    async function login(result, expectedStatus) {
+      validation = result;
+      const response = await hostRequest(base + '/login', {
+        method: 'POST', headers: { Host: host, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'unknown@example.test', password: 'test-password-123', turnstileToken: 'host-token' }),
+      });
+      assert.equal(response.status, expectedStatus, host + ': ' + JSON.stringify(result));
+    }
+    await login({ success: true, action: 'auth', hostname: host }, 401);
+    await login({ success: true, action: 'auth', hostname: 'taskit.jahosi.co.uk' }, 400);
+    await login({ success: true, action: 'wrong', hostname: host }, 400);
+    await login({ success: true }, 400);
+    await login({ success: false, 'error-codes': ['timeout-or-duplicate'] }, 400);
+  }
+  expectedSecret = taskitSecret;
+  validation = { success: true, action: 'auth', hostname: '127.0.0.1' };
   db.prepare("UPDATE turnstile_settings SET secret_key = '' WHERE id = 1").run();
   const beforeIncomplete = calls;
   await register('token', 503);

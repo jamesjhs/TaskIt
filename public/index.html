@@ -2491,7 +2491,7 @@ async function initializeRegistrationTurnstile() {
 
     console.debug('[Turnstile] Calling turnstile.render()…');
     _turnstileWidgetId = window.turnstile.render(container, {
-      action: 'signup',
+      action: 'auth',
       sitekey: settings.site_key,
       theme: 'light',
       callback: function (token) {

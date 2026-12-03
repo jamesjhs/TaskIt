@@ -113,7 +113,7 @@ async function main() {
   init._turnstileReady = true;
   await init.initTurnstile();
   assert.equal(renders, 1);
-  assert.equal(options.action, 'signup');
+  assert.equal(options.action, 'auth');
   const beforeFetch = fetches;
   await Promise.all([init.initTurnstile(), init.initTurnstile()]);
   assert.equal(fetches, beforeFetch + 1, 'Concurrent initializations must share a request');

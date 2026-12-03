@@ -90,6 +90,7 @@
         });
         captchaWidget = window.turnstile.render('#captcha', {
           sitekey: settings.site_key,
+          action: 'auth',
           size: window.matchMedia('(max-width: 420px)').matches ? 'compact' : 'normal',
           theme: 'light',
           callback: value => { captchaToken = value; status.textContent = ''; updateSubmit(); },

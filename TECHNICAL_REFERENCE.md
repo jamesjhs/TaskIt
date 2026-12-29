@@ -130,7 +130,9 @@ TaskIt/
 │   ├── llms.txt                # AI crawler summary / discovery hints
 │   ├── howto.html              # Static how-to page
 │   ├── arcade-game-guide.html  # Contributor guide for TaskItArcade game modules
-│   ├── privacy-policy.html     # Static privacy policy page
+│   ├── privacy-policy.html     # Public branded privacy notice including Alexa
+│   ├── terms-of-use.html       # Public hosted-service terms; existing source licence retained
+│   ├── legal.css               # Shared responsive privacy/terms styles
 │   ├── user-guide.html         # Static user guide page
 │   └── js/
 │       ├── version.js          # Fetches /api/version and populates .page-version elements

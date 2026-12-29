@@ -50,8 +50,16 @@ async function main() {
       assert.equal(denied.status, 401, path);
       assert.match(denied.headers['cache-control'], /no-store/);
     }
-    for (const path of ['/js/auth.js', '/auth.css', '/tailwind.css', '/favicon.png', '/privacy-policy.html', '/user-guide.html', '/manifest.json', '/sw.js']) {
+    for (const path of ['/js/auth.js', '/auth.css', '/tailwind.css', '/favicon.png', '/privacy-policy.html', '/terms-of-use.html', '/legal.css', '/user-guide.html', '/manifest.json', '/sw.js']) {
       assert.equal((await request(host, path)).status, 200, path);
+    }
+    for (const path of ['/privacy-policy.html', '/terms-of-use.html']) {
+      const policy = await request(host, path);
+      assert.match(policy.headers['content-type'], /text\/html/);
+      assert(!policy.text.includes('__BRAND_'), 'Legal pages render branding for anonymous readers');
+      assert(policy.text.includes(host.endsWith('taskwhack.com') ? 'TaskWhack!' : 'TaskIt!'));
+      assert(policy.text.includes('href="/legal.css"'));
+      assert(policy.text.includes('href="/terms-of-use.html"'));
     }
     assert.equal((await request(host, '/app.css', {}, 'HEAD')).status, 401);
     assert.equal((await request(host, '/api/auth/asset-session', {}, 'POST')).status, 401);

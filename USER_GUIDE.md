@@ -539,7 +539,7 @@ TaskIt! stores a small amount of data in your browser's `localStorage` to make t
 | `jbPopupFired` | Which browser popup notifications have been sent today |
 | `jbCookieNotice` | Whether you've dismissed the storage notice |
 
-No cookies are used. Your data is never sold or shared with advertisers. See the full [Privacy Policy](/privacy-policy.html) for details.
+Essential sign-in cookies and browser storage are used; security providers may also use cookies. Your data is never sold or shared with advertisers. See the full [Privacy Policy](/privacy-policy.html) for details.
 
 ---
 
@@ -566,3 +566,7 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 ---
 
 *TaskIt! v2.1.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+
+### Terms of Use
+
+The hosted service is free for personal and non-commercial use. Commercial gain, resale and paid redistribution of hosted access require prior written permission. The source code retains its existing all-rights-reserved licence. Read the [Terms of Use](/terms-of-use.html), available from the footer.

@@ -126,3 +126,7 @@ The integration tests use isolated databases and a mocked Amazon API. They cover
 - [Proactive event schemas](https://developer.amazon.com/en-US/docs/alexa/smapi/schemas-for-proactive-events.html)
 - [Configure APL support](https://developer.amazon.com/en-GB/docs/alexa/alexa-presentation-language/apl-support-for-your-skill.html)
 - [Phrase slot carrier phrases](https://developer.amazon.com/en-US/docs/alexa/interaction-model-design/tips-for-using-built-in-slots-for-your-skill.html)
+
+## Distribution policy links
+
+Use `https://www.taskwhack.com/privacy-policy.html` for Privacy Policy URL and `https://www.taskwhack.com/terms-of-use.html` for Terms of Use URL. Both pages and `/legal.css` are public without sign-in and render the site brand. The privacy notice describes Alexa data exchange, permissions, shared-device exposure, token and dialogue retention, revocation, Amazon-held reminders/history and account deletion. Hosted use is free and non-commercial; the repository licence remains all rights reserved. These pages do not replace operational review of provider retention, backup deletion and international-transfer arrangements.

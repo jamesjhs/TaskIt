@@ -400,7 +400,7 @@ app.get('/og-image.png', staticLimiter, (req, res) => {
   res.sendFile(path.join(__dirname, '..', '..', 'public', filename));
 });
 for (const [filename, contentType] of [
-  ['privacy-policy.html', 'text/html'], ['user-guide.html', 'text/html'],
+  ['privacy-policy.html', 'text/html'], ['terms-of-use.html', 'text/html'], ['user-guide.html', 'text/html'],
   ['manifest.json', 'application/manifest+json'], ['llms.txt', 'text/plain'],
   ['robots.txt', 'text/plain'], ['sitemap.xml', 'application/xml'],
 ]) {
@@ -419,7 +419,7 @@ for (const [filename, contentType] of [
 // Only games/public is web-accessible; server-side files stay private.
 // Default-deny resource serving: new files are private unless explicitly public.
 const publicFiles = new Set([
-  '/taskwhack-homepage.html', '/taskwhack-homepage.css', '/auth.css', '/tailwind.css',
+  '/taskwhack-homepage.html', '/taskwhack-homepage.css', '/auth.css', '/tailwind.css', '/legal.css',
   '/js/auth.js', '/js/taskwhack-homepage.js', '/favicon.png', '/apple-touch-icon.png',
   '/js/alexa-link.js',
   '/og-image.png', '/taskwhack-og-image.png', '/android.png', '/RKlogo.png',

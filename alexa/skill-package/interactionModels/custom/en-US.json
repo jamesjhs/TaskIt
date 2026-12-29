@@ -1,0 +1,31 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "task whack",
+      "intents": [
+        { "name": "ListTasksIntent", "samples": ["what are my outstanding tasks", "what tasks do I have", "list my tasks", "what do I need to do", "show my tasks"] },
+        { "name": "ListSubtasksIntent", "slots": [{ "name": "taskName", "type": "AMAZON.SearchQuery" }], "samples": ["list subtasks for {taskName}", "what are the subtasks for {taskName}", "show subtasks for {taskName}"] },
+        { "name": "CreateTaskIntent", "slots": [{ "name": "title", "type": "AMAZON.SearchQuery" }], "samples": ["create a task", "add a task", "create a task called {title}", "add a task called {title}"] },
+        { "name": "CaptureTextIntent", "slots": [{ "name": "title", "type": "AMAZON.SearchQuery" }], "samples": ["called {title}", "the title is {title}", "subtask {title}", "add subtask {title}"] },
+        { "name": "DueDateIntent", "slots": [{ "name": "date", "type": "AMAZON.DATE" }], "samples": ["due {date}", "it is due {date}", "the due date is {date}"] },
+        { "name": "RecurrenceIntent", "slots": [{ "name": "interval", "type": "AMAZON.NUMBER" }, { "name": "unit", "type": "RECURRENCE_UNIT" }], "samples": ["repeat every {interval} {unit}", "repeat {interval} {unit}", "every {interval} {unit}"] },
+        { "name": "SetReminderIntent", "slots": [{ "name": "taskName", "type": "AMAZON.SearchQuery" }], "samples": ["remind me about {taskName}", "set a due reminder for {taskName}", "set a reminder for {taskName}"] },
+        { "name": "ReminderTimeIntent", "slots": [{ "name": "time", "type": "AMAZON.TIME" }], "samples": ["at {time}", "remind me at {time}", "the time is {time}"] },
+        { "name": "AMAZON.YesIntent", "samples": [] },
+        { "name": "AMAZON.NoIntent", "samples": [] },
+        { "name": "AMAZON.NextIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] }
+      ],
+      "types": [{ "name": "RECURRENCE_UNIT", "values": [
+        { "name": { "value": "days", "synonyms": ["day"] } },
+        { "name": { "value": "weeks", "synonyms": ["week"] } },
+        { "name": { "value": "months", "synonyms": ["month"] } },
+        { "name": { "value": "years", "synonyms": ["year"] } }
+      ] }]
+    }
+  }
+}

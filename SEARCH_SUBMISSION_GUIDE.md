@@ -1,6 +1,6 @@
 # TaskIt Search Submission Guide
 
-**Version 2.0.1**
+**Version 2.1.1**
 For the official hosted property: `https://taskit.jahosi.co.uk/`
 
 ## Self-Hosting Domain Configuration

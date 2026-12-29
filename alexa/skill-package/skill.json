@@ -1,0 +1,45 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-GB": {
+          "name": "TaskWhack",
+          "summary": "Hear outstanding tasks and subtasks, create tasks, and set due reminders.",
+          "description": "Use your TaskWhack account on Echo or Echo Show. Read outstanding tasks and subtasks, create personal tasks with prompted subtasks and recurrence, and explicitly schedule one due reminder at a time. A TaskWhack account and account linking are required. Alexa reminders require permission. Existing Alexa reminders do not automatically follow changes made to tasks in TaskWhack.",
+          "examplePhrases": ["Alexa, open task whack", "Alexa, ask task whack what tasks I have", "Alexa, tell task whack to create a task"]
+        },
+        "en-US": {
+          "name": "TaskWhack",
+          "summary": "Hear outstanding tasks and subtasks, create tasks, and set due reminders.",
+          "description": "Use your TaskWhack account on Echo or Echo Show. Read outstanding tasks and subtasks, create personal tasks with prompted subtasks and recurrence, and explicitly schedule one due reminder at a time. A TaskWhack account and account linking are required. Alexa reminders require permission. Existing Alexa reminders do not automatically follow changes made to tasks in TaskWhack.",
+          "examplePhrases": ["Alexa, open task whack", "Alexa, ask task whack what tasks I have", "Alexa, tell task whack to create a task"]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["GB", "US"],
+      "category": "PRODUCTIVITY",
+      "testingInstructions": "Use a dedicated verified TaskWhack reviewer account. Supply its sign-in credentials privately in the developer console before certification. Test listing, creation with subtasks/recurrence, confirmation, and reminder permission and delivery."
+    },
+    "apis": {
+      "custom": {
+        "endpoint": { "uri": "https://www.taskwhack.com/api/alexa/skill", "sslCertificateType": "Trusted" },
+        "interfaces": [{ "type": "ALEXA_PRESENTATION_APL", "supportedViewports": [
+          { "mode": "HUB", "shape": "RECTANGLE", "minWidth": 320, "maxWidth": 4000, "minHeight": 240, "maxHeight": 4000 }
+        ] }]
+      }
+    },
+    "permissions": [{ "name": "alexa::alerts:reminders:skill:readwrite" }],
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": true,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "en-GB": { "privacyPolicyUrl": "https://www.taskwhack.com/privacy-policy.html" },
+        "en-US": { "privacyPolicyUrl": "https://www.taskwhack.com/privacy-policy.html" }
+      }
+    }
+  }
+}

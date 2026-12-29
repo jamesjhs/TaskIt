@@ -160,6 +160,17 @@ async function main() {
   assert.equal(pending.requests.length, 1, 'Share the settings request while loading');
   pending.scripts[0].onerror();
   await settle();
+  const alexaId = 'a'.repeat(64);
+  const alexa = setup('?alexa=' + alexaId, { '/api/auth/login': session });
+  await settle(); await alexa.submit();
+  assert.equal(alexa.navigations.at(-1), '/alexa/link?request=' + alexaId, 'Sign-in returns to the Alexa consent page');
+  assert.equal(alexa.context.sessionStorage.getItem('taskwhackAlexaLink'), null);
+  const alexaManage = setup('?alexa=manage', { '/api/auth/login': session });
+  await settle(); await alexaManage.submit();
+  assert.equal(alexaManage.navigations.at(-1), '/alexa/link');
+  const unsafeAlexa = setup('?alexa=https://attacker.test', { '/api/auth/login': session });
+  await settle(); await unsafeAlexa.submit();
+  assert.ok(unsafeAlexa.navigations.at(-1).startsWith('/app'), 'Arbitrary Alexa return URLs cannot redirect off-site');
   console.log('Public account flows, shared Turnstile loading, token submission, expiry, failure recovery and OTP refresh passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

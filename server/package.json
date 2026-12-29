@@ -1,6 +1,6 @@
 {
   "name": "taskit-server",
-  "version": "2.0.1",
+  "version": "2.1.1",
   "description": "TaskIt! task management server",
   "main": "dist/index.js",
   "scripts": {
@@ -16,6 +16,9 @@
   "dependencies": {
     "@tailwindcss/cli": "^4.3.3",
     "@types/web-push": "^3.6.4",
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-express-adapter": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3-multiple-ciphers": "^13.0.3",
     "dotenv": "^18.0.3",

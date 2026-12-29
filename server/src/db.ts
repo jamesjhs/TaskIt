@@ -735,4 +735,27 @@ if (countRow.cnt === 0) {
   }
 }
 
+// Alexa account linking uses opaque, independently revocable OAuth credentials.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS alexa_link_requests (
+    id TEXT PRIMARY KEY, redirect_uri TEXT NOT NULL, state TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS alexa_oauth_codes (
+    code_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    redirect_uri TEXT NOT NULL, token_version INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS alexa_oauth_grants (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_version INTEGER NOT NULL, access_hash TEXT UNIQUE NOT NULL,
+    refresh_hash TEXT UNIQUE NOT NULL, access_expires_at INTEGER NOT NULL,
+    refresh_expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS alexa_grants_user ON alexa_oauth_grants(user_id);
+  CREATE TABLE IF NOT EXISTS alexa_requests (
+    request_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    result TEXT, expires_at INTEGER NOT NULL
+  );
+`);
+
 export default db;

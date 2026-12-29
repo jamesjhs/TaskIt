@@ -1,0 +1,14 @@
+{
+  "accountLinkingRequest": {
+    "type": "AUTH_CODE",
+    "authorizationUrl": "https://www.taskwhack.com/alexa/authorize",
+    "accessTokenUrl": "https://www.taskwhack.com/alexa/token",
+    "clientId": "REPLACE_WITH_ALEXA_CLIENT_ID",
+    "clientSecret": "REPLACE_LOCALLY_WITH_ALEXA_CLIENT_SECRET_DO_NOT_COMMIT",
+    "accessTokenScheme": "HTTP_BASIC",
+    "scopes": ["tasks:read", "tasks:write"],
+    "domains": ["www.taskwhack.com"],
+    "skipOnEnablement": false,
+    "voiceForwardAccountLinking": "DISABLED"
+  }
+}

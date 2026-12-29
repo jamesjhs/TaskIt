@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 2.0.1**
+**Version 2.1.1**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -2322,7 +2322,7 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v2.0.1*
+*End of Technical Reference Manual — TaskIt! v2.1.1*
 
 
 

@@ -4,6 +4,8 @@
   const message = document.getElementById('message');
   const submit = document.getElementById('submit');
   const params = new URLSearchParams(location.search);
+  const alexaReturn = params.get('alexa');
+  if (alexaReturn === 'manage' || /^[0-9a-f]{64}$/.test(alexaReturn || '')) sessionStorage.setItem('taskwhackAlexaLink', alexaReturn);
   let mode = 'login', sessionId = '', resetToken = params.get('resetToken');
   let captchaToken = '', captchaWidget, captchaRequired = false, captchaReady = false;
   let captchaLoading;
@@ -123,6 +125,12 @@
     if (data.expiresAt) localStorage.setItem('taskitTokenExpiresAt', String(data.expiresAt));
     else localStorage.removeItem('taskitTokenExpiresAt');
     for (const key of ['taskitToken', 'taskitUser', 'taskitTokenExpiresAt']) sessionStorage.removeItem(key);
+    const alexaLink = sessionStorage.getItem('taskwhackAlexaLink');
+    sessionStorage.removeItem('taskwhackAlexaLink');
+    if (alexaLink === 'manage' || /^[0-9a-f]{64}$/.test(alexaLink || '')) {
+      location.replace('/alexa/link' + (alexaLink === 'manage' ? '' : '?request=' + alexaLink));
+      return;
+    }
     const next = new URLSearchParams(params);
     for (const key of ['auth', 'token', 'resetToken']) next.delete(key);
     location.replace('/app' + (next.size ? '?' + next.toString() : ''));

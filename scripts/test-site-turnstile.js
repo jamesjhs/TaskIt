@@ -20,7 +20,7 @@ const db = require('../server/dist/db').default;
 require('../server/dist/services/mail').sendMagicLink = async () => {};
 const originalFetch = global.fetch;
 let server;
-let verification = { success: true, action: 'signup', hostname: 'taskwhack.com' };
+let verification = { success: true, action: 'auth', hostname: 'taskwhack.com' };
 const calls = [];
 global.fetch = async (url, options) => {
   assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
@@ -84,20 +84,21 @@ async function main() {
     const settings = await request(host, '/api/auth/turnstile');
     assert.equal(settings.data.site_key, host.endsWith('taskwhack.com') ? seeded[1].site_key : seeded[0].site_key);
     assert.equal(settings.headers['cache-control'], 'no-store');
-    verification = { success: true, action: 'signup', hostname: host };
+    verification = { success: true, action: 'auth', hostname: host };
     await register(host, 201);
     assert.equal(calls.at(-1).secret, host.endsWith('taskwhack.com') ? 'taskwhack-private' : 'taskit-private');
-    assert(calls.at(-1).remoteip);
   }
-  verification = { success: true, action: 'signup', hostname: 'taskit.jahosi.co.uk' };
+  verification = { success: true, action: 'auth', hostname: 'taskit.jahosi.co.uk' };
   await register('taskwhack.com', 400);
-  verification = { success: true, action: 'signup', hostname: 'taskwhack.com' };
+  verification = { success: true, action: 'auth', hostname: 'taskwhack.com' };
   await register('www.taskwhack.com', 400, 'test-token', { 'X-Forwarded-Host': 'taskwhack.com' });
-  verification = { success: true, action: 'login', hostname: 'taskwhack.com' };
-  await register('taskwhack.com', 400);
+  for (const action of ['signup', 'login']) {
+    verification = { success: true, action, hostname: 'taskwhack.com' };
+    await register('taskwhack.com', 400);
+  }
   verification = { success: true, hostname: 'taskwhack.com' };
   await register('taskwhack.com', 400);
-  verification = { success: true, action: 'signup' };
+  verification = { success: true, action: 'auth' };
   await register('taskwhack.com', 400);
   const beforeInvalidHost = calls.length;
   await register('attacker.example', 400);

@@ -3,6 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { version } = require('../server/package.json');
 process.env.NODE_ENV = 'test';
 process.env.DB_PATH = ':memory:';
 process.env.DB_ENCRYPTION_KEY = '';
@@ -101,17 +102,21 @@ async function main() {
   assert(legacy.text.includes('<h1>TaskIt!</h1>'));
   assert(!legacy.text.includes('id="features"'));
   assert(!legacy.text.includes('FAQPage'));
-  // Asset delivery is public and same-origin for every supported hostname.
+  // Public branding assets remain available before sign-in; application assets
+  // require the same verified session on every supported hostname.
   // Do not mistake a CSS/markup mismatch for a reason to relax CSP or nosniff.
   for (const host of ['taskit.jahosi.co.uk', 'taskwhack.com', 'www.taskwhack.com']) {
-    for (const [route, type] of [
-      ['/app.css?v=2.0.1', 'text/css'], ['/games/css/arcade.css?v=2.0.1', 'text/css'],
-      ['/RKlogo.png?v=2.0.1', 'image/png'], ['/favicon.png?v=2.0.1', 'image/png'],
-      ['/js/qrcode.js', 'application/javascript'],
+    for (const [route, type, isPublic] of [
+      [`/app.css?v=${version}`, 'text/css', false], [`/games/css/arcade.css?v=${version}`, 'text/css', false],
+      [`/RKlogo.png?v=${version}`, 'image/png', true], [`/favicon.png?v=${version}`, 'image/png', true],
+      ['/js/qrcode.js', 'application/javascript', false],
     ]) {
-      const asset = await request(host, route);
+      const anonymous = await request(host, route);
+      assert.equal(anonymous.status, isPublic ? 200 : 401, host + route + ' before sign-in');
+      const asset = isPublic ? anonymous : await request(host, route, undefined, assetToken);
       assert.equal(asset.status, 200, host + route);
-      assert(asset.headers['content-type'].startsWith(type), host + route);
+      const mime = asset.headers['content-type'].split(';')[0];
+      assert(mime === type || (type === 'application/javascript' && mime === 'text/javascript'), host + route + ': ' + mime);
       assert.equal(asset.headers['x-content-type-options'], 'nosniff');
       assert(asset.headers['content-security-policy'].includes("style-src 'self'"));
       assert(!asset.text.includes('<!DOCTYPE html>'), host + route);

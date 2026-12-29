@@ -5,6 +5,8 @@
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
 Alexa Echo / Echo Show integration is implemented as an optional HTTPS custom skill.
+Configure it in **Admin → Superuser → Alexa**; settings are stored in the database
+and take effect immediately without Alexa environment variables or server restarts.
 See [Alexa setup and limitations](docs/alexa-integration.md) for account linking,
 skill models, due reminders and the remaining Amazon registration/deployment steps.
 

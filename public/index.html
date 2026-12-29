@@ -730,6 +730,44 @@
           </form>
         </div>
       </details>
+      <details id="adminAlexaDrawer" class="card admin-collapsible" style="margin-bottom:16px">
+        <summary class="admin-collapsible-summary"><span>Alexa</span></summary>
+        <div style="padding-top:12px">
+          <p>Connect the TaskWhack skill to your Echo and Echo Show devices. These settings are saved in the database and apply immediately.</p>
+          <form id="adminAlexaForm">
+            <fieldset id="adminAlexaControls" disabled style="border:0;padding:0;min-width:0">
+              <div class="form-group">
+                <label for="adminAlexaSkillId">Alexa skill ID</label>
+                <input id="adminAlexaSkillId" type="text" class="input" maxlength="215" autocomplete="off" placeholder="amzn1.ask.skill.11c4e39a-6723-49a0-bc19-f0e1dc385c2c" />
+              </div>
+              <div class="form-group">
+                <label for="adminAlexaClientId">Account-linking client ID</label>
+                <input id="adminAlexaClientId" type="text" class="input" maxlength="128" autocomplete="off" placeholder="taskwhack-alexa" />
+              </div>
+              <div class="form-group">
+                <label for="adminAlexaClientSecret">Account-linking client secret</label>
+                <input id="adminAlexaClientSecret" type="password" class="input" maxlength="512" autocomplete="new-password" placeholder="Leave blank to keep the saved secret" />
+                <button id="adminAlexaGenerateSecret" type="button" class="btn btn-secondary btn-sm" style="margin-top:8px">Generate secret</button>
+              </div>
+              <p id="adminAlexaSecretStatus" role="status" style="font-size:.85rem;margin-bottom:12px"></p>
+              <div class="form-group">
+                <label for="adminAlexaRedirectUris">Alexa redirect URLs</label>
+                <textarea id="adminAlexaRedirectUris" class="input" rows="4" maxlength="20500" placeholder="Paste the exact Alexa Redirect URLs from Account linking, one per line or separated by commas"></textarea>
+              </div>
+              <div class="form-group" style="display:flex;align-items:center;gap:8px">
+                <input id="adminAlexaEnabled" type="checkbox" style="width:18px;height:18px;accent-color:#7c3aed" />
+                <label for="adminAlexaEnabled" style="margin:0">Enable Alexa integration</label>
+              </div>
+              <p style="font-size:.85rem;margin-bottom:12px">Enter the same client ID and secret in the Alexa developer console, using Authorization Code Grant and HTTP Basic authentication. Add both scopes: <code>tasks:read</code> and <code>tasks:write</code>. Enable Reminders and Alexa Presentation Language there.</p>
+              <p style="font-size:.85rem;margin-bottom:12px">Changing the skill ID or client ID disconnects existing linked accounts. If you replace the secret, update it in Amazon's Account Linking settings too. Disabling Alexa pauses access; existing reminders remain in the Alexa app.</p>
+              <button type="submit" class="btn btn-primary">Save Alexa Settings</button>
+            </fieldset>
+          </form>
+          <button id="adminAlexaReload" type="button" class="btn btn-secondary btn-sm" style="margin-top:10px">Reload saved settings</button>
+          <p id="adminAlexaStatus" role="status" aria-live="polite" style="margin-top:10px"></p>
+          <p style="font-size:.85rem;margin-top:12px;overflow-wrap:anywhere">Skill HTTPS endpoint: <code>https://www.taskwhack.com/api/alexa/skill</code><br />Authorization URL: <code>https://www.taskwhack.com/alexa/authorize</code><br />Access token URL: <code>https://www.taskwhack.com/alexa/token</code></p>
+        </div>
+      </details>
       <details id="adminBackupsDrawer" class="card admin-collapsible" style="margin-bottom:16px">
         <summary class="admin-collapsible-summary">
           <span>Import / Export</span>
@@ -6466,6 +6504,9 @@ document.querySelectorAll('[data-turnstile-test]').forEach(button => {
 });
 document.getElementById('adminTurnstileForm').addEventListener('submit', handleTurnstileSave);
 document.getElementById('adminTurnstileFormTaskwhack').addEventListener('submit', event => handleTurnstileSave(event, 'taskwhack'));
+document.getElementById('adminAlexaForm').addEventListener('submit', handleAlexaSave);
+document.getElementById('adminAlexaGenerateSecret').addEventListener('click', generateAlexaSecret);
+document.getElementById('adminAlexaReload').addEventListener('click', loadAlexaSettings);
 document.querySelectorAll('[data-backup-kind]').forEach(form => {
   form.addEventListener('submit', event => adminTransferBackup(event, form.dataset.backupKind, form.dataset.backupAction));
 });
@@ -6539,7 +6580,87 @@ async function loadAdminPage() {
   loadVapidSettings();
   loadTurnstileSettings();
   loadTurnstileSettings('taskwhack');
+  loadAlexaSettings();
 }
+
+// ========== Alexa Admin Settings ==========
+let _adminAlexaBusy = false;
+function applyAlexaSettings(settings) {
+  document.getElementById('adminAlexaSkillId').value = settings.skillId || '';
+  document.getElementById('adminAlexaClientId').value = settings.clientId || '';
+  document.getElementById('adminAlexaRedirectUris').value = settings.redirectUris.join('\n');
+  document.getElementById('adminAlexaEnabled').checked = settings.enabled;
+  const secret = document.getElementById('adminAlexaClientSecret');
+  secret.value = '';
+  secret.type = 'password';
+  document.getElementById('adminAlexaSecretStatus').textContent = settings.clientSecretConfigured
+    ? 'A secret is saved and hidden. Leave blank to keep it.'
+    : 'No secret saved. Enter or generate one, and copy it into Amazon Account Linking before saving.';
+  document.getElementById('adminAlexaStatus').textContent = settings.configured
+    ? 'Alexa is enabled and configured. Settings are active now; device testing is still required.'
+    : 'Alexa is disabled. Complete the settings and enable it when ready.';
+}
+
+async function loadAlexaSettings() {
+  if (_adminAlexaBusy) return;
+  _adminAlexaBusy = true;
+  const controls = document.getElementById('adminAlexaControls');
+  const reload = document.getElementById('adminAlexaReload');
+  controls.disabled = true;
+  reload.disabled = true;
+  try {
+    const settings = await api('GET', '/admin/alexa');
+    if (!settings || !Array.isArray(settings.redirectUris)) throw new Error('Could not read Alexa settings.');
+    applyAlexaSettings(settings);
+    controls.disabled = false;
+  } catch (error) {
+    document.getElementById('adminAlexaStatus').textContent = 'Could not load Alexa settings. Use Reload saved settings to retry.';
+    toast(error.message, 'error');
+  } finally { _adminAlexaBusy = false; reload.disabled = false; }
+}
+
+function generateAlexaSecret() {
+  if (_adminAlexaBusy || document.getElementById('adminAlexaControls').disabled) return;
+  try {
+    const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+    const secret = document.getElementById('adminAlexaClientSecret');
+    secret.value = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    secret.type = 'text';
+    document.getElementById('adminAlexaSecretStatus').textContent = 'New secret generated, not yet saved. Copy it into Amazon Account Linking now. It will be hidden and cleared from this form after a successful save.';
+  } catch {
+    document.getElementById('adminAlexaSecretStatus').textContent = 'Could not generate a secret. Open the app using HTTPS and try again, or enter your own random secret of at least 32 characters.';
+  }
+}
+
+async function handleAlexaSave(event) {
+  event.preventDefault();
+  const controls = document.getElementById('adminAlexaControls');
+  if (_adminAlexaBusy || controls.disabled) return;
+  const body = {
+    enabled: document.getElementById('adminAlexaEnabled').checked,
+    skillId: document.getElementById('adminAlexaSkillId').value.trim(),
+    clientId: document.getElementById('adminAlexaClientId').value.trim(),
+    clientSecret: document.getElementById('adminAlexaClientSecret').value.trim(),
+    redirectUris: document.getElementById('adminAlexaRedirectUris').value.split(/[\n,]+/).map(uri => uri.trim()).filter(Boolean),
+  };
+  _adminAlexaBusy = true;
+  controls.disabled = true;
+  document.getElementById('adminAlexaReload').disabled = true;
+  try {
+    const settings = await api('PUT', '/admin/alexa', body);
+    if (!settings || !Array.isArray(settings.redirectUris)) throw new Error('Could not confirm the Alexa settings were saved. Reload saved settings to check.');
+    applyAlexaSettings(settings);
+    toast('Alexa settings saved.');
+  } catch (error) {
+    document.getElementById('adminAlexaStatus').textContent = 'Alexa settings were not confirmed saved: ' + error.message;
+    toast(error.message, 'error');
+  } finally {
+    _adminAlexaBusy = false;
+    controls.disabled = false;
+    document.getElementById('adminAlexaReload').disabled = false;
+  }
+}
+// ========== End Alexa Admin Settings ==========
 
 function turnstileAdminNode(field, site) {
   return document.getElementById('adminTurnstile' + field + (site === 'taskwhack' ? 'Taskwhack' : ''));

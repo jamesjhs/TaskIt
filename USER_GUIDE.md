@@ -363,6 +363,7 @@ System administrators see an extra **Admin** menu item. From here you can:
 - **Stats** – a dashboard showing total users, users active today, total tasks, and tasks created today
 - **Users** – review accounts in descending order of last seen activity, including role, lock/report status, join date, and available role/unlock actions
 - **SMTP Settings** – configure the outgoing email server for magic links and reminders
+- **Superuser → Alexa** – enter the Alexa skill ID, account-linking client ID/secret, and Amazon redirect URLs. Generate a secret if needed and copy it into Amazon Account Linking before saving. Enable the integration and save; settings persist in the database and apply immediately. Leave the secret blank to keep it. Changing the skill or client ID disconnects existing account links. Existing Alexa reminders remain in the Alexa app when the integration is disabled.
 - **Locked Accounts** – view and unlock accounts blocked after too many failed login attempts
 - **User Reports** – review reports submitted by users and mark them as resolved
 - **Feedback** – read feedback messages submitted by users, update their status (Not Started / In Progress / Completed / Archived), and send an in-app reply

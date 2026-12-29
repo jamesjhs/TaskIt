@@ -64,6 +64,8 @@ async function main() {
     assert(appPage.text.includes('id="appPage"'));
     assert(!appPage.text.includes('function loadAdminPage'));
     assert(!appPage.text.includes('id="adminTurnstileForm"'));
+    assert(!appPage.text.includes('id="adminAlexaForm"'));
+    assert(!appPage.text.includes('function generateAlexaSecret'), 'Alexa settings and secret generation remain admin-only');
     assert(appPage.text.includes('function setArcadeGameIcon'), 'Shared game UI remains available to ordinary accounts');
     for (const [, attrs, script] of appPage.text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
       if (!attrs.includes('src=') && !attrs.includes('application/ld+json')) new vm.Script(script);

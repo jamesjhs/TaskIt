@@ -763,6 +763,13 @@ if (countRow.cnt === 0) {
 
 // Alexa account linking uses opaque, independently revocable OAuth credentials.
 db.exec(`
+  CREATE TABLE IF NOT EXISTS alexa_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0,
+    skill_id TEXT NOT NULL DEFAULT '', client_id TEXT NOT NULL DEFAULT 'taskwhack-alexa',
+    client_secret TEXT NOT NULL DEFAULT '', redirect_uris TEXT NOT NULL DEFAULT '[]',
+    updated_at INTEGER NOT NULL DEFAULT 0
+  );
+  INSERT OR IGNORE INTO alexa_settings (id) VALUES (1);
   CREATE TABLE IF NOT EXISTS alexa_link_requests (
     id TEXT PRIMARY KEY, redirect_uri TEXT NOT NULL, state TEXT NOT NULL,
     expires_at INTEGER NOT NULL

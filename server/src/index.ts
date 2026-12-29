@@ -25,9 +25,7 @@ import friendRoutes from './routes/friends';
 import pushRoutes from './routes/push';
 import promoteRoutes from './routes/promote';
 import alexaRoutes from './routes/alexa';
-import { ExpressAdapter } from 'ask-sdk-express-adapter';
-import { alexaConfig, alexaConfigured } from './services/alexa-account-linking';
-import { createAlexaSkill } from './services/alexa-skill';
+import { createAlexaSkillRouter } from './routes/alexa-skill';
 
 const app = express();
 
@@ -199,12 +197,7 @@ app.use((_req, res, next) => {
 });
 // Amazon's adapter must see the original body before any JSON parser runs.
 // Both signature and timestamp verification stay enabled in every environment.
-if (alexaConfigured()) {
-  const alexaAdapter = new ExpressAdapter(createAlexaSkill(alexaConfig().skillId), true, true);
-  app.post('/api/alexa/skill', generalLimiter, alexaAdapter.getRequestHandlers());
-} else {
-  app.post('/api/alexa/skill', generalLimiter, (_req, res) => { res.status(503).json({ error: 'Alexa integration is not configured' }); });
-}
+app.use('/api/alexa/skill', generalLimiter, createAlexaSkillRouter());
 app.use(express.json({ limit: '50kb' }));
 app.use('/alexa', generalLimiter, express.urlencoded({ extended: false, limit: '10kb' }), alexaRoutes);
 

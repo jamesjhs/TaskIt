@@ -2,7 +2,7 @@
 
 The implementation runs inside the existing TaskWhack Express application and uses the same database and user accounts. No Lambda function, separate task database, or AWS hosting is required. The public skill endpoint and account-linking pages use **https://www.taskwhack.com**. Amazon still provides speech recognition, skill distribution and reminder delivery.
 
-This repository contains the server implementation, an Alexa skill manifest, UK/US English interaction models and an account-linking configuration example. It has **not been deployed, registered, built or certified in an Amazon developer account**. No Alexa Skills Kit connector was available in the connected plugin directory, ASK CLI was not installed in this workspace, and the browser access host was unavailable when console access was attempted. These are standard ASK assets that can be imported in the Alexa developer console or used with ASK CLI/SMAPI.
+This repository contains the server implementation, an Alexa skill manifest, UK/US English interaction models and an account-linking configuration example. The existing Task Whack skill's UK development model was saved and successfully built in Amazon's console on 29 December 2026. The database-settings update still needs production deployment and configuration; account linking, live device delivery and certification are separate steps.
 
 ## Implemented behaviour
 
@@ -31,18 +31,21 @@ Creation dialogue example:
 
 The carrier phrases “called”, “due”, “repeat every”, “subtask” and “at” are intentional: Alexa phrase slots require surrounding words. Date ranges such as “next week” are rejected in favour of a specific day. Recurrence supports whole intervals of 1–365 days, weeks, months or years. TaskWhack generates the next occurrence on completion/archive using its existing recurrence implementation; creating a recurring task does not create a repeating Alexa alarm.
 
-## Server configuration
+## Admin configuration
 
-Set these on the production server (examples are in `server/.env.example`):
+Open **Admin → Superuser → Alexa** after deploying the updated application. Configuration is stored in the `alexa_settings` database table; Alexa environment variables and GitHub secrets are no longer read. New databases and upgrades start with Alexa disabled, an empty skill ID/secret/redirect list, and client ID `taskwhack-alexa`. Existing installations that used environment values must enter those settings in this form once.
 
-```dotenv
-ALEXA_SKILL_ID=amzn1.ask.skill.YOUR_SKILL_ID
-ALEXA_CLIENT_ID=taskwhack-alexa
-ALEXA_CLIENT_SECRET=YOUR_LONG_RANDOM_CLIENT_SECRET
-ALEXA_REDIRECT_URIS=EXACT_COMMA_SEPARATED_REDIRECT_URLS_FROM_YOUR_SKILL_CONSOLE
-```
+| Field | Value |
+| --- | --- |
+| Alexa skill ID | `amzn1.ask.skill.11c4e39a-6723-49a0-bc19-f0e1dc385c2c` for the existing Task Whack skill, or the ID of your own skill. |
+| Account-linking client ID | `taskwhack-alexa`; enter the same ID in Amazon Account Linking. |
+| Account-linking client secret | Enter a random secret of 32–512 characters, or use **Generate secret** to create 64 random hexadecimal characters in your browser. Copy the new value to Amazon before saving. |
+| Alexa redirect URLs | Paste the exact regional callback URLs Amazon displays for your skill, one per line or separated by commas. |
+| Enable Alexa integration | Tick after entering all four values, then select **Save Alexa Settings**. |
 
-Generate and store a strong random client secret in your normal secret store. Use the same client ID and secret in the developer console. Do not place real secrets in the checked-in account-linking example. All four variables are required to enable the endpoints; an incomplete configuration returns HTTP 503. Existing JWT, database encryption, HTTPS and trusted-proxy settings continue to apply.
+The saved secret is never returned by the admin API. Leaving its field blank preserves it. A generated secret is displayed only in the current form until a successful save, then cleared and hidden. It is not written to browser storage. Database backups include these settings and must be protected like other credentials. Existing database encryption, JWT, HTTPS and trusted-proxy settings continue to apply.
+
+Settings take effect immediately without restarting the server. Disabling Alexa pauses incoming skill and linking requests. Changing the skill ID or client ID revokes existing TaskWhack Alexa account links; changing redirect URLs invalidates pending linking requests/codes. Replacing just the client secret preserves account links but requires updating the matching value in Amazon. Until enabled and complete, Alexa endpoints return HTTP 503.
 
 The redirect URI list must contain the exact HTTPS callback URLs Amazon displays for **your** skill, including each regional callback needed for your users. Do not enter TaskWhack URLs in this list, use a wildcard, or copy somebody else's vendor ID. The application validates the exact redirect URI again when redeeming the code.
 
@@ -54,7 +57,7 @@ npm run build
 npm start
 ```
 
-The database adds four tables automatically at startup: `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests`. Back up the production database using the existing process before deploying schema changes.
+The database adds five tables automatically at startup: `alexa_settings`, `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests`. Back up the production database using the existing process before deploying schema changes. Build/deploy and restart once to install the code and migration; later configuration saves require no restart.
 
 ## Alexa developer console setup
 
@@ -63,8 +66,8 @@ The database adds four tables automatically at startup: `alexa_link_requests`, `
 3. Set the HTTPS endpoint to `https://www.taskwhack.com/api/alexa/skill`. Select a certificate issued by a trusted certificate authority. This route must reach Node without a browser challenge, authentication redirect or CDN body transformation. Other TaskWhack routes retain their normal protections.
 4. Import `alexa/skill-package/interactionModels/custom/en-GB.json` in the interaction model JSON editor. Import the matching `en-US.json` for US English. Save and **Build Model**. Local tests validate application behaviour; Amazon's build is still required to validate and train the interaction model.
 5. Enable **Alexa Presentation Language** under Interfaces, including rectangular Echo Show viewports. Enable **Reminders** under Permissions. No address, contacts or general notification permission is required.
-6. Enable Account Linking using **Authorization Code Grant**. Set authorization URI to `https://www.taskwhack.com/alexa/authorize` and access token URI to `https://www.taskwhack.com/alexa/token`. Use **HTTP Basic** client authentication and the configured client ID and secret. Add both scopes, `tasks:read` and `tasks:write`. Disable “Allow users to enable skill without account linking”. Domain: `www.taskwhack.com`. See `alexa/account-linking.example.json` for the equivalent API structure.
-7. Copy Amazon's displayed regional redirect URLs into `ALEXA_REDIRECT_URIS`. Set `ALEXA_SKILL_ID` to this skill's ID and deploy/restart with all configuration values present.
+6. Enable Account Linking using **Authorization Code Grant**. Set authorization URI to `https://www.taskwhack.com/alexa/authorize` and access token URI to `https://www.taskwhack.com/alexa/token`. Use **HTTP Basic** client authentication and the same client ID and secret entered in **Admin → Superuser → Alexa**. Add both scopes, `tasks:read` and `tasks:write`. Disable “Allow users to enable skill without account linking”. Domain: `www.taskwhack.com`. See `alexa/account-linking.example.json` for the equivalent API structure; do not commit a real secret there.
+7. Copy Amazon's displayed regional redirect URLs and the skill ID into the corresponding fields in **Admin → Superuser → Alexa**, enable the integration and save. The form also displays the three TaskWhack endpoint URLs for copying to Amazon.
 8. Enable development testing. Use the Alexa app signed in to the same developer/test account to enable the skill, sign in with an existing verified TaskWhack account and explicitly approve the connection. Normal TaskWhack CAPTCHA, OTP and email sign-in still apply. Both login and consent must remain on the same `www.taskwhack.com` origin.
 9. Test on a real Echo and Echo Show. Amazon simulator limitations mean an API mock or simulator alone cannot verify audible reminder delivery. Request a reminder for a future due task, grant permission, confirm the time zone and check its delivery. Test denied permission, disconnected accounts and shared-device privacy as well.
 10. Complete Amazon certification and distribution before promising availability to other users. Keep reviewer credentials out of source control and use a dedicated test account with example tasks.
@@ -92,10 +95,12 @@ Task edits, completion, deletion, recurrence and disconnect **do not automatical
 ```powershell
 npm run build
 node scripts/test-alexa.js
+node scripts/test-alexa-settings.js
+node scripts/test-alexa-admin-ui.js
 node scripts/test-public-auth.js
 ```
 
-The integration test uses an in-memory database and mocked Amazon API. It covers OAuth redirect validation, consent, code expiry and replay, refresh rotation, account and group isolation, subtasks, paged lists, confirmed creation and recurrence fields, duplicate deliveries, reminder permission and scheduling, changed deadlines, time zones/DST, signature rejection, skill-ID checks and revocation. `npm test` also runs this script as part of the existing test discovery.
+The integration tests use isolated databases and a mocked Amazon API. They cover OAuth redirect validation, consent, code expiry and replay, refresh rotation, account and group isolation, subtasks, paged lists, confirmed creation and recurrence fields, duplicate deliveries, reminder permission and scheduling, changed deadlines, time zones/DST, signature rejection, skill-ID checks and revocation. Settings tests cover admin authorization, secret omission/retention/rotation, invalid saves, live endpoint enable/disable, identity changes, persistence across server processes, secret generation, duplicate-save guards and UI failure recovery. `npm test` runs all these scripts through existing test discovery.
 
 ## Amazon references
 

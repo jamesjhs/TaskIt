@@ -3,16 +3,16 @@ const { randomUUID } = require('node:crypto');
 process.env.DB_PATH = ':memory:';
 process.env.DB_ENCRYPTION_KEY = '';
 process.env.JWT_SECRET = 'alexa-integration-test-only';
-process.env.ALEXA_SKILL_ID = 'amzn1.ask.skill.test-taskwhack';
-process.env.ALEXA_CLIENT_ID = 'taskwhack-test';
-process.env.ALEXA_CLIENT_SECRET = 'test-client-secret';
-process.env.ALEXA_REDIRECT_URIS = 'https://layla.amazon.com/api/skill/link/test-vendor';
+const alexaSettings = { enabled: true, skillId: 'amzn1.ask.skill.test-taskwhack', clientId: 'taskwhack-test',
+  clientSecret: 'test-client-secret-at-least-32-characters', redirectUris: ['https://layla.amazon.com/api/skill/link/test-vendor'] };
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { ExpressAdapter, TimestampVerifier } = require('ask-sdk-express-adapter');
+const { TimestampVerifier } = require('ask-sdk-express-adapter');
 const db = require('../server/dist/db').default;
 const { createAlexaSkill } = require('../server/dist/services/alexa-skill');
 const { resolveAlexaUser, tokenHash } = require('../server/dist/services/alexa-account-linking');
+const { saveAlexaSettings } = require('../server/dist/services/alexa-settings');
+saveAlexaSettings(alexaSettings);
 const { saveAlexaTask, zonedTimestamp, dateInZone } = require('../server/dist/services/alexa-tasks');
 let server, base, attrs = {}, access;
 const reminderCalls = [];
@@ -21,10 +21,10 @@ const fakeApi = async (url, options) => {
   reminderCalls.push({ url, options, body: JSON.parse(options.body) });
   return { ok: true, status: 201, json: async () => ({ alertToken: 'test-alert' }) };
 };
-const skill = createAlexaSkill(process.env.ALEXA_SKILL_ID, fakeApi);
+const skill = createAlexaSkill(alexaSettings.skillId, fakeApi);
 const app = express();
 // Match production ordering: no body parser before Amazon's verification adapter.
-app.post('/api/alexa/skill', new ExpressAdapter(skill, true, true).getRequestHandlers());
+app.use('/api/alexa/skill', require('../server/dist/routes/alexa-skill').createAlexaSkillRouter());
 app.use(express.json()); app.use(express.urlencoded({ extended: false }));
 app.use('/alexa', require('../server/dist/routes/alexa').default);
 app.use('/api/tasks', require('../server/dist/routes/tasks').default);
@@ -39,9 +39,9 @@ async function http(route, { method = 'GET', body, token, basic } = {}) {
   let data; try { data = JSON.parse(text); } catch { data = text; }
   return { status: response.status, location: response.headers.get('location'), data };
 }
-const basic = Buffer.from(process.env.ALEXA_CLIENT_ID + ':' + process.env.ALEXA_CLIENT_SECRET).toString('base64');
-const authorizationQuery = (extra = {}) => new URLSearchParams({ client_id: process.env.ALEXA_CLIENT_ID,
-  redirect_uri: process.env.ALEXA_REDIRECT_URIS, response_type: 'code', state: 'original-amazon-state', scope: 'tasks:read tasks:write', ...extra });
+const basic = Buffer.from(alexaSettings.clientId + ':' + alexaSettings.clientSecret).toString('base64');
+const authorizationQuery = (extra = {}) => new URLSearchParams({ client_id: alexaSettings.clientId,
+  redirect_uri: alexaSettings.redirectUris[0], response_type: 'code', state: 'original-amazon-state', scope: 'tasks:read tasks:write', ...extra });
 async function link(id = 'owner') {
   const start = await http('/alexa/authorize?' + authorizationQuery());
   assert.equal(start.status, 302);
@@ -56,14 +56,14 @@ async function link(id = 'owner') {
 }
 async function exchange(code, extra = {}) {
   return http('/alexa/token', { method: 'POST', basic, body: { grant_type: 'authorization_code', code,
-    redirect_uri: process.env.ALEXA_REDIRECT_URIS, ...extra } });
+    redirect_uri: alexaSettings.redirectUris[0], ...extra } });
 }
 function envelope(name, slots = {}, options = {}) {
   const user = { userId: 'alexa-user', accessToken: access,
     permissions: options.permissions === false ? {} : { scopes: { 'alexa::alerts:reminders:skill:readwrite': { status: 'GRANTED' } } } };
-  return { version: '1.0', session: { new: false, sessionId: 'test-session', application: { applicationId: process.env.ALEXA_SKILL_ID },
+  return { version: '1.0', session: { new: false, sessionId: 'test-session', application: { applicationId: alexaSettings.skillId },
     user, attributes: structuredClone(attrs) },
-    context: { System: { application: { applicationId: process.env.ALEXA_SKILL_ID }, user,
+    context: { System: { application: { applicationId: alexaSettings.skillId }, user,
       device: { deviceId: 'echo-test', supportedInterfaces: options.screen ? { 'Alexa.Presentation.APL': {} } : {} },
       apiEndpoint: options.endpoint || 'https://api.eu.amazonalexa.com', apiAccessToken: 'amazon-api-token' } },
     request: { type: name === 'LaunchRequest' ? name : 'IntentRequest', requestId: options.requestId || randomUUID(),
@@ -92,7 +92,7 @@ async function main() {
   assert.equal(resolveAlexaUser(access).id, 'owner');
   assert.equal((await exchange(code)).status, 400, 'Authorization codes are single use');
   assert.equal((await http('/api/tasks', { token: access })).status, 401, 'Alexa tokens cannot access general APIs');
-  assert.equal((await http('/alexa/token', { method: 'POST', body: { client_id: process.env.ALEXA_CLIENT_ID, client_secret: 'wrong', grant_type: 'refresh_token', refresh_token: tokens.data.refresh_token } })).status, 401);
+  assert.equal((await http('/alexa/token', { method: 'POST', body: { client_id: alexaSettings.clientId, client_secret: 'wrong', grant_type: 'refresh_token', refresh_token: tokens.data.refresh_token } })).status, 401);
   const refreshed = await http('/alexa/token', { method: 'POST', basic, body: { grant_type: 'refresh_token', refresh_token: tokens.data.refresh_token } });
   assert.equal(refreshed.status, 200); assert.equal(resolveAlexaUser(access), undefined); access = refreshed.data.access_token;
   assert.equal((await http('/alexa/token', { method: 'POST', basic, body: { grant_type: 'refresh_token', refresh_token: tokens.data.refresh_token } })).status, 400);
@@ -186,7 +186,7 @@ async function main() {
   db.prepare("DELETE FROM user_achievements WHERE user_id = 'other'").run();
   db.prepare("DELETE FROM users WHERE id = 'other'").run();
   assert.equal(db.prepare("SELECT * FROM alexa_oauth_grants WHERE user_id = 'other'").get(), undefined);
-  delete process.env.ALEXA_SKILL_ID;
+  saveAlexaSettings({ enabled: false });
   assert.equal((await http('/alexa/authorize?' + authorizationQuery())).status, 503);
   console.log('Alexa OAuth, isolation, dialogues, recurrence, reminders, deduplication, request verification and revocation tests passed.');
 }

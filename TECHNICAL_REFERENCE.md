@@ -592,6 +592,24 @@ Created automatically on startup for new and existing databases. A partial uniqu
 
 The automatic singleton migration preserves every existing TaskIt value in row 1. Row 2 starts with the supplied TaskWhack public key and no inherited secret; registration fails closed until that secret is entered or its CAPTCHA is explicitly disabled. Admin reads expose only whether a secret exists. Environment values seed missing rows only.
 
+#### `alexa_settings`
+
+Singleton row `id=1`, created automatically with Alexa disabled. No `ALEXA_*` environment values are read.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER PK CHECK (id = 1) | Singleton |
+| `enabled` | INTEGER NOT NULL DEFAULT 0 | Explicit integration enable switch |
+| `skill_id` | TEXT NOT NULL DEFAULT `''` | Amazon skill ID used by SDK verification |
+| `client_id` | TEXT NOT NULL DEFAULT `'taskwhack-alexa'` | OAuth client identifier |
+| `client_secret` | TEXT NOT NULL DEFAULT `''` | Stored server-side; never returned by the admin API; covered by configured whole-database encryption and encrypted database backups |
+| `redirect_uris` | TEXT NOT NULL DEFAULT `'[]'` | JSON array of up to ten exact HTTPS OAuth callback URLs |
+| `updated_at` | INTEGER NOT NULL DEFAULT 0 | Last saved Unix milliseconds |
+
+Managed through **Admin → Superuser → Alexa**. `services/alexa-settings.ts` validates and saves settings transactionally. Blank secrets retain the current value. Skill/client identity changes revoke existing Alexa grants and cached responses; redirect changes clear pending requests and codes. The skill router is mounted before body parsers and selects the current saved skill ID on each request; signature and timestamp checks stay enabled. Configuration changes and database restores require no restart.
+
+The existing `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests` tables continue to store linking state, hashed OAuth credentials and delivery-deduplication data. See [Alexa integration details](docs/alexa-integration.md).
+
 #### `site_settings`
 | Column | Type | Notes |
 |---|---|---|
@@ -1182,6 +1200,8 @@ Requires both `authMiddleware` + `adminMiddleware`.
 |---|---|
 | `GET /smtp` | Returns SMTP settings (omits `pass`) |
 | `PUT /smtp` | Updates SMTP settings (empty pass = keep existing) |
+| `GET /alexa` | Admin-only, no-store read of database settings and readiness; returns `clientSecretConfigured` instead of the secret |
+| `PUT /alexa` | Validates/saves `enabled`, `skillId`, `clientId`, optional `clientSecret` and `redirectUris`; blank secret preserves the current one; applies immediately |
 | `GET /turnstile/:site` | Returns settings for `taskit` or `taskwhack`, omitting the secret. Legacy `/turnstile` selects TaskIt. |
 | `PUT /turnstile/:site` | Updates only that site; a blank secret retains its current value. Changing the site key requires a matching replacement secret. Legacy `/turnstile` selects TaskIt. |
 | `GET /arcade-games` | Lists all arcade game registrations for admin management |

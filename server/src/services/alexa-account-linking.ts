@@ -1,27 +1,10 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import db from '../db';
+export { alexaConfig, alexaConfigured } from './alexa-settings';
 
 export const ALEXA_SCOPE = 'tasks:read tasks:write';
 export const opaqueToken = () => randomBytes(32).toString('hex');
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
-
-export function alexaConfig() {
-  return {
-    skillId: process.env.ALEXA_SKILL_ID || '',
-    clientId: process.env.ALEXA_CLIENT_ID || '',
-    clientSecret: process.env.ALEXA_CLIENT_SECRET || '',
-    redirectUris: (process.env.ALEXA_REDIRECT_URIS || '').split(',').map(s => s.trim()).filter(Boolean),
-  };
-}
-
-export function alexaConfigured(): boolean {
-  const c = alexaConfig();
-  return !!(c.skillId && c.clientId && c.clientSecret && c.redirectUris.length &&
-    c.redirectUris.every(uri => {
-      try { const u = new URL(uri); return u.protocol === 'https:' && !u.username && !u.password && !u.hash; }
-      catch { return false; }
-    }));
-}
 
 export function matchesSecret(actual: string, expected: string): boolean {
   return !!expected && timingSafeEqual(Buffer.from(tokenHash(actual)), Buffer.from(tokenHash(expected)));

@@ -604,6 +604,10 @@
     <h3>My friend can't find me by username + key</h3>
     <p>Make sure they have your exact username (case-sensitive) and the 8-character friend key from the Friends section of your Progress tab. Both are required. If you've recently changed your username, share the updated details.</p>
 
+    <h3>How does an administrator configure Alexa?</h3>
+    <p>Open <strong>Admin → Superuser → Alexa</strong>. Enter the skill ID, account-linking client ID and secret, and the exact redirect URLs shown in Amazon's Account Linking settings. Use <strong>Generate secret</strong> if needed and copy the new value to Amazon before saving. Tick <strong>Enable Alexa integration</strong> and select <strong>Save Alexa Settings</strong>. Settings are stored in the database and take effect immediately; no Alexa environment variables are needed.</p>
+    <p>The saved secret stays hidden; leave its field blank to keep it. Changing the skill ID or client ID disconnects existing account links. Disabling Alexa pauses access but leaves existing reminders in the Alexa app. After setup, each user enables the TaskWhack skill in the Alexa app and links their own TaskWhack account.</p>
+
     <h3>Why did __BRAND_NAME__ sign me out?</h3>
     <p>Your web session normally lasts up to 30 days. You'll need to sign in again if you log out, clear your browser's site data, use private browsing that wipes storage when closed, or let the 30-day session expire.</p>
 

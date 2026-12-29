@@ -15,6 +15,7 @@ import { routeParam } from '../http';
 import { listGameFiles, resolveGameScript, withGameRevisions, GAMES_PUBLIC_DIR } from '../services/arcade-games';
 import { sendPromotionalEmail } from '../services/mail';
 import backupRoutes from './backups';
+import { publicAlexaSettings, saveAlexaSettings } from '../services/alexa-settings';
 
 /** Absolute path to the server-side PNG icons directory. */
 const COLLECTABLES_DIR = path.resolve(__dirname, '..', '..', '..', 'public', 'collectables');
@@ -133,6 +134,17 @@ const router = Router();
 
 router.use(authMiddleware, adminMiddleware);
 router.use('/backups', backupRoutes);
+
+router.get('/alexa', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(publicAlexaSettings());
+});
+
+router.put('/alexa', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try { res.json(saveAlexaSettings(req.body)); }
+  catch (error) { res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid Alexa settings.' }); }
+});
 
 interface SmtpSettings {
   id: number;

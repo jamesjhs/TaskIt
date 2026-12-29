@@ -133,8 +133,11 @@ async function main() {
     window: { location: { origin: 'https://taskit.jahosi.co.uk' } },
     document: { getElementById: () => button }, navigator: { share: async data => { shared = data; } } });
   vm.runInContext(html.slice(html.indexOf('function getInviteData()'), html.indexOf('function fallbackCopy(')), sharing);
-  await sharing.shareInvite();
-  assert.equal(shared.url, `https://taskit.jahosi.co.uk/?referral=${code}`);
+  for (const origin of ['https://taskit.jahosi.co.uk', 'https://taskwhack.com', 'https://www.taskwhack.com', 'http://localhost:3000']) {
+    sharing.window.location.origin = origin;
+    await sharing.shareInvite();
+    assert.equal(shared.url, `https://www.taskwhack.com/?referral=${code}`, 'Use the public TaskWhack domain regardless of the source');
+  }
   shared = null; sharing.currentUser = { id: 'other' };
   await sharing.shareInvite(); assert.equal(shared, null, 'Never share another account’s cached referral');
   console.log('Referral allocation, registration, verification, milestones, idempotency, opt-out, storage and sharing checks passed.');

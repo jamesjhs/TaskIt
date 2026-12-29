@@ -1,201 +1,79 @@
-# Turnstile CAPTCHA Configuration Guide
+# Site-specific Turnstile CAPTCHA configuration
 
-The active configuration is the saved `turnstile_settings` row: the browser receives its site key and registration verifies with its matching secret key. Environment variables seed this row only when it is first created. On an existing installation, update the saved settings through the authenticated Admin API when changing the key pair.
+TaskIt/Jahosi and TaskWhack use independent saved key pairs. Both TaskWhack
+hostnames share one widget. The request `Host` selects the configuration;
+`Origin` and `X-Forwarded-Host` do not select a widget.
 
-Use a site key and secret from the same Cloudflare Turnstile widget, with your registration hostname allowed in Cloudflare. The form waits for a completed challenge before submitting. Expired or already-used checks require a fresh challenge; server configuration or verification-service errors are reported as unavailable rather than silently bypassing CAPTCHA. Verification diagnostics include Cloudflare error codes in server logs, never the secret or challenge token.
+| Configuration | Registration hostnames | Initial public site key |
+|---|---|---|
+| TaskIt! / Jahosi | `taskit.jahosi.co.uk` | `0x4AAAAAADHG9MF8L5deVmZ2` |
+| TaskWhack! | `taskwhack.com`, `www.taskwhack.com` | `0x4AAAAAAGcjuEvTtnGDl2RX` |
 
-## Quick Setup
+## Setup through Superuser
 
-### 1. Enable Turnstile via Environment Variables
+1. Rebuild and restart the app. Existing TaskIt settings are preserved by the
+   database migration; no secret is copied into the TaskWhack configuration.
+2. Open **Admin → Superuser → Turnstile / CAPTCHA** from either site.
+3. In each site's form, confirm the public site key and enter the secret from
+   that same existing Cloudflare widget directly into its password field.
+4. Enable registration CAPTCHA for that site and save its form. Each form saves
+   independently, and changes apply immediately without another restart.
+5. In Cloudflare, ensure the existing widgets authorise their respective
+   registration hostnames. Do not create replacement widgets for these keys.
 
-Set these in your `.env` file before starting the server:
+Saved secrets are never returned to the browser. A blank secret field retains
+that site's current secret. Changing a saved site key requires its matching new
+secret. The SMTP, VAPID, account and task settings remain independent of this.
 
-```bash
-TURNSTILE_SITE_KEY=YOUR_TURNSTILE_SITE_KEY
-TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY
-```
+TaskWhack CAPTCHA starts enabled with no secret. Registration is blocked until
+its matching secret is entered or an administrator explicitly disables that
+site's CAPTCHA. An incomplete configuration never falls back to another secret.
+Existing TaskIt enabled/disabled status is retained.
 
-Then restart the server. Turnstile will be enabled automatically.
+## Verification
 
-### 2. Manage Turnstile via Admin API
+The registration widget submits the action `signup`. The existing backend calls
+Cloudflare Siteverify using the selected site's saved secret and requires a
+successful result with that action and the exact frontend hostname. Tokens from
+another site/hostname, missing metadata, expired tokens and replayed tokens are
+rejected before an account is created. Verification-service errors fail closed.
 
-#### View Current Settings
-```bash
-curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:3000/api/admin/turnstile
-```
+The browser receives only `{ site_key, enabled }` from `GET /api/auth/turnstile`,
+with caching disabled. This endpoint automatically selects the site's profile.
+Admin reads also disable caching and return only `secret_key_configured`, never
+the secret value. Logs do not include secrets or challenge tokens.
 
-Response:
-```json
-{
-  "id": 1,
-  "site_key": "YOUR_TURNSTILE_SITE_KEY",
-  "enabled": true,
-  "updated_at": 1725280000000
-}
-```
+Loopback hostnames are permitted for verification only outside production. For
+local testing with real widgets, the frontend hostname must also be authorised
+in Cloudflare. Local host aliases preserve the real site's profile selection.
 
-#### Enable/Disable Turnstile
-```bash
-curl -X PUT \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "site_key": "YOUR_TURNSTILE_SITE_KEY",
-    "secret_key": "YOUR_TURNSTILE_SECRET_KEY",
-    "enabled": true
-  }' \
-  http://localhost:3000/api/admin/turnstile
-```
+After entering secrets, verify one genuine registration on each host and try
+reusing the consumed token; the second request must fail. Automated tests use
+stubbed Siteverify responses and cannot establish that a real key pair is valid.
 
-Response:
-```json
-{
-  "message": "Turnstile settings updated"
-}
-```
+## Admin API
 
-#### Disable Turnstile
-```bash
-curl -X PUT \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "site_key": "",
-    "secret_key": "",
-    "enabled": false
-  }' \
-  http://localhost:3000/api/admin/turnstile
-```
+All settings routes require authentication and the admin role.
 
-### 3. Getting Your Turnstile Keys
+- `GET /api/admin/turnstile/taskit` and `/taskwhack`: retrieve each configuration
+  without its secret.
+- `PUT /api/admin/turnstile/taskit` and `/taskwhack`: save `{ site_key, secret_key,
+  enabled }` for that site. `secret_key` may be omitted or blank to retain it.
+- Legacy `GET`/`PUT /api/admin/turnstile` addresses TaskIt for compatibility.
 
-1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com/)
-2. Navigate to **Turnstile** section
-3. Create a new site (or use existing)
-4. Copy the **Site Key** and **Secret Key**
+Site IDs are fixed: `turnstile_settings.id=1` for TaskIt and `id=2` for TaskWhack.
+Unknown site IDs are rejected. The legacy singleton table migrates atomically
+without changing the existing row's key pair, enabled flag or timestamp.
 
-## Frontend Behavior
+## Optional environment seeding
 
-When Turnstile is **enabled**:
-- Registration form displays CAPTCHA widget
-- Users must solve the CAPTCHA before registering
-- Widget automatically validates and sends token with registration request
-- Clear error messages if CAPTCHA fails
+Prefer the Superuser forms on an existing installation. Environment values only
+seed missing rows and never overwrite saved administrator settings.
 
-When Turnstile is **disabled**:
-- No CAPTCHA widget displayed
-- Registration works normally
-- No changes to user experience
+- TaskIt: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
+- TaskWhack: `TASKWHACK_TURNSTILE_SITE_KEY`, `TASKWHACK_TURNSTILE_SECRET_KEY`.
 
-## Security Best Practices
-
-1. **Never commit secrets to git**
-   - Use environment variables for keys
-   - Use `.env` file with proper `.gitignore`
-
-2. **Rotate keys periodically**
-   - Generate new keys quarterly
-   - Update via admin API or environment variables
-   - Restart server if using .env
-
-3. **Monitor activity**
-   - Check Cloudflare dashboard for verification statistics
-   - Unusual patterns may indicate bot attacks
-
-4. **Use appropriate challenge difficulty**
-   - Managed Mode: Cloudflare adjusts automatically
-   - Recommended for most deployments
-
-5. **HTTPS required in production**
-   - Cloudflare requires secure origin
-   - Use valid SSL certificates
-
-## Troubleshooting
-
-### Turnstile widget not showing
-- Check if Turnstile is enabled: `GET /api/auth/turnstile`
-- Verify site key is not empty
-- Check browser console for JavaScript errors
-- Ensure Cloudflare API is accessible from client network
-
-### Registration blocked with "CAPTCHA verification is required"
-- Turnstile is enabled but no token provided
-- User need to solve CAPTCHA before registering
-- If CAPTCHA widget not loading, check site key
-
-### "CAPTCHA verification failed"
-- Token is invalid or expired
-- User should refresh page and try again
-- Check network connectivity to Cloudflare API
-
-### Secret key appearing in responses
-- Never happens - backend explicitly filters it out
-- Admin API only returns `site_key`, not `secret_key`
-
-## API Reference
-
-### Public Endpoints (No Auth Required)
-
-`GET /api/auth/turnstile`
-- Returns Turnstile status for registration form
-- Response: `{ "site_key": "...", "enabled": true|false }`
-
-### Admin Endpoints (Auth Required, Admin Role)
-
-`GET /api/admin/turnstile`
-- View all Turnstile settings
-- Response includes timestamps and all fields
-
-`PUT /api/admin/turnstile`
-- Update Turnstile settings
-- Request body: `{ "site_key", "secret_key", "enabled" }`
-- Response: `{ "message": "Turnstile settings updated" }`
-
-## Examples
-
-### Python
-```python
-import requests
-
-# Get Turnstile status
-response = requests.get('http://localhost:3000/api/auth/turnstile')
-print(response.json())
-
-# Update Turnstile settings (requires token)
-headers = {'Authorization': f'Bearer {token}'}
-data = {
-    'site_key': '0x4AAAAAADHG9MF8L5deVmZ2',
-    'secret_key': '0x4AAAAAADHG9CioVT0qjNUSWBe8kUiYPuA',
-    'enabled': True
-}
-response = requests.put(
-    'http://localhost:3000/api/admin/turnstile',
-    json=data,
-    headers=headers
-)
-print(response.json())
-```
-
-### JavaScript
-```javascript
-// Get Turnstile status
-const response = await fetch('/api/auth/turnstile');
-const { site_key, enabled } = await response.json();
-console.log(`Turnstile ${enabled ? 'enabled' : 'disabled'}: ${site_key}`);
-
-// Update settings (requires token)
-const updateResponse = await fetch('/api/admin/turnstile', {
-  method: 'PUT',
-  headers: {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    site_key: '0x4AAAAAADHG9MF8L5deVmZ2',
-    secret_key: '0x4AAAAAADHG9CioVT0qjNUSWBe8kUiYPuA',
-    enabled: true
-  })
-});
-console.log(await updateResponse.json());
-```
+Keep any environment file ignored by git; never put secrets in source files,
+command arguments or chat. Existing-widget retrieval is optional when secrets
+are entered directly into Superuser. Cloudflare's guarded retrieval procedure
+is at https://developers.cloudflare.com/turnstile/spin/prompt.md.

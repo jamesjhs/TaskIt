@@ -43,7 +43,7 @@ Open **Admin → Superuser → Alexa** after deploying the updated application. 
 | Alexa redirect URLs | Paste the exact regional callback URLs Amazon displays for your skill, one per line or separated by commas. |
 | Enable Alexa integration | Tick after entering all four values, then select **Save Alexa Settings**. |
 
-The saved secret is never returned by the admin API. Leaving its field blank preserves it. A generated secret is displayed only in the current form until a successful save, then cleared and hidden. It is not written to browser storage. Database backups include these settings and must be protected like other credentials. Existing database encryption, JWT, HTTPS and trusted-proxy settings continue to apply.
+Routine settings reads and save responses omit the secret. The eye icon on the right of the password field retrieves the current saved secret through a separate authenticated, admin-only, no-store endpoint. Click again to hide and clear the retrieved value; leaving the panel also hides it. Generated and typed secrets start masked and can be viewed with the same icon. Leaving the field blank preserves the saved secret; viewing it alone does not resubmit it. A successful save clears the field. It is not written to browser storage. Database backups include these settings and must be protected like other credentials. Existing database encryption, JWT, HTTPS and trusted-proxy settings continue to apply.
 
 Settings take effect immediately without restarting the server. Disabling Alexa pauses incoming skill and linking requests. Changing the skill ID or client ID revokes existing TaskWhack Alexa account links; changing redirect URLs invalidates pending linking requests/codes. Replacing just the client secret preserves account links but requires updating the matching value in Amazon. Until enabled and complete, Alexa endpoints return HTTP 503.
 
@@ -57,7 +57,7 @@ npm run build
 npm start
 ```
 
-The database adds five tables automatically at startup: `alexa_settings`, `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests`. Back up the production database using the existing process before deploying schema changes. Build/deploy and restart once to install the code and migration; later configuration saves require no restart.
+The database adds six tables automatically at startup: `alexa_settings`, `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants`, `alexa_requests` and `alexa_link_diagnostics`. Back up the production database using the existing process before deploying schema changes. Build/deploy and restart once to install the code and migration; later configuration saves require no restart.
 
 ## Alexa developer console setup
 
@@ -71,6 +71,19 @@ The database adds five tables automatically at startup: `alexa_settings`, `alexa
 8. Enable development testing. Use the Alexa app signed in to the same developer/test account to enable the skill, sign in with an existing verified TaskWhack account and explicitly approve the connection. Normal TaskWhack CAPTCHA, OTP and email sign-in still apply. Both login and consent must remain on the same `www.taskwhack.com` origin.
 9. Test on a real Echo and Echo Show. Amazon simulator limitations mean an API mock or simulator alone cannot verify audible reminder delivery. Request a reminder for a future due task, grant permission, confirm the time zone and check its delivery. Test denied permission, disconnected accounts and shared-device privacy as well.
 10. Complete Amazon certification and distribution before promising availability to other users. Keep reviewer credentials out of source control and use a dedicated test account with example tasks.
+
+## Troubleshooting account linking
+
+If login and **Allow connection** succeed but the Alexa app says it cannot link the skill, open **Admin → Superuser → Alexa → Recent linking attempts** and click **Reload saved settings**. The history shows the last forty authorization, consent and token-exchange outcomes from the last twenty-four hours, newest first. Only timestamps and fixed outcome codes are stored; codes, OAuth state, account identifiers, secrets, tokens and request bodies are never recorded. Expired rows are hidden from reads and pruned on the next event.
+
+- **Client secret did not match**: enter the same secret in TaskWhack and Amazon's **Your Secret** field and save both. Generating separate secrets in each system will fail.
+- **No complete client credentials**: verify Amazon uses HTTP Basic and the reverse proxy forwards the Authorization header to the token endpoint.
+- **Callback URL mismatch**: compare the exact three regional Alexa callback URLs and verify the token request uses the same callback as the original authorization request. Do not replace callbacks with TaskWhack URLs.
+- **Authorization code expired / unknown or used**: start a fresh linking attempt from Alexa. Codes expire one minute after consent and are single use.
+- **Authorization code issued**, without a subsequent **Token exchange received** event: Amazon's server-to-server request did not reach the configured endpoint. Check the Access Token URI, public TLS access, proxy/CDN rules and server logs.
+- **Returned HTTP 200 with tokens**, but Alexa still fails: check response latency (Amazon requires a response within 4.5 seconds), regional/account configuration and Amazon's troubleshooting guidance. A successful local exchange does not establish live Amazon acceptance.
+
+The form-encoded token exchange, HTTP Basic header casing and refresh flow are covered by `scripts/test-alexa-token-exchange.js`. Refer to [Amazon's account-linking troubleshooting guide](https://developer.amazon.com/docs/alexaplus/account-linking/troubleshooting-account-linking).
 
 ## Reminder boundaries
 

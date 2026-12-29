@@ -770,6 +770,9 @@ db.exec(`
     updated_at INTEGER NOT NULL DEFAULT 0
   );
   INSERT OR IGNORE INTO alexa_settings (id) VALUES (1);
+  CREATE TABLE IF NOT EXISTS alexa_link_diagnostics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, reason TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS alexa_link_requests (
     id TEXT PRIMARY KEY, redirect_uri TEXT NOT NULL, state TEXT NOT NULL,
     expires_at INTEGER NOT NULL

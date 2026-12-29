@@ -50,6 +50,9 @@ async function main() {
     assert.equal((await request('/api/admin/alexa', method, method === 'PUT' ? config : undefined, null)).status, 401);
     assert.equal((await request('/api/admin/alexa', method, method === 'PUT' ? config : undefined, 'ordinary')).status, 403);
   }
+  assert.equal((await request('/api/admin/alexa/client-secret', 'GET', undefined, null)).status, 401);
+  assert.equal((await request('/api/admin/alexa/client-secret', 'GET', undefined, 'ordinary')).status, 403);
+  assert.equal((await request('/api/admin/alexa/client-secret')).data.clientSecret, '');
   assert.equal((await request('/api/alexa/skill', 'POST', {}, null)).status, 503);
   assert.equal((await request('/alexa/authorize', 'GET', undefined, null)).status, 503);
   let result = await request('/api/admin/alexa');
@@ -62,6 +65,11 @@ async function main() {
   assert.equal(result.data.clientSecretConfigured, true);
   assert.equal(result.data.clientSecret, undefined);
   assert(!result.text.includes(config.clientSecret));
+  const revealed = await request('/api/admin/alexa/client-secret');
+  assert.equal(revealed.status, 200);
+  assert.equal(revealed.data.clientSecret, config.clientSecret);
+  assert.equal(revealed.headers.get('cache-control'), 'private, no-store');
+  assert.equal(revealed.headers.get('pragma'), 'no-cache');
   assert.equal(alexaConfig().skillId, config.skillId);
   assert.equal(alexaConfigured(), true);
   result = await request('/api/admin/alexa');
@@ -86,6 +94,7 @@ async function main() {
   const newSecret = 'replacement-secret-at-least-32-characters';
   await request('/api/admin/alexa', 'PUT', { clientSecret: newSecret });
   assert.equal(alexaConfig().clientSecret, newSecret);
+  assert.equal((await request('/api/admin/alexa/client-secret')).data.clientSecret, newSecret);
   result = await request('/alexa/token', 'POST', { grant_type: 'refresh_token', refresh_token: linked.refresh_token }, null,
     { Authorization: 'Basic ' + Buffer.from(config.clientId + ':' + config.clientSecret).toString('base64') });
   assert.equal(result.status, 401, 'Old client secret stops working immediately');
@@ -114,6 +123,8 @@ async function main() {
   db.prepare("UPDATE users SET role = 'user' WHERE id = 'admin'").run();
   assert.equal((await request('/api/admin/alexa')).status, 403, 'Demoted admin cannot read settings with an old token');
   assert.equal((await request('/api/admin/alexa', 'PUT', { enabled: false })).status, 403);
+
+  assert.equal((await request('/api/admin/alexa/client-secret')).status, 403, 'Demoted admin cannot reveal the secret');
 
   // Persist settings in a real SQLite file and reopen it across server processes.
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'taskit-alexa-settings-'));

@@ -746,7 +746,13 @@
               </div>
               <div class="form-group">
                 <label for="adminAlexaClientSecret">Account-linking client secret</label>
-                <input id="adminAlexaClientSecret" type="password" class="input" maxlength="512" autocomplete="new-password" placeholder="Leave blank to keep the saved secret" />
+                <div style="position:relative">
+                  <input id="adminAlexaClientSecret" type="password" class="input" style="padding-right:48px" maxlength="512" autocomplete="new-password" placeholder="Leave blank to keep the saved secret" />
+                  <button id="adminAlexaSecretToggle" type="button" aria-label="Show client secret" aria-pressed="false" aria-controls="adminAlexaClientSecret" title="Show client secret" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:6px;background:transparent;color:#6b7280;cursor:pointer;display:flex;align-items:center;justify-content:center">
+                    <span id="adminAlexaSecretShowIcon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                    <span id="adminAlexaSecretHideIcon" aria-hidden="true" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.4A12 12 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 4.1M6.1 6.1A18 18 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.4-1.4"/></svg></span>
+                  </button>
+                </div>
                 <button id="adminAlexaGenerateSecret" type="button" class="btn btn-secondary btn-sm" style="margin-top:8px">Generate secret</button>
               </div>
               <p id="adminAlexaSecretStatus" role="status" style="font-size:.85rem;margin-bottom:12px"></p>
@@ -765,6 +771,9 @@
           </form>
           <button id="adminAlexaReload" type="button" class="btn btn-secondary btn-sm" style="margin-top:10px">Reload saved settings</button>
           <p id="adminAlexaStatus" role="status" aria-live="polite" style="margin-top:10px"></p>
+          <h3 style="font-size:1rem;margin-top:16px">Recent linking attempts</h3>
+          <p style="font-size:.85rem">After a failed attempt in the Alexa app, use Reload saved settings to see the stage and reason below. Only outcome codes and timestamps are stored. Shows up to 40 events from the last 24 hours; expired entries are removed when the next event is recorded.</p>
+          <pre id="adminAlexaDiagnostics" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.85rem;margin-top:10px"></pre>
           <p style="font-size:.85rem;margin-top:12px;overflow-wrap:anywhere">Skill HTTPS endpoint: <code>https://www.taskwhack.com/api/alexa/skill</code><br />Authorization URL: <code>https://www.taskwhack.com/alexa/authorize</code><br />Access token URL: <code>https://www.taskwhack.com/alexa/token</code></p>
         </div>
       </details>
@@ -2661,6 +2670,7 @@ function storeAuth(data) {
 }
 
 function logout() {
+  window.hideAlexaClientSecret?.(true);
   stopAppBackgroundJobs();
   document.getElementById('removeFriendDialog')?.close?.();
   _onboardingActive = false;
@@ -3554,6 +3564,7 @@ window.addEventListener('popstate', event => {
 });
 
 function showPage(page, options = {}) {
+  if (page !== 'admin') window.hideAlexaClientSecret?.();
   if (page === 'admin' && typeof loadAdminPage !== 'function') page = 'tasks';
   if (!APP_PAGES.includes(page)) page = 'tasks';
   const previousPage = currentAppPage;
@@ -6488,6 +6499,7 @@ async function loadAdminStats() {
 }
 
 function showAdminTab(tab) {
+  if (tab !== 'smtp') hideAlexaClientSecret();
   ['smtp', 'users', 'feedback', 'gamify'].forEach(t => {
     document.getElementById('admin' + t.charAt(0).toUpperCase() + t.slice(1) + 'Tab').classList.toggle('hidden', t !== tab);
     const btn = document.getElementById('adminTab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -6507,6 +6519,11 @@ document.getElementById('adminTurnstileFormTaskwhack').addEventListener('submit'
 document.getElementById('adminAlexaForm').addEventListener('submit', handleAlexaSave);
 document.getElementById('adminAlexaGenerateSecret').addEventListener('click', generateAlexaSecret);
 document.getElementById('adminAlexaReload').addEventListener('click', loadAlexaSettings);
+document.getElementById('adminAlexaSecretToggle').addEventListener('click', toggleAlexaClientSecret);
+document.getElementById('adminAlexaClientSecret').addEventListener('input', markAlexaSecretEdited);
+document.getElementById('adminAlexaDrawer').addEventListener('toggle', event => {
+  if (!event.target.open) hideAlexaClientSecret();
+});
 document.querySelectorAll('[data-backup-kind]').forEach(form => {
   form.addEventListener('submit', event => adminTransferBackup(event, form.dataset.backupKind, form.dataset.backupAction));
 });
@@ -6585,20 +6602,88 @@ async function loadAdminPage() {
 
 // ========== Alexa Admin Settings ==========
 let _adminAlexaBusy = false;
+let _adminAlexaSecretIsSaved = false;
+let _adminAlexaRevealRequest = 0;
+let _adminAlexaRevealPending = false;
+
+function updateAlexaSecretToggle() {
+  const visible = document.getElementById('adminAlexaClientSecret').type === 'text';
+  const button = document.getElementById('adminAlexaSecretToggle');
+  const label = visible ? 'Hide client secret' : 'Show client secret';
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', String(visible));
+  button.title = label;
+  button.disabled = _adminAlexaRevealPending;
+  document.getElementById('adminAlexaSecretShowIcon').hidden = visible;
+  document.getElementById('adminAlexaSecretHideIcon').hidden = !visible;
+}
+
+function hideAlexaClientSecret(clearAll = false) {
+  _adminAlexaRevealRequest++;
+  _adminAlexaRevealPending = false;
+  const field = document.getElementById('adminAlexaClientSecret');
+  if (clearAll || _adminAlexaSecretIsSaved) field.value = '';
+  field.type = 'password';
+  _adminAlexaSecretIsSaved = false;
+  updateAlexaSecretToggle();
+}
+window.hideAlexaClientSecret = hideAlexaClientSecret;
+
+function markAlexaSecretEdited() {
+  _adminAlexaRevealRequest++;
+  _adminAlexaRevealPending = false;
+  _adminAlexaSecretIsSaved = false;
+  updateAlexaSecretToggle();
+}
+
+async function toggleAlexaClientSecret() {
+  if (_adminAlexaBusy || _adminAlexaRevealPending || document.getElementById('adminAlexaControls').disabled) return;
+  const field = document.getElementById('adminAlexaClientSecret');
+  if (field.type === 'text') { hideAlexaClientSecret(); return; }
+  if (field.value) { field.type = 'text'; updateAlexaSecretToggle(); return; }
+  const request = ++_adminAlexaRevealRequest;
+  _adminAlexaRevealPending = true;
+  updateAlexaSecretToggle();
+  try {
+    const result = await api('GET', '/admin/alexa/client-secret');
+    // A late reveal must not overwrite edits or restore a secret after the
+    // drawer is closed, the admin leaves the page, reloads, saves or signs out.
+    if (request !== _adminAlexaRevealRequest || field.value || _adminAlexaBusy) return;
+    if (!result || typeof result.clientSecret !== 'string') throw new Error('Could not retrieve the saved secret.');
+    if (!result.clientSecret) {
+      document.getElementById('adminAlexaSecretStatus').textContent = 'No client secret is currently saved.';
+      return;
+    }
+    field.value = result.clientSecret;
+    field.type = 'text';
+    _adminAlexaSecretIsSaved = true;
+  } catch (error) {
+    if (request === _adminAlexaRevealRequest) {
+      document.getElementById('adminAlexaSecretStatus').textContent = 'Could not show the saved secret: ' + error.message;
+    }
+  } finally {
+    if (request === _adminAlexaRevealRequest) {
+      _adminAlexaRevealPending = false;
+      updateAlexaSecretToggle();
+    }
+  }
+}
+
 function applyAlexaSettings(settings) {
   document.getElementById('adminAlexaSkillId').value = settings.skillId || '';
   document.getElementById('adminAlexaClientId').value = settings.clientId || '';
   document.getElementById('adminAlexaRedirectUris').value = settings.redirectUris.join('\n');
   document.getElementById('adminAlexaEnabled').checked = settings.enabled;
-  const secret = document.getElementById('adminAlexaClientSecret');
-  secret.value = '';
-  secret.type = 'password';
+  hideAlexaClientSecret(true);
   document.getElementById('adminAlexaSecretStatus').textContent = settings.clientSecretConfigured
-    ? 'A secret is saved and hidden. Leave blank to keep it.'
+    ? 'A secret is saved and hidden. Use the eye icon to view it. Leave blank to keep it.'
     : 'No secret saved. Enter or generate one, and copy it into Amazon Account Linking before saving.';
   document.getElementById('adminAlexaStatus').textContent = settings.configured
     ? 'Alexa is enabled and configured. Settings are active now; device testing is still required.'
     : 'Alexa is disabled. Complete the settings and enable it when ready.';
+  document.getElementById('adminAlexaDiagnostics').textContent = settings.diagnostics?.length
+    ? settings.diagnostics.map(entry => new Date(entry.at).toLocaleString() + ' — ' + entry.stage + ' (' + entry.outcome + '): ' + entry.message).join('\n\n')
+    : 'No recent account-linking attempts recorded since this update.';
 }
 
 async function loadAlexaSettings() {
@@ -6606,6 +6691,7 @@ async function loadAlexaSettings() {
   _adminAlexaBusy = true;
   const controls = document.getElementById('adminAlexaControls');
   const reload = document.getElementById('adminAlexaReload');
+  hideAlexaClientSecret();
   controls.disabled = true;
   reload.disabled = true;
   try {
@@ -6622,11 +6708,13 @@ async function loadAlexaSettings() {
 function generateAlexaSecret() {
   if (_adminAlexaBusy || document.getElementById('adminAlexaControls').disabled) return;
   try {
+    hideAlexaClientSecret();
     const bytes = window.crypto.getRandomValues(new Uint8Array(32));
     const secret = document.getElementById('adminAlexaClientSecret');
     secret.value = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-    secret.type = 'text';
-    document.getElementById('adminAlexaSecretStatus').textContent = 'New secret generated, not yet saved. Copy it into Amazon Account Linking now. It will be hidden and cleared from this form after a successful save.';
+    secret.type = 'password';
+    updateAlexaSecretToggle();
+    document.getElementById('adminAlexaSecretStatus').textContent = 'New secret generated, not yet saved. Use the eye icon to view and copy it into Amazon Account Linking. It will be cleared from this form after a successful save.';
   } catch {
     document.getElementById('adminAlexaSecretStatus').textContent = 'Could not generate a secret. Open the app using HTTPS and try again, or enter your own random secret of at least 32 characters.';
   }
@@ -6640,10 +6728,11 @@ async function handleAlexaSave(event) {
     enabled: document.getElementById('adminAlexaEnabled').checked,
     skillId: document.getElementById('adminAlexaSkillId').value.trim(),
     clientId: document.getElementById('adminAlexaClientId').value.trim(),
-    clientSecret: document.getElementById('adminAlexaClientSecret').value.trim(),
+    clientSecret: _adminAlexaSecretIsSaved ? '' : document.getElementById('adminAlexaClientSecret').value.trim(),
     redirectUris: document.getElementById('adminAlexaRedirectUris').value.split(/[\n,]+/).map(uri => uri.trim()).filter(Boolean),
   };
   _adminAlexaBusy = true;
+  hideAlexaClientSecret();
   controls.disabled = true;
   document.getElementById('adminAlexaReload').disabled = true;
   try {

@@ -42,7 +42,8 @@ export function publicAlexaSettings() {
     configured: alexaConfigured(config), updatedAt: config.updatedAt };
 }
 
-// A blank/omitted secret preserves the stored secret; no read API returns it.
+// A blank/omitted secret preserves the stored secret. Routine settings reads
+// omit it; a separate admin-only endpoint supports explicit reveal.
 export function saveAlexaSettings(input: unknown): ReturnType<typeof publicAlexaSettings> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Alexa settings must be an object.');
   const body = input as Record<string, unknown>;

@@ -6,17 +6,23 @@ const html = fs.readFileSync(require('node:path').join(__dirname, '../public/ind
 const source = html.slice(html.indexOf('// ========== Alexa Admin Settings =========='), html.indexOf('// ========== End Alexa Admin Settings =========='));
 
 async function main() {
-  const nodes = Object.fromEntries(['Controls', 'Reload', 'SkillId', 'ClientId', 'ClientSecret', 'RedirectUris', 'Enabled', 'SecretStatus', 'Status']
-    .map(name => ['adminAlexa' + name, { value: '', checked: false, disabled: false, type: 'password', textContent: '' }]));
+  const nodes = Object.fromEntries(['Controls', 'Reload', 'SkillId', 'ClientId', 'ClientSecret', 'RedirectUris', 'Enabled', 'SecretStatus', 'Status', 'Diagnostics', 'SecretToggle', 'SecretShowIcon', 'SecretHideIcon']
+    .map(name => ['adminAlexa' + name, { value: '', checked: false, disabled: false, type: 'password', textContent: '', setAttribute(name, value) { this[name] = value; } }]));
   let saved = { enabled: true, skillId: 'amzn1.ask.skill.ui-test', clientId: 'taskwhack-alexa',
     redirectUris: ['https://layla.amazon.com/api/skill/link/ui-test'], clientSecretConfigured: true, configured: true };
-  let failRead = false, failWrite = false, finishWrite;
+  let failRead = false, failWrite = false, finishWrite, finishReveal, failReveal = false;
   const requests = [], notices = [];
   const context = vm.createContext({ document: { getElementById: id => nodes[id] },
     window: { crypto: webcrypto }, Uint8Array,
     toast: (...args) => notices.push(args),
     api: async (method, path, body) => {
-      assert.equal(path, '/admin/alexa'); requests.push({ method, body });
+      requests.push({ method, path, body });
+      if (path === '/admin/alexa/client-secret') {
+        if (failReveal) throw Error('Service unavailable');
+        if (finishReveal === 'hold') await new Promise(resolve => { finishReveal = resolve; });
+        return { clientSecret: 'saved-test-secret-at-least-32-characters' };
+      }
+      assert.equal(path, '/admin/alexa');
       if (method === 'GET') {
         if (failRead) throw Error('Service unavailable');
         return saved;
@@ -32,13 +38,61 @@ async function main() {
   await context.loadAlexaSettings();
   assert.equal(nodes.adminAlexaControls.disabled, false);
   assert.equal(nodes.adminAlexaSkillId.value, saved.skillId);
-  assert.equal(nodes.adminAlexaClientSecret.value, '', 'Saved secret is never shown in the form');
+  assert.equal(nodes.adminAlexaClientSecret.value, '', 'Saved secret is not fetched on settings load');
   assert.match(nodes.adminAlexaSecretStatus.textContent, /hidden/);
   assert.match(nodes.adminAlexaStatus.textContent, /enabled and configured/);
+  assert.match(nodes.adminAlexaDiagnostics.textContent, /No recent/);
+  saved.diagnostics = [{ at: Date.now(), stage: 'Token exchange', outcome: 'failed', message: 'The client secret did not match.' }];
+  await context.loadAlexaSettings();
+  assert.match(nodes.adminAlexaDiagnostics.textContent, /Token exchange \(failed\): The client secret did not match/);
+  assert.equal(requests.some(r => r.path.endsWith('/client-secret')), false);
+  await context.toggleAlexaClientSecret();
+  assert.equal(nodes.adminAlexaClientSecret.value, 'saved-test-secret-at-least-32-characters');
+  assert.equal(nodes.adminAlexaClientSecret.type, 'text');
+  assert.equal(nodes.adminAlexaSecretToggle['aria-pressed'], 'true');
+  assert.equal(nodes.adminAlexaSecretShowIcon.hidden, true);
+  assert.equal(nodes.adminAlexaSecretHideIcon.hidden, false);
+  await context.toggleAlexaClientSecret();
+  assert.equal(nodes.adminAlexaClientSecret.value, '', 'Hiding a fetched secret clears it');
+  assert.equal(nodes.adminAlexaClientSecret.type, 'password');
+  assert.equal(nodes.adminAlexaSecretToggle['aria-label'], 'Show client secret');
+  failReveal = true;
+  await context.toggleAlexaClientSecret();
+  assert.equal(nodes.adminAlexaClientSecret.type, 'password');
+  assert.match(nodes.adminAlexaSecretStatus.textContent, /Could not show/);
+  failReveal = false;
+  await context.toggleAlexaClientSecret();
+  await context.handleAlexaSave({ preventDefault() {} });
+  assert.equal(requests.at(-1).body.clientSecret, '', 'Viewing the saved secret must not resubmit it');
+  notices.length = 0;
+  requests.length = 0;
+  finishReveal = 'hold';
+  const pending = context.toggleAlexaClientSecret();
+  await context.toggleAlexaClientSecret();
+  assert.equal(requests.length, 1, 'Duplicate reveals are blocked');
+  context.hideAlexaClientSecret();
+  finishReveal(); await pending;
+  assert.equal(nodes.adminAlexaClientSecret.value, '', 'Late response cannot restore a hidden secret');
+  finishReveal = undefined;
+  finishReveal = 'hold';
+  const edited = context.toggleAlexaClientSecret();
+  nodes.adminAlexaClientSecret.value = 'typed-secret-at-least-32-characters';
+  context.markAlexaSecretEdited();
+  finishReveal(); await edited;
+  assert.equal(nodes.adminAlexaClientSecret.value, 'typed-secret-at-least-32-characters');
+  await context.toggleAlexaClientSecret();
+  await context.toggleAlexaClientSecret();
+  assert.equal(nodes.adminAlexaClientSecret.value, 'typed-secret-at-least-32-characters', 'Hiding an edited secret preserves it');
+  context.hideAlexaClientSecret(true);
+  assert.equal(nodes.adminAlexaClientSecret.value, '', 'Logout cleanup clears unsaved values too');
   context.generateAlexaSecret();
   const generated = nodes.adminAlexaClientSecret.value;
   assert.match(generated, /^[0-9a-f]{64}$/);
-  assert.equal(nodes.adminAlexaClientSecret.type, 'text', 'Newly generated secret can be copied to Amazon before save');
+  assert.equal(nodes.adminAlexaClientSecret.type, 'password', 'Generated secrets start masked');
+  const beforeToggle = requests.length;
+  await context.toggleAlexaClientSecret();
+  assert.equal(nodes.adminAlexaClientSecret.type, 'text');
+  assert.equal(requests.length, beforeToggle, 'Generated secrets reveal locally');
   assert.match(nodes.adminAlexaSecretStatus.textContent, /not yet saved/);
   nodes.adminAlexaRedirectUris.value = ' https://layla.amazon.com/api/skill/link/ui-test ,\nhttps://pitangui.amazon.com/api/skill/link/ui-test\n';
   finishWrite = 'hold';

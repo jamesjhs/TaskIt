@@ -15,7 +15,8 @@ import { routeParam } from '../http';
 import { listGameFiles, resolveGameScript, withGameRevisions, GAMES_PUBLIC_DIR } from '../services/arcade-games';
 import { sendPromotionalEmail } from '../services/mail';
 import backupRoutes from './backups';
-import { publicAlexaSettings, saveAlexaSettings } from '../services/alexa-settings';
+import { alexaConfig, publicAlexaSettings, saveAlexaSettings } from '../services/alexa-settings';
+import { recentAlexaLinkDiagnostics } from '../services/alexa-link-diagnostics';
 
 /** Absolute path to the server-side PNG icons directory. */
 const COLLECTABLES_DIR = path.resolve(__dirname, '..', '..', '..', 'public', 'collectables');
@@ -137,12 +138,20 @@ router.use('/backups', backupRoutes);
 
 router.get('/alexa', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json(publicAlexaSettings());
+  res.json({ ...publicAlexaSettings(), diagnostics: recentAlexaLinkDiagnostics() });
+});
+
+// Called only when an administrator explicitly reveals the saved secret.
+// Routine settings reads and save responses continue to omit it.
+router.get('/alexa/client-secret', (_req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Pragma', 'no-cache');
+  res.json({ clientSecret: alexaConfig().clientSecret });
 });
 
 router.put('/alexa', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  try { res.json(saveAlexaSettings(req.body)); }
+  try { res.json({ ...saveAlexaSettings(req.body), diagnostics: recentAlexaLinkDiagnostics() }); }
   catch (error) { res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid Alexa settings.' }); }
 });
 

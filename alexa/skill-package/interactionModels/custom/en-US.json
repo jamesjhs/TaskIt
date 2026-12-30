@@ -293,6 +293,37 @@
             "show {filters}",
             "filter by {filters}"
           ]
+        },
+        {
+          "name": "AddSubtaskIntent",
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add a subtask to {taskName}",
+            "add subtask to {taskName}",
+            "add a checklist item to {taskName}"
+          ]
+        },
+        {
+          "name": "AddSelectedSubtaskIntent",
+          "samples": [
+            "add a subtask",
+            "add another subtask",
+            "add a checklist item",
+            "add another checklist item"
+          ]
+        },
+        {
+          "name": "ChangeSubtaskTitleIntent",
+          "samples": [
+            "change the subtask title",
+            "correct the subtask title",
+            "change that title"
+          ]
         }
       ],
       "types": [

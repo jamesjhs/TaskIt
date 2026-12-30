@@ -23,8 +23,12 @@ const taskSelectionQuery = `SELECT t.id, t.title, t.due_date, t.recur_interval, 
   FROM tasks t JOIN task_types tt ON tt.id = t.type_id LEFT JOIN groups g ON g.id = t.group_id`;
 
 export function outstandingTasks(userId: string, includeSpecial = false): AlexaTask[] {
+  return accessibleTasks(userId, false, includeSpecial);
+}
+
+export function accessibleTasks(userId: string, includeClosed = false, includeSpecial = true): AlexaTask[] {
   return db.prepare(`${taskSelectionQuery}
-    WHERE t.archived = 0 AND t.status != 'complete'
+    WHERE ${includeClosed ? '1 = 1' : "t.archived = 0 AND t.status != 'complete'"}
     ${includeSpecial ? '' : 'AND COALESCE(t.is_sporadic, 0) = 0 AND COALESCE(t.is_long_term_goal, 0) = 0'} AND
     (t.created_by = ? OR (t.group_id IS NOT NULL AND EXISTS
       (SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id
@@ -39,8 +43,13 @@ export function pendingSubtasks(userId: string, taskId: string): AlexaSubtask[] 
 }
 
 export function accessibleOutstandingTask(userId: string, taskId: string): AlexaTask | undefined {
+  const task = accessibleTask(userId, taskId);
+  return task && !task.archived && task.status !== 'complete' ? task : undefined;
+}
+
+export function accessibleTask(userId: string, taskId: string): AlexaTask | undefined {
   const task = db.prepare(`${taskSelectionQuery} WHERE t.id = ?`).get(taskId) as AlexaTask | undefined;
-  return task && !task.archived && task.status !== 'complete' && hasTaskAccess(task, userId) ? task : undefined;
+  return task && hasTaskAccess(task, userId) ? task : undefined;
 }
 
 export function dateInZone(timestamp: number, timeZone: string): string {

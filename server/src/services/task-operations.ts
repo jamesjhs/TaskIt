@@ -142,7 +142,9 @@ export function appendTaskSubtask(userId: string, taskId: string, body: Record<s
 
     const id = randomUUID();
     const now = Date.now();
-    const sortOrder = count; // append at end
+    // Deletions can leave gaps; count is not necessarily after the final item.
+    const sortOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM task_subtasks WHERE task_id = ?')
+      .get(taskId) as { next: number }).next;
 
     db.prepare(
       'INSERT INTO task_subtasks (id, task_id, title, completed, sort_order, created_at) VALUES (?, ?, ?, 0, ?, ?)'

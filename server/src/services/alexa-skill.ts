@@ -7,7 +7,8 @@ import { present, escapeAlexa as escape, ScreenAction } from './alexa-presentati
 import { Choice, ChoiceList, SELECTION_PAGE_SIZE, contextualChoices, nameMatches, ordinalIndex,
   speechPreview, subtaskChoices, subtaskRevision, taskChoice, taskChoices, taskRevision } from './alexa-selection';
 import { AlexaUser, resolveAlexaUser } from './alexa-account-linking';
-import { AlexaTask, accessibleOutstandingTask, dateInZone, outstandingTasks, pendingSubtasks, saveAlexaTask, zonedTimestamp } from './alexa-tasks';
+import { AlexaTask, accessibleTask, accessibleTasks, accessibleOutstandingTask, dateInZone, outstandingTasks, pendingSubtasks, saveAlexaTask, zonedTimestamp } from './alexa-tasks';
+import { appendTaskSubtask, readTaskSubtasks, TaskOperationError } from './task-operations';
 import { TaskFilters, FilterRequest, defaultFilters, filterOptions, filtersAvailable, taskMatchesFilters, filterSummary, parseFilterExpression } from './alexa-filters';
 import { normaliseName } from './alexa-selection';
 
@@ -36,19 +37,19 @@ function staleSelection(input: HandlerInput, state: State): Response {
 
 function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boolean {
   if (list.kind === 'tasks') {
-    const task = accessibleOutstandingTask(user.id, choice.id);
+    const task = list.purpose === 'addSubtask' ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
     return !!task && taskRevision(task) === choice.revision && (!list.filters ||
       (list.zone === (user.push_time_zone || 'UTC') &&
       (filtersAvailable(user.id, list.filters) && (list.filters.view === 'all' || list.day === dateInZone(Date.now(), list.zone || 'UTC')) &&
         taskMatchesFilters(task, list.filters, list.zone || 'UTC'))));
   }
-  const parent = accessibleOutstandingTask(user.id, list.parent.id);
+  const parent = accessibleTask(user.id, list.parent.id);
   if (!parent || taskRevision(parent) !== list.parent.revision) return false;
   const item = pendingSubtasks(user.id, parent.id).find(s => s.id === choice.id);
   return !!item && subtaskRevision(item) === choice.revision;
 }
 
-function renderChoices(input: HandlerInput, user: AlexaUser, state: State): Response {
+function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedback = ''): Response {
   const list = state.choices!;
   if (list.kind === 'tasks' && list.filters) {
     if (list.zone !== (user.push_time_zone || 'UTC') || !filtersAvailable(user.id, list.filters) || (list.filters.view !== 'all' && list.day !== dateInZone(Date.now(), list.zone || 'UTC'))) return staleSelection(input, state);
@@ -58,9 +59,10 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State): Resp
   if (page.some(choice => !choiceAvailable(user, list, choice))) return staleSelection(input, state);
   let heading: string;
   if (list.kind === 'subtasks') {
-    const task = accessibleOutstandingTask(user.id, list.parent.id);
+    const task = accessibleTask(user.id, list.parent.id);
     if (!task || taskRevision(task) !== list.parent.revision) return staleSelection(input, state);
-    heading = `Selected ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. It has ${list.items.length}${list.truncated ? ' or more' : ''} outstanding subtasks.`;
+    const total = readTaskSubtasks(user.id, task.id).length;
+    heading = `Selected ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. It has ${pendingSubtasks(user.id, task.id).length} outstanding subtasks. ${Math.max(0, 50 - total)} checklist spaces remain. ${task.archived || task.status === 'complete' ? 'Adding a subtask will not reopen this parent. ' : ''}Say add another subtask to extend the checklist.`;
     state.subtaskOffset = list.offset;
   } else {
     state.listOffset = list.offset;
@@ -72,12 +74,13 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State): Resp
     return `${index + 1}. ${item.speechLabel}.${subs.length ? ' Outstanding subtasks: ' + subs.slice(0, 3).map(s => speechPreview(s.title, 120)).join('; ') + '.' : ''}`;
   });
   const more = list.offset + SELECTION_PAGE_SIZE < list.items.length;
-  const text = `${heading} ${lines.join(' ')} ${list.truncated ? 'Showing the first thirty matches. Refine the filters or search for a task by name for others. ' : ''}${more ? 'Say next for more.' : page.length ? 'That is the last page.' : 'No tasks match. Try all outstanding tasks, change the group or task type, or clear the filters.'} ${page.length ? 'Choose a number on this page or the group or task type. ' : ''}Say back or cancel.`;
+  const text = `${feedback ? feedback + ' ' : ''}${heading} ${lines.join(' ')} ${list.truncated ? 'Showing the first thirty matches. Refine the filters or search for a task by name for others. ' : ''}${more ? 'Say next for more.' : page.length ? 'That is the last page.' : list.kind === 'subtasks' ? 'There are no outstanding checklist items.' : 'No tasks match. Try all outstanding tasks, change the group or task type, or clear the filters.'} ${page.length ? 'Choose a number on this page or the group or task type. ' : ''}Say back or cancel.`;
   show(input, text, [...page.map((item, index) => ({ label: `${index + 1}. ${item.label}`,
     action: list.kind === 'tasks' ? 'select' : 'selectSubtask', taskId: item.id })),
     ...(list.offset > 0 ? [{ label: 'Previous page', action: 'previous' }] : []),
     ...(more ? [{ label: 'Next', action: 'next' }] : []),
     ...(list.kind === 'tasks' && list.filters ? filterControls() : []),
+    ...(list.kind === 'subtasks' ? [{ label: 'Add subtask', action: 'addSubtask' }] : []),
     { label: 'Back', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
 }
@@ -163,8 +166,8 @@ function pageChoices(input: HandlerInput, user: AlexaUser, state: State, directi
   return renderChoices(input, user, state);
 }
 
-function listSubtasks(input: HandlerInput, user: AlexaUser, state: State, taskId: string): Response {
-  const task = accessibleOutstandingTask(user.id, taskId);
+function listSubtasks(input: HandlerInput, user: AlexaUser, state: State, taskId: string, feedback = ''): Response {
+  const task = accessibleTask(user.id, taskId);
   if (!task) return staleSelection(input, state);
   const back = state.choices?.kind === 'tasks' ? state.choices : state.backChoices;
   const subs = pendingSubtasks(user.id, task.id);
@@ -175,16 +178,16 @@ function listSubtasks(input: HandlerInput, user: AlexaUser, state: State, taskId
   state.selectedTask = { id: task.id, dueDate: task.due_date, revision: taskRevision(task) };
   state.subtaskId = task.id;
   state.choices = subtaskChoices(task, subs, 'browse');
-  return renderChoices(input, user, state);
+  return renderChoices(input, user, state, feedback);
 }
 
 function subtaskDetail(input: HandlerInput, user: AlexaUser, state: State, choice: Choice): Response {
   const list = state.choices!;
   if (list.kind !== 'subtasks' || !choiceAvailable(user, list, choice)) return staleSelection(input, state);
-  const task = accessibleOutstandingTask(user.id, list.parent.id)!;
+  const task = accessibleTask(user.id, list.parent.id)!;
   state.selectedSubtask = { id: choice.id, taskId: task.id, revision: choice.revision };
   const text = `${speechPreview(choice.title)} is an outstanding checklist item in ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. Say back for the checklist, or cancel.`;
-  show(input, text, [{ label: 'Back to checklist', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
+  show(input, text, [{ label: 'Add subtask to parent', action: 'addSubtask' }, { label: 'Back to checklist', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
 }
 
@@ -194,7 +197,8 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
   if (!list || !choice) return say(input, 'Choose a number or context from the current page.');
   if (!choiceAvailable(user, list, choice)) return staleSelection(input, state);
   if (list.kind === 'subtasks') return subtaskDetail(input, user, state, choice);
-  const task = accessibleOutstandingTask(user.id, choice.id)!;
+  const task = list.purpose === 'addSubtask' ? accessibleTask(user.id, choice.id)! : accessibleOutstandingTask(user.id, choice.id)!;
+  if (list.purpose === 'addSubtask') return beginSubtask(input, user, state, task.id, choice.revision);
   if (list.purpose === 'reminder') {
     clearDialogue(state);
     state.selectedTask = { id: task.id, dueDate: task.due_date, revision: taskRevision(task) };
@@ -204,17 +208,17 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
 }
 
 async function searchTasks(input: HandlerInput, user: AlexaUser, state: State, name: string,
-    purpose: 'open' | 'subtasks' | 'reminder', apiFetch: typeof fetch): Promise<Response> {
-  const found = nameMatches(outstandingTasks(user.id, true), name);
+    purpose: 'open' | 'subtasks' | 'reminder' | 'addSubtask', apiFetch: typeof fetch): Promise<Response> {
+  const found = nameMatches(purpose === 'addSubtask' ? accessibleTasks(user.id, true) : outstandingTasks(user.id, true), name);
   clearDialogue(state);
-  if (!found.matches.length) return say(input, 'I could not find an outstanding task with that name. Ask for your tasks and try again.');
+  if (!found.matches.length) return say(input, purpose === 'addSubtask' ? 'I could not find an accessible parent task with that name. Ask for your tasks and try again.' : 'I could not find an outstanding task with that name. Ask for your tasks and try again.');
   state.choices = taskChoices(found.matches, purpose, user.push_time_zone || 'UTC', 'search');
   if (found.exact && found.matches.length === 1) return chooseItem(input, user, state, found.matches[0].id, apiFetch);
   return renderChoices(input, user, state);
 }
 
 async function searchSubtasks(input: HandlerInput, user: AlexaUser, state: State, name: string, apiFetch: typeof fetch): Promise<Response> {
-  const parent = state.selectedTask && accessibleOutstandingTask(user.id, state.selectedTask.id);
+  const parent = state.selectedTask && accessibleTask(user.id, state.selectedTask.id);
   if (!parent || taskRevision(parent) !== state.selectedTask?.revision) {
     clearDialogue(state); return say(input, 'Open a task first, then say open subtask followed by its name.');
   }
@@ -231,6 +235,7 @@ async function searchSubtasks(input: HandlerInput, user: AlexaUser, state: State
 }
 
 function back(input: HandlerInput, user: AlexaUser, state: State): Response {
+  if (state.subtaskDraft) return listSubtasks(input, user, state, state.subtaskDraft.taskId, 'Subtask addition discarded.');
   if (state.filterPicker) return listTasks(input, user, state, false);
   if (state.selectedSubtask) { delete state.selectedSubtask; return renderChoices(input, user, state); }
   if (state.choices && state.choices.offset > 0) return pageChoices(input, user, state, -1);
@@ -240,6 +245,68 @@ function back(input: HandlerInput, user: AlexaUser, state: State): Response {
     if (previous) { clearDialogue(state); state.choices = previous; return renderChoices(input, user, state); }
   }
   return listTasks(input, user, state, false);
+}
+
+function beginSubtask(input: HandlerInput, user: AlexaUser, state: State, taskId: string, revision?: string): Response {
+  const task = accessibleTask(user.id, taskId);
+  if (!task || !revision || taskRevision(task) !== revision) return staleSelection(input, state);
+  if (readTaskSubtasks(user.id, task.id).length >= 50) return listSubtasks(input, user, state, task.id, 'This checklist already has 50 items. Remove an item in TaskWhack before adding another.');
+  const back = state.choices?.kind === 'tasks' ? state.choices : state.backChoices, filters = state.filters;
+  clearDialogue(state);
+  state.backChoices = back; state.filters = filters;
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision };
+  state.subtaskDraft = { taskId: task.id, revision };
+  state.collection = { kind: 'subtask', taskId: task.id };
+  state.stage = 'existingSubtaskTitle';
+  return renderSubtaskDraft(input, user, state);
+}
+
+function renderSubtaskDraft(input: HandlerInput, user: AlexaUser, state: State, error = ''): Response {
+  const draft = state.subtaskDraft;
+  const task = draft && accessibleTask(user.id, draft.taskId);
+  if (!draft || !task || taskRevision(task) !== draft.revision || state.selectedTask?.id !== task.id) return staleSelection(input, state);
+  if (readTaskSubtasks(user.id, task.id).length >= 50) return listSubtasks(input, user, state, task.id, 'This checklist now has 50 items. The addition was not saved.');
+  const context = `${task.title}, ${speechPreview(task.group_id ? (task.group_name || 'Unnamed') + ' group' : 'personal tasks', 120)}, ${speechPreview(task.type_name, 80)}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}`;
+  const text = draft.title ? `Add ${draft.title} to ${context}?${task.archived || task.status === 'complete' ? ' The parent will stay closed.' : ''} Say yes to add it, no to discard it, or subtask followed by a corrected title.` :
+    `${error ? error + ' ' : ''}For ${context}, what is the subtask? Say subtask followed by its title, or cancel.`;
+  show(input, text, draft.title ? [{ label: 'Add subtask', action: 'confirm' }, { label: 'Change title', action: 'changeSubtaskTitle' }, { label: 'Cancel addition', action: 'reject' }] :
+    [{ label: 'Cancel addition', action: 'reject' }]);
+  return say(input, text);
+}
+
+function captureExistingSubtask(input: HandlerInput, user: AlexaUser, state: State, value: string): Response {
+  const draft = state.subtaskDraft!;
+  delete state.pendingAction; delete state.confirmation; delete draft.title;
+  const title = value.trim();
+  if (!title || title.length > 255) {
+    state.stage = 'existingSubtaskTitle';
+    return renderSubtaskDraft(input, user, state, 'Use a non-empty subtask title of at most 255 characters.');
+  }
+  draft.title = title;
+  state.stage = 'existingSubtaskConfirm';
+  state.pendingAction = { kind: 'appendSubtask', id: randomUUID(), taskId: draft.taskId, revision: draft.revision, title };
+  state.confirmation = { actionId: state.pendingAction.id };
+  return renderSubtaskDraft(input, user, state);
+}
+
+function confirmExistingSubtask(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const action = state.pendingAction, draft = state.subtaskDraft;
+  if (!draft || !draft.title || action?.kind !== 'appendSubtask' || state.confirmation?.actionId !== action.id ||
+      action.taskId !== draft.taskId || action.revision !== draft.revision || action.title !== draft.title || state.selectedTask?.id !== draft.taskId) return staleSelection(input, state);
+  delete state.pendingAction; delete state.confirmation;
+  try {
+    db.transaction(() => {
+      const linked = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
+      const task = linked?.id === user.id ? accessibleTask(user.id, action.taskId) : undefined;
+      if (!task || taskRevision(task) !== action.revision) throw new TaskOperationError(409, 'The parent has changed.');
+      appendTaskSubtask(user.id, task.id, { title: action.title });
+    })();
+  } catch (error) {
+    if (!(error instanceof TaskOperationError)) throw error;
+    if (error.status !== 400) return staleSelection(input, state);
+    return listSubtasks(input, user, state, action.taskId, 'The subtask was not added. The checklist must have fewer than 50 items.');
+  }
+  return listSubtasks(input, user, state, action.taskId, `Added ${speechPreview(action.title)}.`);
 }
 
 function confirmDraft(input: HandlerInput, state: State): Response {
@@ -322,7 +389,8 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     const intents: Record<string, string> = { next: 'AMAZON.NextIntent', previous: 'AMAZON.PreviousIntent', back: 'BackIntent',
       cancel: 'AMAZON.CancelIntent', confirm: 'AMAZON.YesIntent', reject: 'AMAZON.NoIntent',
       filterToday: 'TodayTasksIntent', filterOverdue: 'OverdueTasksIntent', filterAll: 'AllTasksIntent',
-      filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent' };
+      filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent',
+      addSubtask: 'AddSelectedSubtaskIntent', changeSubtaskTitle: 'ChangeSubtaskTitleIntent' };
     if (!intents[action] || taskId) return say(input, 'That screen action is not supported.');
     req = { ...req, type: 'IntentRequest', intent: { name: intents[action] }, dialogState: 'COMPLETED' } as IntentRequest;
   }
@@ -354,6 +422,22 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     clearDialogue(state);
     show(input, 'Goodbye.');
     return say(input, 'Goodbye.', true);
+  }
+  if (name === 'AddSubtaskIntent') return searchTasks(input, user, state, slot('taskName'), 'addSubtask', apiFetch);
+  if (name === 'AddSelectedSubtaskIntent') {
+    if (!state.selectedTask) return say(input, 'Open a parent task first, or say add a subtask to followed by the task name.');
+    return beginSubtask(input, user, state, state.selectedTask.id, state.selectedTask.revision);
+  }
+  if (state.subtaskDraft) {
+    if (name === 'CaptureTextIntent') return captureExistingSubtask(input, user, state, slot('title'));
+    if (name === 'ChangeSubtaskTitleIntent') {
+      delete state.subtaskDraft.title; delete state.pendingAction; delete state.confirmation;
+      state.stage = 'existingSubtaskTitle';
+      return renderSubtaskDraft(input, user, state);
+    }
+    if (name === 'AMAZON.YesIntent') return state.stage === 'existingSubtaskConfirm' ? confirmExistingSubtask(input, user, state) : renderSubtaskDraft(input, user, state);
+    if (name === 'AMAZON.NoIntent') return listSubtasks(input, user, state, state.subtaskDraft.taskId, 'Subtask addition discarded.');
+    if (name === 'AMAZON.RepeatIntent') return renderSubtaskDraft(input, user, state);
   }
   if (name === 'AMAZON.HelpIntent') return say(input, state.stage || state.choices || state.filterPicker ? dialoguePrompt(state) : 'Ask for tasks due today or overdue, show Routine tasks in Household, choose groups, choose task types, or clear the filters. Say open followed by a task name, or create a task.');
   if (name === 'AMAZON.RepeatIntent') {

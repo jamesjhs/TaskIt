@@ -1,0 +1,23 @@
+{
+  "taskwhack": {
+    "token": "74008dda-486a-402b-a6a2-129489d8f4d0",
+    "text": "Add Save the receipts to Pay bills, personal tasks, Routine? Say yes to add it, no to discard it, or subtask followed by a corrected title.",
+    "actions": [
+      {
+        "label": "Add subtask",
+        "action": "confirm",
+        "taskId": ""
+      },
+      {
+        "label": "Change title",
+        "action": "changeSubtaskTitle",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel addition",
+        "action": "reject",
+        "taskId": ""
+      }
+    ]
+  }
+}

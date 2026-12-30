@@ -1,0 +1,13 @@
+{
+  "taskwhack": {
+    "token": "6f306470-1e80-4fcd-8e1d-7fdcb7481d54",
+    "text": "For Pay bills, personal tasks, Routine, what is the subtask? Say subtask followed by its title, or cancel.",
+    "actions": [
+      {
+        "label": "Cancel addition",
+        "action": "reject",
+        "taskId": ""
+      }
+    ]
+  }
+}

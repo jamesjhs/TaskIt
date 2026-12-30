@@ -175,6 +175,10 @@ Acceptance: boundary cases around midnight, DST, no due date, complete/archive s
 
 ## Prompt 03 — Add subtasks to an existing task
 
+Implementation record — 30 December 2026: implemented locally using shared transactional append, confirmed parent/title binding, corrections/cancellation, another item on the same parent, authenticated Echo Show Add/Change title/Cancel controls, refreshed counts/capacity, 255-character/50-item limits, and stale/retry/isolation safeguards. Appending after deletions now uses maximum sort order plus one for both web and Alexa. Completed/archived parents follow web permissions and remain closed. Production build and all 41/41 scripts passed; fictitious preview inputs are in `outputs/alexa-prompt03/`.
+
+**Console work remains blocked, not completed:** both local models contain 34 intents, but Prompt 03 was not saved/built in Amazon. The Windows helper repeatedly reported `failed to activate captured window`; an alternate console exposed inconsistent screenshot/accessibility coordinates, and the browser host reported unavailable. Last observed successful Amazon build remains Prompt 02 build 8. Restore access, then save/build both locales, profile parent/title/another/correction phrases and visually preview the new scenes. Local SDK voice/touch tests passed; remote acceptance still needs separately authorised backend deployment and dedicated test-account verification. No live write/reminder, deployment, distribution submission, version change, commit or push was performed; version remains 2.1.2.
+
 ```text
 Let users append checklist items to an existing authorised task, independently of the new-task creation dialogue.
 

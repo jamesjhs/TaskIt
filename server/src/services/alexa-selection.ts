@@ -3,7 +3,7 @@ import type { TaskFilters } from './alexa-filters';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
-export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder';
+export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask';
 export interface Choice {
   id: string; revision: string; title: string; context: string[]; label: string; speechLabel: string;
 }
@@ -56,9 +56,10 @@ export function taskChoice(task: AlexaTask, timeZone: string): Choice {
   }).format(task.due_date);
   return { id: task.id, revision: taskRevision(task), title: task.title,
     context: [task.title, group, ...(task.group_id ? [task.group_name || 'Unnamed'] : []), task.type_name, kind, date,
-      ...(task.is_sporadic ? ['sporadic'] : task.is_long_term_goal ? ['goal', 'long term goal'] : [])],
-    label: `${task.title}, ${group}, ${task.type_name}, ${kind}, ${date} in ${timeZone}`,
-    speechLabel: `${speechPreview(task.title)}, ${speechPreview(group, 120)}, ${speechPreview(task.type_name, 80)}, ${kind}, ${date} in ${timeZone}` };
+      ...(task.is_sporadic ? ['sporadic'] : task.is_long_term_goal ? ['goal', 'long term goal'] : []),
+      ...(task.archived ? ['archived'] : task.status === 'complete' ? ['complete', 'completed'] : [])],
+    label: `${task.title}, ${group}, ${task.type_name}, ${kind}, ${date} in ${timeZone}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}`,
+    speechLabel: `${speechPreview(task.title)}, ${speechPreview(group, 120)}, ${speechPreview(task.type_name, 80)}, ${kind}, ${date} in ${timeZone}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}` };
 }
 
 export function taskChoices(tasks: AlexaTask[], purpose: TaskSelectionPurpose, timeZone: string, source: 'search' | 'browse'): ChoiceList {

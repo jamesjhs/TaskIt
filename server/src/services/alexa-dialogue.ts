@@ -3,8 +3,9 @@ import { TaskDraft } from './alexa-tasks';
 import { ChoiceList } from './alexa-selection';
 import type { TaskFilters, FilterPicker } from './alexa-filters';
 
-export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm';
-export type PendingAction = { kind: 'create'; id: string } | { kind: 'reminder'; id: string; taskId: string; dueDate: number };
+export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm' | 'existingSubtaskTitle' | 'existingSubtaskConfirm';
+export type PendingAction = { kind: 'create'; id: string } | { kind: 'reminder'; id: string; taskId: string; dueDate: number }
+  | { kind: 'appendSubtask'; id: string; taskId: string; revision: string; title: string };
 export interface AlexaDialogue {
   userId: string;
   interactionId: string;
@@ -16,7 +17,8 @@ export interface AlexaDialogue {
   backChoices?: ChoiceList;
   filters?: TaskFilters;
   filterPicker?: FilterPicker;
-  // Reserved collection context for the later note/checklist prompts; no writes are exposed here.
+  subtaskDraft?: { taskId: string; revision: string; title?: string };
+  // Collection context is scoped to the selected parent and current dialogue.
   collection?: { kind: 'note' | 'subtask'; taskId: string };
   results?: { taskIds: string[]; offset: number; filters: { kind: 'outstanding' } };
   pendingAction?: PendingAction;
@@ -41,10 +43,12 @@ export function clearDialogue(state: AlexaDialogue): void {
 }
 
 export function dialoguePrompt(state: AlexaDialogue): string {
+  if (state.stage === 'existingSubtaskTitle') return 'Say subtask followed by its title, or cancel to discard the addition.';
+  if (state.stage === 'existingSubtaskConfirm') return 'Say yes to add this subtask, no to discard it, or subtask followed by a corrected title.';
   if (state.filterPicker) return 'Choose a filter number on this page or a unique label. Say next, previous, back, repeat or cancel.';
   if (state.choices?.kind === 'tasks' && state.choices.filters && !state.choices.items.length) return 'Say all outstanding tasks, choose groups, choose task types, clear the filters, or cancel.';
   if (state.choices && !state.selectedSubtask) return state.choices.kind === 'subtasks' ?
-    'Choose the first, second or third checklist item on this page, or say open subtask followed by its name. Say next, back, repeat or cancel.' :
+    'Choose the first, second or third checklist item on this page, say open subtask followed by its name, or add another subtask. Say next, back, repeat or cancel.' :
     'Say the first, second or third one on this page, or the group or task type. Say next, back, repeat or cancel.';
   if (state.collection?.kind === 'note') return 'Say note followed by the note text, or cancel to discard it.';
   if (state.collection?.kind === 'subtask') return 'Say subtask followed by its title, or cancel.';

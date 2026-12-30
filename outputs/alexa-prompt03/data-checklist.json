@@ -1,0 +1,28 @@
+{
+  "taskwhack": {
+    "token": "2225e811-1531-40ad-86db-909d3736b54d",
+    "text": "Added Save the receipts. Selected Pay bills, personal, Routine, task, due 10 Jan 2099 in Europe/London. It has 1 outstanding subtasks. 49 checklist spaces remain. Say add another subtask to extend the checklist.",
+    "actions": [
+      {
+        "label": "1. Save the receipts, checklist item 1",
+        "action": "selectSubtask",
+        "taskId": "fictitious-child"
+      },
+      {
+        "label": "Add subtask",
+        "action": "addSubtask",
+        "taskId": ""
+      },
+      {
+        "label": "Back",
+        "action": "back",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

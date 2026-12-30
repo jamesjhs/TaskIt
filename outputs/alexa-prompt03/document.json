@@ -1,0 +1,63 @@
+{
+  "type": "APL",
+  "version": "1.8",
+  "theme": "dark",
+  "mainTemplate": {
+    "parameters": [
+      "taskwhack"
+    ],
+    "items": [
+      {
+        "type": "Container",
+        "width": "100vw",
+        "height": "100vh",
+        "padding": "4vw",
+        "items": [
+          {
+            "type": "ScrollView",
+            "width": "100%",
+            "grow": 1,
+            "shrink": 1,
+            "item": {
+              "type": "Text",
+              "width": "100%",
+              "text": "${taskwhack.text}",
+              "fontSize": "24dp"
+            }
+          },
+          {
+            "type": "Sequence",
+            "width": "100%",
+            "height": "45vh",
+            "data": "${taskwhack.actions}",
+            "numbered": false,
+            "items": [
+              {
+                "type": "TouchWrapper",
+                "width": "100%",
+                "minHeight": "64dp",
+                "onPress": [
+                  {
+                    "type": "SendEvent",
+                    "arguments": [
+                      "${taskwhack.token}",
+                      "${data.action}",
+                      "${data.taskId}"
+                    ]
+                  }
+                ],
+                "item": {
+                  "type": "Text",
+                  "width": "100%",
+                  "text": "${data.label}",
+                  "padding": "12dp",
+                  "fontSize": "24dp"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

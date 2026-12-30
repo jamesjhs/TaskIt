@@ -48,16 +48,16 @@
   <style>
     .hidden { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/app.css?v=2.1.3" type="text/css" />
-  <link rel="stylesheet" href="/games/css/arcade.css?v=2.1.3" type="text/css" />
+  <link rel="stylesheet" href="/app.css?v=2.1.4" type="text/css" />
+  <link rel="stylesheet" href="/games/css/arcade.css?v=2.1.4" type="text/css" />
   <!-- PWA / installable web app -->
-  <link rel="manifest" href="/manifest.json?v=2.1.3" />
+  <link rel="manifest" href="/manifest.json?v=2.1.4" />
   <meta name="theme-color" content="#7c3aed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="__BRAND_NAME__" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2.1.3" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2.1.3" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2.1.4" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2.1.4" />
   <!-- Cloudflare Turnstile for CAPTCHA security (explicit render; onload callback fires when ready) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
@@ -95,7 +95,7 @@
     <button type="button" id="authBackBtn" class="link-btn" style="margin-bottom:20px">← Back to home</button>
     <div class="auth-logo">
       <div class="auth-logo-icon auth-logo-icon-brand">
-        <img src="/RKlogo.png?v=2.1.3" width="900" height="900" alt="__BRAND_NAME__ logo" decoding="async" />
+        <img src="/RKlogo.png?v=2.1.4" width="900" height="900" alt="__BRAND_NAME__ logo" decoding="async" />
       </div>
       <h1>__BRAND_NAME__</h1>
       <p>🎮 Gamified task management</p>
@@ -216,7 +216,7 @@
         </div>
         <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Create Account</button>
       </form>
-      <p class="version-footer" style="margin-top:16px">__BRAND_NAME__ v<span id="authFooterVersion">2.1.3</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &middot; <a href="/terms-of-use.html">Terms of Use</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
+      <p class="version-footer" style="margin-top:16px">__BRAND_NAME__ v<span id="authFooterVersion">2.1.4</span> &nbsp;·&nbsp; &copy; J Rowson and R Shaw, 2026 &nbsp;·&nbsp; <a href="https://jahosi.co.uk" target="_blank" rel="noopener">jahosi.co.uk</a> &nbsp;·&nbsp; <a href="/privacy-policy.html">Privacy Policy</a> &middot; <a href="/terms-of-use.html">Terms of Use</a> &nbsp;·&nbsp; <a href="/user-guide.html">User Guide</a></p>
     </div>
   </div>
 </div>
@@ -1260,7 +1260,7 @@
 <!-- ===== FIRST-LOGIN GUIDE ===== -->
 <section id="welcomeGuide" class="welcome-guide hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><img src="/RKlogo.png?v=2.1.3" width="48" height="48" alt="" /> __BRAND_NAME__</div>
+    <div class="welcome-brand"><img src="/RKlogo.png?v=2.1.4" width="48" height="48" alt="" /> __BRAND_NAME__</div>
     <p id="welcomeProgress" class="welcome-progress" aria-live="polite">Step 1 of 8 · A fresh start</p>
     <div class="welcome-track" aria-hidden="true"><span id="welcomeTrackFill"></span></div>
     <div id="welcomeStep0" class="welcome-step">
@@ -1381,7 +1381,7 @@
 <div id="pwaInstallModal" class="modal-overlay hidden">
   <div class="modal-sheet">
     <div class="modal-body" style="text-align:center">
-      <img src="/RKlogo.png?v=2.1.3" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
+      <img src="/RKlogo.png?v=2.1.4" width="900" height="900" alt="" aria-hidden="true" style="width:92px;height:auto;margin:0 auto 12px;display:block" />
       <h2 class="modal-title">Install __BRAND_NAME__</h2>
       <p style="font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:20px">
         Add __BRAND_NAME__ to your home screen for a cleaner app-style launch, faster access, and better notification behaviour.
@@ -2290,7 +2290,7 @@ function fmtTaskDueDate(ts, now = Date.now(), status = 'not_started') {
   return 'Due: ' + period + ' from now (' + fmtDate(ts) + ')';
 }
 let currentGroupId = null;
-window.APP_VERSION = '2.1.3';
+window.APP_VERSION = '2.1.4';
 window._serverVersion = window.APP_VERSION; // kept for compatibility; version check uses localStorage
 
 // ========== API ==========
@@ -8264,7 +8264,7 @@ async function refreshNotifications() {
           if (!fired[k]) {
             fired[k] = day;
             try {
-              new Notification('__BRAND_NAME__ Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=2.1.3', badge: '/icons/notification-badge-96x96.png?v=2.1.3', tag: k });
+              new Notification('__BRAND_NAME__ Reminder', { body: t.title, icon: '/icons/icon-192x192.png?v=2.1.4', badge: '/icons/notification-badge-96x96.png?v=2.1.4', tag: k });
             } catch { /* Notification API unavailable or permission revoked */ }
           }
         };
@@ -9222,7 +9222,7 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="/games/js/arcade-wrapper.js?v=2.1.3"></script>
+<script src="/games/js/arcade-wrapper.js?v=2.1.4"></script>
 <script>
 // ========== Loot Drop Modal ==========
 

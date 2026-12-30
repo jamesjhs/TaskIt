@@ -60,7 +60,7 @@ export function spawnNextOccurrence(taskId: string, now: number, streak?: { newS
 export function transitionTaskStatus(taskId: string, userId: string, status: TaskStatus, timeLimitMinutes?: number | null) {
   return withGamificationTransaction(userId, () => {
     const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as Task;
-    const result: { drop: LootDropResult | null; doubleXpAwarded: boolean } = { drop: null, doubleXpAwarded: false };
+    const result: { drop: LootDropResult | null; doubleXpAwarded: boolean; nextOccurrenceId: string | null } = { drop: null, doubleXpAwarded: false, nextOccurrenceId: null };
     // Ordinary edits that include the existing status must preserve timestamps and timers.
     if (task.status === status && (status !== 'started' || timeLimitMinutes === undefined)) return result;
     const now = Date.now();
@@ -79,7 +79,7 @@ export function transitionTaskStatus(taskId: string, userId: string, status: Tas
     let freezeConsumed = false;
     if (task.recur_interval && task.recur_unit && !task.recurrence_spawned) {
       const streak = computeNewStreakValues(task.streak_current, task.streak_longest, !!task.streak_frozen, now, task.due_date);
-      spawnNextOccurrence(taskId, now, streak);
+      result.nextOccurrenceId = spawnNextOccurrence(taskId, now, streak);
       freezeConsumed = streak.freezeConsumed;
     }
     if (eligible) {

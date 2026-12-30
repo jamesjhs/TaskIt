@@ -324,6 +324,87 @@
             "correct the subtask title",
             "change that title"
           ]
+        },
+        {
+          "name": "CompleteTaskIntent",
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "mark {taskName} complete",
+            "complete task {taskName}",
+            "complete {taskName}"
+          ]
+        },
+        {
+          "name": "CompleteSubtaskIntent",
+          "slots": [
+            {
+              "name": "subtaskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "complete subtask {subtaskName}",
+            "mark subtask {subtaskName} complete"
+          ]
+        },
+        {
+          "name": "CompleteSubtaskInTaskIntent",
+          "slots": [
+            {
+              "name": "target",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "tick off {target}",
+            "complete checklist item {target}"
+          ]
+        },
+        {
+          "name": "CompleteOrdinalTaskIntent",
+          "slots": [
+            {
+              "name": "ordinal",
+              "type": "AMAZON.Ordinal"
+            }
+          ],
+          "samples": [
+            "complete the {ordinal} task",
+            "mark the {ordinal} task complete"
+          ]
+        },
+        {
+          "name": "CompleteOrdinalSubtaskIntent",
+          "slots": [
+            {
+              "name": "ordinal",
+              "type": "AMAZON.Ordinal"
+            }
+          ],
+          "samples": [
+            "complete the {ordinal} subtask",
+            "tick off the {ordinal} checklist item"
+          ]
+        },
+        {
+          "name": "CompleteSelectedTaskIntent",
+          "samples": [
+            "complete this task",
+            "mark this task complete"
+          ]
+        },
+        {
+          "name": "CompleteSelectedSubtaskIntent",
+          "samples": [
+            "complete this subtask",
+            "tick this item off",
+            "complete this checklist item"
+          ]
         }
       ],
       "types": [

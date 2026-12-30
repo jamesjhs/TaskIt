@@ -3,7 +3,7 @@ import type { TaskFilters } from './alexa-filters';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
-export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask';
+export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent';
 export interface Choice {
   id: string; revision: string; title: string; context: string[]; label: string; speechLabel: string;
 }
@@ -12,7 +12,7 @@ export type ChoiceList = {
   truncated: boolean; source: 'search' | 'browse';
   filters?: TaskFilters; day?: string; zone?: string; total?: number;
 } | {
-  kind: 'subtasks'; purpose: 'openSubtask'; parent: { id: string; revision: string };
+  kind: 'subtasks'; purpose: 'openSubtask' | 'completeSubtask'; parent: { id: string; revision: string };
   items: Choice[]; offset: number; truncated: boolean; source: 'search' | 'browse';
 };
 
@@ -40,7 +40,7 @@ export function nameMatches<T extends { title: string }>(items: T[], name: strin
 }
 
 export function taskRevision(task: AlexaTask): string {
-  return JSON.stringify([task.title, task.due_date, task.status, task.archived, task.updated_at,
+  return JSON.stringify([task.title, task.due_date, task.recur_interval, task.recur_unit, task.status, task.archived, task.updated_at,
     task.created_by, task.group_id, task.group_name, task.type_id, task.type_name,
     task.is_sporadic, task.is_long_term_goal, task.assignment_key]);
 }
@@ -67,12 +67,12 @@ export function taskChoices(tasks: AlexaTask[], purpose: TaskSelectionPurpose, t
     offset: 0, truncated: tasks.length > MAX_SELECTION_RESULTS, source };
 }
 
-export function subtaskChoices(parent: AlexaTask, items: AlexaSubtask[], source: 'search' | 'browse'): ChoiceList {
-  return { kind: 'subtasks', purpose: 'openSubtask', parent: { id: parent.id, revision: taskRevision(parent) },
+export function subtaskChoices(parent: AlexaTask, items: AlexaSubtask[], source: 'search' | 'browse', purpose: 'openSubtask' | 'completeSubtask' = 'openSubtask'): ChoiceList {
+  return { kind: 'subtasks', purpose, parent: { id: parent.id, revision: taskRevision(parent) },
     items: items.slice(0, MAX_SELECTION_RESULTS).map(item => ({ id: item.id, revision: subtaskRevision(item),
       title: item.title, context: [item.title, `checklist item ${item.sort_order + 1}`],
-      label: `${item.title}, checklist item ${item.sort_order + 1}`,
-      speechLabel: `${speechPreview(item.title)}, checklist item ${item.sort_order + 1}` })), offset: 0,
+      label: `${item.title}, checklist item ${item.sort_order + 1}${item.completed ? ', already complete' : ''}`,
+      speechLabel: `${speechPreview(item.title)}, checklist item ${item.sort_order + 1}${item.completed ? ', already complete' : ''}` })), offset: 0,
     truncated: items.length > MAX_SELECTION_RESULTS, source };
 }
 

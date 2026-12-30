@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 2.1.3** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.1.4** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -217,6 +217,12 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v2.1.4
+
+- Added confirmed Alexa task and checklist completion using shared reward, status and recurrence operations, with Echo Show controls and stale/retry safeguards.
+- Added completion tests comparing web, voice and touch behavior, including concurrent completion and transaction rollback.
+- Production build passed. Cumulative Prompt 03/04 Amazon model save/build and backend deployment remain outstanding.
 
 ### v2.1.3
 

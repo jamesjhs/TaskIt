@@ -199,6 +199,10 @@ Acceptance: appending preserves existing checklist items, due date and recurrenc
 
 ## Prompt 04 — Complete tasks and subtasks by voice or Echo Show
 
+Implementation record — 30 December 2026: implemented locally with confirmed named/ordinal/selected task and parent-bound subtask completion, duplicate-name selection, matching Echo Show controls, shared status/checklist operations, reward/recurrence reporting, idempotent already-complete handling, stale/isolation/retry safeguards and refreshed lists/counts. The final subtask does not auto-complete its parent; sporadic and goal completion remain outside this ordinary-task flow. Existing Alexa reminders are not automatically synchronised. Production build and 42/42 scripts passed; the completion suite also checks real web endpoint parity. Additional competing-confirmation, timed reward, rollback, markup, expiry/revocation and changed-recurrence checks passed.
+
+**Console work remains blocked:** both local models contain 41 intents, but cumulative Prompt 03/04 changes have not been saved/built in Amazon. The console still had 31 intents/build 8. One click worked, then editing and activation recovery failed (`failed to activate captured window`); the Chrome browser host was unavailable. Restore access, save/build both locales, profile completion and append utterances, and visually preview `outputs/alexa-prompt04/`. Local SDK touch/voice tests passed; remote acceptance also needs separately authorised deployment and dedicated test-account verification. No live writes/reminders, deployment, distribution submission, version change, commit or push; version remains 2.1.3.
+
 ```text
 Implement task and checklist completion on both voice-only Echo devices and Echo Show.
 

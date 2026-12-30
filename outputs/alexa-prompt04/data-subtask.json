@@ -1,0 +1,18 @@
+{
+  "taskwhack": {
+    "token": "e29e61d0-9d52-4e55-a308-0312eddda1c2",
+    "text": "Complete checklist item Save receipts in Pay bills, Household group, Routine? This does not complete the parent task. Say yes to complete it or no to cancel.",
+    "actions": [
+      {
+        "label": "Complete checklist item",
+        "action": "confirm",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel completion",
+        "action": "reject",
+        "taskId": ""
+      }
+    ]
+  }
+}

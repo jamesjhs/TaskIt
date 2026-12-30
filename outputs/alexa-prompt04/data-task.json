@@ -1,0 +1,18 @@
+{
+  "taskwhack": {
+    "token": "e3b9aa6e-506d-42c2-ae91-8440ce222681",
+    "text": "Complete task Water plants, personal tasks, Routine? Say yes to complete it or no to cancel. Existing Alexa reminders will not change automatically.",
+    "actions": [
+      {
+        "label": "Complete task",
+        "action": "confirm",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel completion",
+        "action": "reject",
+        "taskId": ""
+      }
+    ]
+  }
+}

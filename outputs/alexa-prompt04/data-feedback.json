@@ -1,0 +1,33 @@
+{
+  "taskwhack": {
+    "token": "7fa82d6a-f3bd-411f-b63f-4d25d2bef1cd",
+    "text": "Completed task Water plants. The next occurrence was created, due 6 Jan 2099 in Europe/London. Existing Alexa reminders must be managed in the Alexa app. You have 1 outstanding tasks.",
+    "actions": [
+      {
+        "label": "1. Water plants, personal, Routine, due 6 Jan 2099 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-next"
+      },
+      {
+        "label": "Today",
+        "action": "filterToday",
+        "taskId": ""
+      },
+      {
+        "label": "Overdue",
+        "action": "filterOverdue",
+        "taskId": ""
+      },
+      {
+        "label": "All outstanding",
+        "action": "filterAll",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

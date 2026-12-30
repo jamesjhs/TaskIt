@@ -1,0 +1,33 @@
+{
+  "taskwhack": {
+    "token": "3e2ac605-cc3b-4713-a472-342ed97cc0f8",
+    "text": "You have 3 outstanding tasks. Pay bills. Due 2099-01-10. Water plants. No due date. Plan the week. No due date.",
+    "actions": [
+      {
+        "label": "Pay bills",
+        "action": "select",
+        "taskId": "fictitious-1"
+      },
+      {
+        "label": "Water plants",
+        "action": "select",
+        "taskId": "fictitious-2"
+      },
+      {
+        "label": "Plan the week",
+        "action": "select",
+        "taskId": "fictitious-3"
+      },
+      {
+        "label": "Next",
+        "action": "next",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

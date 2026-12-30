@@ -1,85 +1,254 @@
 import { HandlerInput, SkillBuilders } from 'ask-sdk-core';
 import { IntentRequest, Response } from 'ask-sdk-model';
 import db from '../db';
+import { randomUUID } from 'crypto';
+import { AlexaDialogue as State, clearDialogue, newDialogue, dialoguePrompt } from './alexa-dialogue';
+import { present, escapeAlexa as escape, ScreenAction } from './alexa-presentation';
+import { Choice, ChoiceList, SELECTION_PAGE_SIZE, contextualChoices, nameMatches, ordinalIndex,
+  speechPreview, subtaskChoices, subtaskRevision, taskChoice, taskChoices, taskRevision } from './alexa-selection';
 import { AlexaUser, resolveAlexaUser } from './alexa-account-linking';
-import { AlexaTask, TaskDraft, dateInZone, outstandingTasks, pendingSubtasks, saveAlexaTask, zonedTimestamp } from './alexa-tasks';
+import { AlexaTask, accessibleOutstandingTask, dateInZone, outstandingTasks, pendingSubtasks, saveAlexaTask, zonedTimestamp } from './alexa-tasks';
+import { TaskFilters, FilterRequest, defaultFilters, filterOptions, filtersAvailable, taskMatchesFilters, filterSummary, parseFilterExpression } from './alexa-filters';
+import { normaliseName } from './alexa-selection';
 
 const REMINDERS_PERMISSION = 'alexa::alerts:reminders:skill:readwrite';
 const API_ENDPOINTS = new Set(['https://api.amazonalexa.com', 'https://api.eu.amazonalexa.com', 'https://api.fe.amazonalexa.com']);
-const escape = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]!));
 const titleValue = (value: string) => value.trim().slice(0, 256);
-type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm';
-interface State {
-  userId?: string;
-  stage?: Stage; draft?: TaskDraft; listOffset?: number; subtaskId?: string; subtaskOffset?: number;
-  reminder?: { taskId: string; timestamp: number; timeZone: string; dueDate: number };
-  reminderTaskId?: string;
-}
-
 function say(input: HandlerInput, text: string, end = false): Response {
   const speech = escape(text).length > 4000 ? text.slice(0, 500) + '. See the Alexa app for the rest. Say next for the next page.' : text;
   const builder = input.responseBuilder.speak(escape(speech)).withShouldEndSession(end);
-  if (!end) builder.reprompt(escape('You can ask for your tasks, create a task, or say cancel.'));
+  const state = input.attributesManager.getSessionAttributes().taskwhack as State | undefined;
+  if (state) state.lastSpeech = text;
+  if (!end) builder.reprompt(escape(state ? dialoguePrompt(state) : 'Ask for your tasks, create a task, or say cancel.'));
   return builder.getResponse();
 }
 
-function show(input: HandlerInput, text: string): void {
-  text = text.slice(0, 6000);
-  if (escape(text).length > 2000) text = text.slice(0, 300) + '…';
-  input.responseBuilder.withSimpleCard('TaskWhack', text);
-  if (input.requestEnvelope.context.System.device?.supportedInterfaces?.['Alexa.Presentation.APL']) {
-    input.responseBuilder.addDirective({ type: 'Alexa.Presentation.APL.RenderDocument', token: 'taskwhack-tasks',
-      document: { type: 'APL', version: '1.8', theme: 'dark', mainTemplate: { items: [{ type: 'ScrollView',
-        width: '100vw', height: '100vh', item: { type: 'Text', text: '${payload.taskwhack.text}', fontSize: '28dp', padding: '24dp' } }] } },
-      datasources: { taskwhack: { text: escape(text) } },
-    });
+function show(input: HandlerInput, text: string, actions: ScreenAction[] = []): void {
+  present(input, input.attributesManager.getSessionAttributes().taskwhack, text, actions);
+}
+
+function staleSelection(input: HandlerInput, state: State): Response {
+  clearDialogue(state);
+  const text = 'Those results have changed or are no longer available. Ask for your tasks or search again.';
+  show(input, text);
+  return say(input, text);
+}
+
+function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boolean {
+  if (list.kind === 'tasks') {
+    const task = accessibleOutstandingTask(user.id, choice.id);
+    return !!task && taskRevision(task) === choice.revision && (!list.filters ||
+      (list.zone === (user.push_time_zone || 'UTC') &&
+      (filtersAvailable(user.id, list.filters) && (list.filters.view === 'all' || list.day === dateInZone(Date.now(), list.zone || 'UTC')) &&
+        taskMatchesFilters(task, list.filters, list.zone || 'UTC'))));
   }
+  const parent = accessibleOutstandingTask(user.id, list.parent.id);
+  if (!parent || taskRevision(parent) !== list.parent.revision) return false;
+  const item = pendingSubtasks(user.id, parent.id).find(s => s.id === choice.id);
+  return !!item && subtaskRevision(item) === choice.revision;
 }
 
-function listTasks(input: HandlerInput, user: AlexaUser, state: State, next: boolean): Response {
-  const tasks = outstandingTasks(user.id);
-  const offset = next ? (state.listOffset || 0) + 3 : 0;
-  state.listOffset = offset;
-  delete state.subtaskId;
-  if (!tasks.length) return say(input, 'You have no outstanding tasks.');
-  const page = tasks.slice(offset, offset + 3);
-  if (!page.length) return say(input, 'That was the last page. Ask for your tasks to start again.');
-  const lines = page.map(task => {
-    const subs = pendingSubtasks(task.id);
-    const due = task.due_date ? ` Due ${dateInZone(task.due_date, user.push_time_zone || 'UTC')}.` : ' No due date.';
-    const repeat = task.recur_interval ? ` Repeats every ${task.recur_interval} ${task.recur_unit}.` : '';
-    const details = subs.length ? ` Outstanding subtasks: ${subs.slice(0, 3).map(s => s.title).join('; ')}.${subs.length > 3 ? ` Plus ${subs.length - 3} more. Ask for subtasks for ${task.title}.` : ''}` : '';
-    return task.title + '.' + due + repeat + details;
+function renderChoices(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const list = state.choices!;
+  if (list.kind === 'tasks' && list.filters) {
+    if (list.zone !== (user.push_time_zone || 'UTC') || !filtersAvailable(user.id, list.filters) || (list.filters.view !== 'all' && list.day !== dateInZone(Date.now(), list.zone || 'UTC'))) return staleSelection(input, state);
+    state.filters = list.filters;
+  }
+  const page = list.items.slice(list.offset, list.offset + SELECTION_PAGE_SIZE);
+  if (page.some(choice => !choiceAvailable(user, list, choice))) return staleSelection(input, state);
+  let heading: string;
+  if (list.kind === 'subtasks') {
+    const task = accessibleOutstandingTask(user.id, list.parent.id);
+    if (!task || taskRevision(task) !== list.parent.revision) return staleSelection(input, state);
+    heading = `Selected ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. It has ${list.items.length}${list.truncated ? ' or more' : ''} outstanding subtasks.`;
+    state.subtaskOffset = list.offset;
+  } else {
+    state.listOffset = list.offset;
+    heading = list.source === 'browse' ? `You have ${list.total ?? list.items.length} outstanding tasks. ${list.filters ? 'Filters: ' + filterSummary(user.id, list.filters, list.zone || 'UTC') + '.' : ''}` :
+      `I found ${list.items.length}${list.truncated ? ' or more' : ''} matching tasks. Choose one.`;
+  }
+  const lines = page.map((item, index) => {
+    const subs = list.kind === 'tasks' && list.source === 'browse' ? pendingSubtasks(user.id, item.id) : [];
+    return `${index + 1}. ${item.speechLabel}.${subs.length ? ' Outstanding subtasks: ' + subs.slice(0, 3).map(s => speechPreview(s.title, 120)).join('; ') + '.' : ''}`;
   });
-  const more = offset + 3 < tasks.length;
-  const text = `You have ${tasks.length} outstanding tasks. ${lines.join(' ')} ${more ? 'Say next for more tasks.' : 'That is the last page.'}`;
-  show(input, text);
+  const more = list.offset + SELECTION_PAGE_SIZE < list.items.length;
+  const text = `${heading} ${lines.join(' ')} ${list.truncated ? 'Showing the first thirty matches. Refine the filters or search for a task by name for others. ' : ''}${more ? 'Say next for more.' : page.length ? 'That is the last page.' : 'No tasks match. Try all outstanding tasks, change the group or task type, or clear the filters.'} ${page.length ? 'Choose a number on this page or the group or task type. ' : ''}Say back or cancel.`;
+  show(input, text, [...page.map((item, index) => ({ label: `${index + 1}. ${item.label}`,
+    action: list.kind === 'tasks' ? 'select' : 'selectSubtask', taskId: item.id })),
+    ...(list.offset > 0 ? [{ label: 'Previous page', action: 'previous' }] : []),
+    ...(more ? [{ label: 'Next', action: 'next' }] : []),
+    ...(list.kind === 'tasks' && list.filters ? filterControls() : []),
+    { label: 'Back', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
 }
 
-function findTask(user: AlexaUser, name: string): { task?: AlexaTask; error?: string } {
-  const matches = outstandingTasks(user.id).filter(t => t.title.toLocaleLowerCase() === name.trim().toLocaleLowerCase());
-  if (matches.length > 1) return { error: 'Several outstanding tasks have that name. Give them different names in TaskWhack first.' };
-  if (!matches.length) return { error: 'I could not find an outstanding task with that exact name. Ask for your tasks and try again.' };
-  return { task: matches[0] };
+const filterControls = (): ScreenAction[] => [
+  { label: 'Today', action: 'filterToday' }, { label: 'Overdue', action: 'filterOverdue' }, { label: 'All outstanding', action: 'filterAll' },
+  { label: 'Choose group', action: 'filterGroups' }, { label: 'Choose task type', action: 'filterTypes' },
+  { label: 'Personal tasks', action: 'filterPersonal' }, { label: 'Clear filters', action: 'filterClear' },
+];
+
+function listTasks(input: HandlerInput, user: AlexaUser, state: State, next: boolean, filters = state.filters || defaultFilters()): Response {
+  if (next && state.choices) return pageChoices(input, user, state, 1);
+  clearDialogue(state);
+  if (!filtersAvailable(user.id, filters)) return staleSelection(input, state);
+  const zone = user.push_time_zone || 'UTC';
+  const tasks = outstandingTasks(user.id).filter(t => taskMatchesFilters(t, filters, zone));
+  state.filters = filters;
+  const choices = taskChoices(tasks, 'open', zone, 'browse');
+  if (choices.kind === 'tasks') Object.assign(choices, { filters, zone, day: dateInZone(Date.now(), zone), total: tasks.length });
+  state.choices = choices;
+  state.results = { taskIds: state.choices.items.map(t => t.id), offset: 0, filters: { kind: 'outstanding' } };
+  return renderChoices(input, user, state);
 }
 
-function listSubtasks(input: HandlerInput, user: AlexaUser, state: State, name: string, next = false): Response {
-  const match = next ? { task: outstandingTasks(user.id).find(t => t.id === state.subtaskId) } : findTask(user, name);
-  if (!match.task) return say(input, match.error || 'That task is no longer outstanding.');
-  const task = match.task, subs = pendingSubtasks(task.id), offset = next ? (state.subtaskOffset || 0) + 5 : 0;
-  state.subtaskId = task.id; state.subtaskOffset = offset;
-  const page = subs.slice(offset, offset + 5);
-  const text = `${task.title} has ${subs.length} outstanding subtasks. ${page.map(s => s.title).join('; ')}. ${offset + 5 < subs.length ? 'Say next for more subtasks.' : 'That is the last page.'}`;
-  show(input, text);
+function renderFilterPicker(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const picker = state.filterPicker!;
+  const current = filterOptions(user.id, picker.kind);
+  const page = picker.items.slice(picker.offset, picker.offset + SELECTION_PAGE_SIZE);
+  if (!filtersAvailable(user.id, picker.request.filters) || page.some(item => !current.some(o => o.id === item.id && o.label === item.label && o.name === item.name))) return staleSelection(input, state);
+  const text = `Choose a ${picker.kind === 'group' ? 'group' : 'task type'}. ${page.map((o, i) => `${i + 1}. ${speechPreview(o.label)}.`).join(' ')} ${page.length ? 'Numbers refer to this page. Say next, previous, back or cancel.' : 'No accessible options. Say back or clear the filters.'}`;
+  show(input, text, [...page.map((o, i) => ({ label: `${i + 1}. ${o.label}`, action: 'filterSelect', taskId: o.id })),
+    ...(picker.offset > 0 ? [{ label: 'Previous', action: 'previous' }] : []),
+    ...(picker.offset + SELECTION_PAGE_SIZE < picker.items.length ? [{ label: 'Next', action: 'next' }] : []),
+    { label: 'Back', action: 'back' }, { label: 'Clear filters', action: 'filterClear' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
+}
+
+function startFilterRequest(input: HandlerInput, user: AlexaUser, state: State, request: FilterRequest): Response {
+  const previous = state.filters || defaultFilters();
+  clearDialogue(state); state.filters = previous;
+  if (!filtersAvailable(user.id, request.filters)) return staleSelection(input, state);
+  for (const kind of ['group', 'type'] as const) {
+    const name = kind === 'group' ? request.groupName : request.typeName;
+    if (name === undefined) continue;
+    const items = filterOptions(user.id, kind).filter(o => normaliseName(o.name) === normaliseName(name));
+    if (!items.length) return say(input, `I could not find an accessible ${kind === 'group' ? 'group' : 'task type'} with that name. Say choose groups, choose task types, or clear the filters.`);
+    if (items.length > 1) {
+      state.filterPicker = { kind, items, offset: 0, request };
+      return renderFilterPicker(input, user, state);
+    }
+    if (kind === 'group') { request.filters.groupId = items[0].id; delete request.groupName; }
+    else { request.filters.typeId = items[0].id; delete request.typeName; }
+  }
+  return listTasks(input, user, state, false, request.filters);
+}
+
+function selectFilter(input: HandlerInput, user: AlexaUser, state: State, id: string): Response {
+  const picker = state.filterPicker;
+  const item = picker?.items.slice(picker.offset, picker.offset + SELECTION_PAGE_SIZE).find(o => o.id === id);
+  if (!picker || !item) return say(input, 'Choose a filter on the current page.');
+  if (!filterOptions(user.id, picker.kind).some(o => o.id === item.id && o.label === item.label && o.name === item.name)) return staleSelection(input, state);
+  const request = picker.request;
+  if (picker.kind === 'group') { request.filters.groupId = item.id; delete request.groupName; }
+  else { request.filters.typeId = item.id; delete request.typeName; }
+  return startFilterRequest(input, user, state, request);
+}
+
+function pageChoices(input: HandlerInput, user: AlexaUser, state: State, direction: number): Response {
+  if (state.filterPicker) {
+    const picker = state.filterPicker, offset = picker.offset + direction * SELECTION_PAGE_SIZE;
+    if (offset < 0 || offset >= picker.items.length) return say(input, 'There is no further page. Choose a number, say back or cancel.');
+    picker.offset = offset;
+    return renderFilterPicker(input, user, state);
+  }
+  const list = state.choices;
+  if (!list) return say(input, 'Ask for your tasks or open a task first.');
+  const offset = list.offset + direction * SELECTION_PAGE_SIZE;
+  if (offset < 0 || offset >= list.items.length) return say(input, direction > 0 ?
+    'That was the last page. Say back or repeat.' : 'That is the first page. Say next or choose an item.');
+  list.offset = offset;
+  if (state.results && list.kind === 'tasks') state.results.offset = offset;
+  delete state.selectedSubtask;
+  return renderChoices(input, user, state);
+}
+
+function listSubtasks(input: HandlerInput, user: AlexaUser, state: State, taskId: string): Response {
+  const task = accessibleOutstandingTask(user.id, taskId);
+  if (!task) return staleSelection(input, state);
+  const back = state.choices?.kind === 'tasks' ? state.choices : state.backChoices;
+  const subs = pendingSubtasks(user.id, task.id);
+  const filters = state.filters;
+  clearDialogue(state);
+  state.filters = filters;
+  state.backChoices = back;
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision: taskRevision(task) };
+  state.subtaskId = task.id;
+  state.choices = subtaskChoices(task, subs, 'browse');
+  return renderChoices(input, user, state);
+}
+
+function subtaskDetail(input: HandlerInput, user: AlexaUser, state: State, choice: Choice): Response {
+  const list = state.choices!;
+  if (list.kind !== 'subtasks' || !choiceAvailable(user, list, choice)) return staleSelection(input, state);
+  const task = accessibleOutstandingTask(user.id, list.parent.id)!;
+  state.selectedSubtask = { id: choice.id, taskId: task.id, revision: choice.revision };
+  const text = `${speechPreview(choice.title)} is an outstanding checklist item in ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. Say back for the checklist, or cancel.`;
+  show(input, text, [{ label: 'Back to checklist', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
+  return say(input, text);
+}
+
+async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id: string, apiFetch: typeof fetch): Promise<Response> {
+  const list = state.choices;
+  const choice = list?.items.slice(list.offset, list.offset + SELECTION_PAGE_SIZE).find(item => item.id === id);
+  if (!list || !choice) return say(input, 'Choose a number or context from the current page.');
+  if (!choiceAvailable(user, list, choice)) return staleSelection(input, state);
+  if (list.kind === 'subtasks') return subtaskDetail(input, user, state, choice);
+  const task = accessibleOutstandingTask(user.id, choice.id)!;
+  if (list.purpose === 'reminder') {
+    clearDialogue(state);
+    state.selectedTask = { id: task.id, dueDate: task.due_date, revision: taskRevision(task) };
+    return prepareReminder(input, user, state, task, '', apiFetch);
+  }
+  return listSubtasks(input, user, state, task.id);
+}
+
+async function searchTasks(input: HandlerInput, user: AlexaUser, state: State, name: string,
+    purpose: 'open' | 'subtasks' | 'reminder', apiFetch: typeof fetch): Promise<Response> {
+  const found = nameMatches(outstandingTasks(user.id, true), name);
+  clearDialogue(state);
+  if (!found.matches.length) return say(input, 'I could not find an outstanding task with that name. Ask for your tasks and try again.');
+  state.choices = taskChoices(found.matches, purpose, user.push_time_zone || 'UTC', 'search');
+  if (found.exact && found.matches.length === 1) return chooseItem(input, user, state, found.matches[0].id, apiFetch);
+  return renderChoices(input, user, state);
+}
+
+async function searchSubtasks(input: HandlerInput, user: AlexaUser, state: State, name: string, apiFetch: typeof fetch): Promise<Response> {
+  const parent = state.selectedTask && accessibleOutstandingTask(user.id, state.selectedTask.id);
+  if (!parent || taskRevision(parent) !== state.selectedTask?.revision) {
+    clearDialogue(state); return say(input, 'Open a task first, then say open subtask followed by its name.');
+  }
+  const previous = state.backChoices;
+  clearDialogue(state);
+  state.selectedTask = { id: parent.id, dueDate: parent.due_date, revision: taskRevision(parent) };
+  state.backChoices = previous;
+  const found = nameMatches(pendingSubtasks(user.id, parent.id), name);
+  delete state.selectedSubtask;
+  if (!found.matches.length) return say(input, 'I could not find an outstanding subtask with that name in this task.');
+  state.choices = subtaskChoices(parent, found.matches, 'search');
+  if (found.exact && found.matches.length === 1) return chooseItem(input, user, state, found.matches[0].id, apiFetch);
+  return renderChoices(input, user, state);
+}
+
+function back(input: HandlerInput, user: AlexaUser, state: State): Response {
+  if (state.filterPicker) return listTasks(input, user, state, false);
+  if (state.selectedSubtask) { delete state.selectedSubtask; return renderChoices(input, user, state); }
+  if (state.choices && state.choices.offset > 0) return pageChoices(input, user, state, -1);
+  if (state.choices?.kind === 'subtasks') {
+    if (state.choices.source === 'search') return listSubtasks(input, user, state, state.choices.parent.id);
+    const previous = state.backChoices;
+    if (previous) { clearDialogue(state); state.choices = previous; return renderChoices(input, user, state); }
+  }
+  return listTasks(input, user, state, false);
 }
 
 function confirmDraft(input: HandlerInput, state: State): Response {
   const d = state.draft!;
   state.stage = 'confirm';
+  state.pendingAction = { kind: 'create', id: randomUUID() };
+  state.confirmation = { actionId: state.pendingAction.id };
   const text = `Create ${d.title}, ${d.date ? 'due ' + d.date + ' in ' + d.timeZone : 'with no due date'}, ${d.interval ? 'repeating every ' + d.interval + ' ' + d.unit : 'without recurrence'}, with ${d.subtasks.length} subtasks${d.subtasks.length ? ', starting with ' + d.subtasks.slice(0, 3).join('; ') : ''}? Say yes to save, or no to discard.`;
-  show(input, text);
+  show(input, text, [{ label: 'Create task', action: 'confirm' }, { label: 'Discard', action: 'reject' }]);
   return say(input, text);
 }
 
@@ -113,57 +282,149 @@ async function prepareReminder(input: HandlerInput, user: AlexaUser, state: Stat
     return say(input, 'What time on the due date should I remind you? Say at nine A M, for example.');
   }
   const zone = await deviceZone(input, user, apiFetch);
+  const currentTask = accessibleOutstandingTask(user.id, task.id);
+  if (!resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken) ||
+      !currentTask || taskRevision(currentTask) !== taskRevision(task)) {
+    clearDialogue(state); return say(input, 'The account or task has changed. Please open Task Whack again.', true);
+  }
   const date = dateInZone(task.due_date, zone);
   let timestamp: number;
   try { timestamp = zonedTimestamp(date, time, zone); } catch (error) { return say(input, (error as Error).message); }
   if (timestamp <= Date.now()) return say(input, 'That due date and time have already passed. Change the due date in TaskWhack or choose a later time.');
-  state.reminder = { taskId: task.id, timestamp, timeZone: zone, dueDate: task.due_date };
+  state.reminder = { taskId: task.id, timestamp, timeZone: zone, dueDate: task.due_date, targetRevision: taskRevision(task) };
   state.stage = 'reminderConfirm';
-  return say(input, `Set one Alexa reminder for ${task.title} on ${date} at ${time} in ${zone}? This reminder will not follow later task changes. Say yes to set it.`);
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision: taskRevision(task) };
+  state.pendingAction = { kind: 'reminder', id: randomUUID(), taskId: task.id, dueDate: task.due_date };
+  state.confirmation = { actionId: state.pendingAction.id };
+  const group = task.group_id ? `${speechPreview(task.group_name || 'Unnamed', 120)} group` : 'personal tasks';
+  const text = `Set one Alexa reminder for ${task.title}, ${group}, ${speechPreview(task.type_name, 80)}, on ${date} at ${time} in ${zone}? This reminder will not follow later task changes. Say yes to set it.`;
+  show(input, text, [{ label: 'Set reminder', action: 'confirm' }, { label: 'Cancel reminder', action: 'reject' }]);
+  return say(input, text);
 }
 
 async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFetch: typeof fetch): Promise<Response> {
-  const req = input.requestEnvelope.request;
+  let req = input.requestEnvelope.request;
   if (req.type === 'LaunchRequest') return listTasks(input, user, state, false);
+  if (req.type === 'Alexa.Presentation.APL.UserEvent') {
+    const args = req.arguments;
+    const token = input.requestEnvelope.context['Alexa.Presentation.APL']?.token;
+    if (!Array.isArray(args) || args.length !== 3 || args.some(a => typeof a !== 'string') ||
+        !state.presentation || token !== state.presentation.token || req.token !== token || args[0] !== token ||
+        !state.presentation.actions.includes(`${args[1]}:${args[2]}`)) {
+      return say(input, 'That screen action is no longer available. Ask for your tasks again.');
+    }
+    const [, action, taskId] = args;
+    if (action === 'filterSelect') return selectFilter(input, user, state, taskId);
+    if (action === 'select' || action === 'selectSubtask') {
+      if (!state.choices || (action === 'select') !== (state.choices.kind === 'tasks')) return staleSelection(input, state);
+      return chooseItem(input, user, state, taskId, apiFetch);
+    }
+    const intents: Record<string, string> = { next: 'AMAZON.NextIntent', previous: 'AMAZON.PreviousIntent', back: 'BackIntent',
+      cancel: 'AMAZON.CancelIntent', confirm: 'AMAZON.YesIntent', reject: 'AMAZON.NoIntent',
+      filterToday: 'TodayTasksIntent', filterOverdue: 'OverdueTasksIntent', filterAll: 'AllTasksIntent',
+      filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent' };
+    if (!intents[action] || taskId) return say(input, 'That screen action is not supported.');
+    req = { ...req, type: 'IntentRequest', intent: { name: intents[action] }, dialogState: 'COMPLETED' } as IntentRequest;
+  }
   if (req.type !== 'IntentRequest') return say(input, 'Ask for your tasks or say create a task.');
   const intent = (req as IntentRequest).intent, name = intent.name;
   const slot = (key: string) => intent.slots?.[key]?.value || '';
+  const activeFilters = state.filters || (state.backChoices?.kind === 'tasks' ? state.backChoices.filters : undefined) || defaultFilters();
+  if (['TodayTasksIntent', 'OverdueTasksIntent', 'AllTasksIntent', 'PersonalTasksIntent', 'ClearFiltersIntent'].includes(name)) {
+    const filters: TaskFilters = name === 'ClearFiltersIntent' ? defaultFilters() : { ...activeFilters };
+    if (name === 'TodayTasksIntent') filters.view = 'today';
+    if (name === 'OverdueTasksIntent') filters.view = 'overdue';
+    if (name === 'AllTasksIntent') filters.view = 'all';
+    if (name === 'PersonalTasksIntent') filters.groupId = '__personal__';
+    return listTasks(input, user, state, false, filters);
+  }
+  if (name === 'FilterTasksIntent') {
+    const request = parseFilterExpression(slot('filters'), activeFilters);
+    if (request) return startFilterRequest(input, user, state, request);
+    clearDialogue(state); state.filters = activeFilters;
+    return say(input, 'Try show overdue Routine tasks in Household, choose groups, choose task types, or clear the filters.');
+  }
+  if (name === 'ChooseGroupsIntent' || name === 'ChooseTypesIntent') {
+    const kind = name === 'ChooseGroupsIntent' ? 'group' : 'type';
+    clearDialogue(state); state.filters = activeFilters;
+    state.filterPicker = { kind, items: filterOptions(user.id, kind), offset: 0, request: { filters: { ...activeFilters } } };
+    return renderFilterPicker(input, user, state);
+  }
   if (['AMAZON.CancelIntent', 'AMAZON.StopIntent', 'AMAZON.NavigateHomeIntent'].includes(name)) {
-    delete state.draft; delete state.stage; delete state.reminder;
+    clearDialogue(state);
+    show(input, 'Goodbye.');
     return say(input, 'Goodbye.', true);
   }
-  if (name === 'AMAZON.HelpIntent') return say(input, 'Ask what tasks are outstanding, say create a task, ask for subtasks for a task name, or say remind me about followed by the exact task name.');
-  if (name === 'ListTasksIntent') { delete state.stage; delete state.draft; return listTasks(input, user, state, false); }
-  if (name === 'ListSubtasksIntent') return listSubtasks(input, user, state, slot('taskName'));
-  if (name === 'AMAZON.NextIntent') return state.subtaskId ? listSubtasks(input, user, state, '', true) : listTasks(input, user, state, true);
+  if (name === 'AMAZON.HelpIntent') return say(input, state.stage || state.choices || state.filterPicker ? dialoguePrompt(state) : 'Ask for tasks due today or overdue, show Routine tasks in Household, choose groups, choose task types, or clear the filters. Say open followed by a task name, or create a task.');
+  if (name === 'AMAZON.RepeatIntent') {
+    if (state.filterPicker) return renderFilterPicker(input, user, state);
+    if (state.choices) {
+      if (state.selectedSubtask) {
+        const selected = state.choices.items.find(c => c.id === state.selectedSubtask!.id);
+        return selected ? subtaskDetail(input, user, state, selected) : staleSelection(input, state);
+      }
+      return renderChoices(input, user, state);
+    }
+    const taskIds = state.selectedTask ? [state.selectedTask.id] : state.results?.taskIds || [];
+    if (state.selectedTask?.revision) {
+      const selected = accessibleOutstandingTask(user.id, state.selectedTask.id);
+      if (!selected || taskRevision(selected) !== state.selectedTask.revision) return staleSelection(input, state);
+    }
+    if (taskIds.some(id => !accessibleOutstandingTask(user.id, id))) {
+      clearDialogue(state); return say(input, 'Your tasks have changed. Ask for your tasks again.');
+    }
+    return say(input, state.lastSpeech || dialoguePrompt(state));
+  }
+  if (name === 'BackIntent') return back(input, user, state);
+  if (name === 'ListTasksIntent') return listTasks(input, user, state, false);
+  if (name === 'OpenTaskIntent' || name === 'ListSubtasksIntent' || name === 'SetReminderIntent') {
+    return searchTasks(input, user, state, slot('taskName'), name === 'SetReminderIntent' ? 'reminder' :
+      name === 'ListSubtasksIntent' ? 'subtasks' : 'open', apiFetch);
+  }
+  if (name === 'OpenSubtaskIntent') return searchSubtasks(input, user, state, slot('subtaskName'), apiFetch);
+  if (name === 'SelectOrdinalIntent' || name === 'SelectContextIntent') {
+    if (state.filterPicker) {
+      const ordinal = ordinalIndex(slot('ordinal') || slot('choice'));
+      const picker = state.filterPicker, page = picker.items.slice(picker.offset, picker.offset + SELECTION_PAGE_SIZE);
+      const answer = normaliseName(slot('choice')).replace(/^the\s+/, '').replace(/\s+one$/, '');
+      const matches = ordinal === undefined ? page.filter(o => [o.name, o.label].some(v => normaliseName(v) === answer)) : page[ordinal] ? [page[ordinal]] : [];
+      return matches.length === 1 ? selectFilter(input, user, state, matches[0].id) : say(input, 'That filter choice is ambiguous or outside this page. Choose a number on this page.');
+    }
+    if (!state.choices || state.selectedSubtask) return say(input, 'Ask for your tasks or open a task before choosing an item.');
+    const ordinal = ordinalIndex(slot('ordinal') || slot('choice'));
+    const page = state.choices.items.slice(state.choices.offset, state.choices.offset + SELECTION_PAGE_SIZE);
+    const matches = ordinal === undefined ? contextualChoices(state.choices, slot('choice')) : page[ordinal] ? [page[ordinal]] : [];
+    if (matches.length !== 1) return say(input, 'That choice is ambiguous or outside this page. Choose a number on this page, a unique group or task type, or cancel.');
+    return chooseItem(input, user, state, matches[0].id, apiFetch);
+  }
+  if (name === 'AMAZON.NextIntent') return state.choices || state.filterPicker ? pageChoices(input, user, state, 1) : listTasks(input, user, state, true);
+  if (name === 'AMAZON.PreviousIntent') return pageChoices(input, user, state, -1);
   if (name === 'CreateTaskIntent') {
+    clearDialogue(state);
     state.draft = { title: titleValue(slot('title')), date: null, timeZone: await deviceZone(input, user, apiFetch), interval: null, unit: null, subtasks: [] };
     state.stage = state.draft.title && state.draft.title.length <= 255 ? 'date' : 'title';
     return say(input, state.stage === 'title' ? 'What is the task called? Say called followed by the title.' : 'When is it due? Say due tomorrow or give a date, or say no for no due date.');
   }
-  if (name === 'SetReminderIntent') {
-    const found = findTask(user, slot('taskName'));
-    if (!found.task) return say(input, found.error!);
-    delete state.draft;
-    return prepareReminder(input, user, state, found.task, '', apiFetch);
-  }
   const yes = name === 'AMAZON.YesIntent', no = name === 'AMAZON.NoIntent';
   if (state.stage === 'reminderTime' && name === 'ReminderTimeIntent') {
-    const task = outstandingTasks(user.id).find(t => t.id === state.reminderTaskId);
-    if (!task) return say(input, 'That task is no longer outstanding.');
+    const task = accessibleOutstandingTask(user.id, state.reminderTaskId || '');
+    if (!task || taskRevision(task) !== state.selectedTask?.revision) return staleSelection(input, state);
     return prepareReminder(input, user, state, task, slot('time'), apiFetch);
   }
   if (state.stage === 'reminderConfirm' && (yes || no)) {
     const reminder = state.reminder!;
-    if (no) { delete state.stage; delete state.reminder; return say(input, 'Reminder cancelled.'); }
-    const task = outstandingTasks(user.id).find(t => t.id === reminder.taskId);
-    if (!task || task.due_date !== reminder.dueDate || reminder.timestamp <= Date.now()) {
-      delete state.stage; delete state.reminder;
+    if (no) { clearDialogue(state); show(input, 'Reminder cancelled.'); return say(input, 'Reminder cancelled.'); }
+    if (state.pendingAction?.kind !== 'reminder' || state.confirmation?.actionId !== state.pendingAction.id) {
+      clearDialogue(state); return say(input, 'Please request the reminder again.');
+    }
+    const task = accessibleOutstandingTask(user.id, reminder.taskId);
+    if (!task || task.due_date !== reminder.dueDate || taskRevision(task) !== reminder.targetRevision || reminder.timestamp <= Date.now()) {
+      clearDialogue(state);
       return say(input, 'The task or due date has changed. Please request the reminder again.');
     }
     const system = input.requestEnvelope.context.System;
     if (!API_ENDPOINTS.has(system.apiEndpoint) || !system.apiAccessToken) return say(input, 'Alexa reminders are unavailable on this request.');
-    delete state.stage; delete state.reminder;
+    clearDialogue(state);
     const permission = system.user.permissions?.scopes?.[REMINDERS_PERMISSION]?.status;
     if (permission !== 'GRANTED' && !system.user.permissions?.consentToken) {
       input.responseBuilder.withAskForPermissionsConsentCard([REMINDERS_PERMISSION]);
@@ -181,11 +442,13 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
       input.responseBuilder.withAskForPermissionsConsentCard([REMINDERS_PERMISSION]);
       return say(input, 'Please check reminder permissions in the Alexa app, then request the reminder again.');
     }
-    if (!result.ok) return say(input, 'Alexa did not accept the reminder. Please check the Alexa app and try again.');
-    return say(input, `Your Alexa reminder for ${task.title} is set. Manage or delete it in the Alexa app if your task changes.`);
+    if (!result.ok) return say(input, 'I could not confirm the reminder. Check the Alexa app before trying again.');
+    const text = `Your Alexa reminder for ${task.title} is set. Manage or delete it in the Alexa app if your task changes.`;
+    show(input, text); return say(input, text);
   }
   const draft = state.draft;
-  if (!draft) return say(input, 'Ask for your tasks, say create a task, or ask me to remind you about a task.');
+  if (!draft) return say(input, state.choices ? 'Choose a number or an unambiguous context from this page, or say cancel.' :
+    'Ask for your tasks, say create a task, or ask me to remind you about a task.');
   if (state.stage === 'title' && name === 'CaptureTextIntent') {
     const title = titleValue(slot('title'));
     if (!title || title.length > 255) return say(input, 'Use a title between one and 255 characters. Say called followed by the title.');
@@ -227,10 +490,14 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     return say(input, `Added ${title}. Would you like another subtask?`);
   }
   if (state.stage === 'confirm' && (yes || no)) {
-    if (no) { delete state.stage; delete state.draft; return say(input, 'Task discarded.'); }
+    if (no) { clearDialogue(state); show(input, 'Task discarded.'); return say(input, 'Task discarded.'); }
+    if (state.pendingAction?.kind !== 'create' || state.confirmation?.actionId !== state.pendingAction.id) {
+      clearDialogue(state); return say(input, 'Please create the task again.');
+    }
     saveAlexaTask(user.id, draft);
-    delete state.stage; delete state.draft;
-    return say(input, `Created ${draft.title} in your TaskWhack account. ${draft.date ? 'To set a due reminder, say remind me about ' + draft.title + '.' : ''}`);
+    clearDialogue(state);
+    const text = `Created ${draft.title} in your TaskWhack account. ${draft.date ? 'To set a due reminder, say remind me about ' + draft.title + '.' : ''}`;
+    show(input, text); return say(input, text);
   }
   return say(input, 'Please answer the last question, or say cancel to discard this conversation.');
 }
@@ -240,33 +507,59 @@ export function createAlexaSkill(skillId: string, apiFetch: typeof fetch = fetch
   return SkillBuilders.custom().withSkillId(skillId).addRequestHandlers({
     canHandle: () => true,
     async handle(input) {
-      if (input.requestEnvelope.request.type === 'SessionEndedRequest') return {};
+      input.attributesManager.setSessionAttributes({});
+      if (input.requestEnvelope.request.type === 'Alexa.Presentation.APL.RuntimeError') return {};
       const user = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
       if (!user) return input.responseBuilder.speak('Please link your TaskWhack account in the Alexa app.').withLinkAccountCard().withShouldEndSession(true).getResponse();
+      const sessionId = input.requestEnvelope.session?.sessionId;
+      if (!sessionId) return say(input, 'Please open Task Whack again.', true);
+      if (input.requestEnvelope.request.type === 'SessionEndedRequest') {
+        db.prepare('DELETE FROM alexa_dialogues WHERE session_id = ? AND user_id = ?').run(sessionId, user.id);
+        input.attributesManager.setSessionAttributes({});
+        return {};
+      }
       const requestId = input.requestEnvelope.request.requestId;
       const now = Date.now();
       db.prepare('DELETE FROM alexa_requests WHERE expires_at < ?').run(now);
+      db.prepare('DELETE FROM alexa_dialogues WHERE expires_at < ?').run(now);
       const cached = db.prepare('SELECT user_id, result FROM alexa_requests WHERE request_id = ?').get(requestId) as { user_id: string; result: string | null } | undefined;
       if (cached) {
         if (cached.user_id !== user.id) return say(input, 'This request cannot be processed.', true);
         if (!cached.result) return say(input, 'This request is already being processed. Check TaskWhack or the Alexa app before trying again.', true);
-        const result = JSON.parse(cached.result);
-        input.attributesManager.setSessionAttributes(result.attributes);
-        return result.response;
+        // Never replay old task data or restore a consumed confirmation from a retry.
+        input.attributesManager.setSessionAttributes({});
+        return say(input, 'That request has already been processed. Check TaskWhack or the Alexa app for the result.', true);
       }
       db.prepare('INSERT INTO alexa_requests (request_id, user_id, expires_at) VALUES (?, ?, ?)').run(requestId, user.id, now + 24 * 3600000);
-      const attributes = input.attributesManager.getSessionAttributes();
-      const state: State = attributes.taskwhack?.userId === user.id ? attributes.taskwhack : { userId: user.id };
-      attributes.taskwhack = state;
+      // The database owns dialogue state. Session attributes and screen arguments are untrusted.
+      const existing = db.prepare('SELECT state, in_flight FROM alexa_dialogues WHERE session_id = ? AND user_id = ?')
+        .get(sessionId, user.id) as { state: string; in_flight: string | null } | undefined;
+      if (existing?.in_flight) return say(input, 'An action is still being processed. Check TaskWhack or the Alexa app before trying again.', true);
+      const state: State = existing ? JSON.parse(existing.state) : newDialogue(user.id);
+      const attributes = { taskwhack: state };
+      input.attributesManager.setSessionAttributes(attributes);
+      db.prepare(`INSERT INTO alexa_dialogues (session_id, user_id, state, expires_at, in_flight) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(session_id, user_id) DO UPDATE SET in_flight = excluded.in_flight`)
+        .run(sessionId, user.id, JSON.stringify(state), now + 20 * 60000, requestId);
       let response: Response;
       try { response = await handle(input, user, state, apiFetch); }
       catch {
         console.error('[alexa] Request could not be completed');
+        clearDialogue(state);
         response = say(input, 'I could not confirm that action. Check TaskWhack or the Alexa app before trying again.', true);
       }
-      input.attributesManager.setSessionAttributes(attributes);
-      db.prepare('UPDATE alexa_requests SET result = ? WHERE request_id = ? AND user_id = ?')
-        .run(JSON.stringify({ response, attributes }), requestId, user.id);
+      db.transaction(() => {
+        if (response.shouldEndSession) {
+          db.prepare('DELETE FROM alexa_dialogues WHERE session_id = ? AND user_id = ?').run(sessionId, user.id);
+        } else {
+          db.prepare('UPDATE alexa_dialogues SET state = ?, expires_at = ?, in_flight = NULL WHERE session_id = ? AND user_id = ?')
+            .run(JSON.stringify(state), Date.now() + 20 * 60000, sessionId, user.id);
+        }
+        db.prepare('UPDATE alexa_requests SET result = ? WHERE request_id = ? AND user_id = ?')
+          .run('processed', requestId, user.id);
+      })();
+      // Selection snapshots can be large and contain private task context. They stay server-side.
+      input.attributesManager.setSessionAttributes({});
       return response;
     },
   }).create();

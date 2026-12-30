@@ -1,3 +1,5 @@
+import { hasTaskAccess, isGroupTaskAssignee } from '../services/task-access';
+import { TaskOperationError, readTaskNotes, appendTaskNote, readTaskSubtasks, appendTaskSubtask, updateTaskSubtask, completeSporadicTask, deferTask, changeTaskStatus } from '../services/task-operations';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { authMiddleware } from '../middleware/auth';
@@ -10,7 +12,6 @@ import {
   LootDropResult,
   formatFriendlyTime,
   withGamificationTransaction,
-  getXpEventValue,
 } from '../services/gamification';
 import { routeParam } from '../http';
 import { computeNextDue, spawnNextOccurrence, transitionTaskStatus, TaskStatus } from '../services/task-transitions';
@@ -20,7 +21,6 @@ const router = Router();
 // Allowed values for validated enum fields
 const ALLOWED_STATUSES = new Set(['not_started', 'started', 'complete']);
 const ALLOWED_RECUR_UNITS = new Set(['days', 'weeks', 'months', 'years']);
-const ALLOWED_START_LIMITS = new Set([5, 10, 15, 60]);
 
 // The system task type that is always sorted to the top of the task list
 const URGENT_TASK_TYPE = 'urgent';
@@ -30,24 +30,6 @@ const PERSONAL_GROUP_FILTER = '__personal__';
 function formatDueDate(ms: number | null | undefined): string {
   if (ms == null) return '(no date)';
   return new Date(ms).toISOString().split('T')[0];
-}
-
-// Returns true when the requesting user may act on a task. Personal tasks are
-// creator-only. Group tasks are visible to their creator and explicitly assigned
-// group members; group membership alone is not enough to read another user's task.
-function hasTaskAccess(task: { id?: string; created_by: string; group_id: string | null }, userId: string): boolean {
-  if (task.created_by === userId) return true;
-  if (task.group_id && task.id) {
-    return isGroupTaskAssignee(task, task.id, userId);
-  }
-  return false;
-}
-
-function isGroupTaskAssignee(task: { group_id: string | null }, taskId: string, userId: string): boolean {
-  if (!task.group_id) return false;
-  return !!db.prepare(
-    'SELECT 1 FROM task_assignees WHERE task_id = ? AND user_id = ?'
-  ).get(taskId, userId);
 }
 
 function resolveAssigneeIdsForGroup(groupId: string | null, assigneeIds: unknown): Set<string> {
@@ -103,7 +85,7 @@ router.get('/', (req: Request, res: Response): void => {
   whereConditions.push(`(
     t.created_by = ?
     OR (t.group_id IS NOT NULL AND EXISTS (
-      SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = ?
+      SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
     ))
   )`);
   params.push(userId, userId);
@@ -122,7 +104,7 @@ router.get('/', (req: Request, res: Response): void => {
 
   if (assignedToMe === 'true') {
     whereConditions.push(
-      'EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = ?)'
+      'EXISTS (SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id)'
     );
     params.push(userId);
   }
@@ -384,7 +366,7 @@ router.get('/sporadic', (req: Request, res: Response): void => {
       AND (
         t.created_by = ?
         OR (t.group_id IS NOT NULL AND EXISTS (
-          SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = ?
+          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
         ))
       )
     ORDER BY t.last_completed_at ASC NULLS FIRST, t.created_at ASC
@@ -499,73 +481,12 @@ router.post('/create-sporadic', (req: Request, res: Response): void => {
 
 // PUT /api/tasks/:id/complete-sporadic — Mark a sporadic task complete
 router.put('/:id/complete-sporadic', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | {
-        id: string;
-        is_sporadic: number;
-        created_by: string;
-        group_id: string | null;
-        type_id: string;
-        xp_multiplier: number;
-      }
-    | undefined;
-
-  if (!task) {
-    res.status(404).json({ error: 'Task not found' });
-    return;
-  }
-
-  if (task.is_sporadic !== 1) {
-    res.status(400).json({ error: 'Task is not sporadic' });
-    return;
-  }
-
-  // Allow creator or explicit group-task assignee only
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' });
-    return;
-  }
-
-  const now = Date.now();
-
-  // Reset status to 'not_started' and update last_completed_at
-  const updateTx = db.transaction(() => {
-    db.prepare(
-      'UPDATE tasks SET status = ?, last_completed_at = ?, updated_at = ?, completed_at = ?, completed_by = ? WHERE id = ?'
-    ).run('not_started', now, now, now, userId, taskId);
-
-    // Log to task_history
-    db.prepare(
-      'INSERT INTO task_history (id, task_id, user_id, action, timestamp) VALUES (?, ?, ?, ?, ?)'
-    ).run(randomUUID(), taskId, userId, 'completed_sporadic', now);
-  });
-
-  updateTx();
-
-  // Award XP and check achievements (same as regular task completion)
-  let lootDrop: LootDropResult | null = null;
   try {
-    const xpResult = awardTaskXp(userId, task.type_id, task.xp_multiplier ?? 1.0);
-    if (xpResult) lootDrop = xpResult.drop;
-    awardFreezeCredit(userId);
-    checkAndGrantAchievements(userId);
-  } catch (gamErr) {
-    console.error('[gamification] Error processing sporadic task completion:', gamErr);
+    res.status(200).json(completeSporadicTask(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  const updated = db.prepare(`
-    SELECT t.*, tt.name AS type_name
-    FROM tasks t
-    JOIN task_types tt ON tt.id = t.type_id
-    WHERE t.id = ?
-  `).get(taskId) as Record<string, unknown>;
-
-  const response: Record<string, unknown> = { ...updated, archived: updated.archived === 1, is_sporadic: updated.is_sporadic === 1 };
-  if (lootDrop) response.drop = lootDrop;
-  res.json(response);
 });
 
 // DELETE /api/tasks/:id/sporadic-history/:historyId — Remove one "Mark done" history entry
@@ -702,7 +623,7 @@ router.get('/long-term-goals', (req: Request, res: Response): void => {
       AND (
         t.created_by = ?
         OR (t.group_id IS NOT NULL AND EXISTS (
-          SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = ?
+          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
         ))
       )
     ORDER BY t.created_at ASC
@@ -1050,112 +971,21 @@ router.patch('/:id', (req: Request, res: Response): void => {
 });
 
 router.patch('/:id/status', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-  const { status, timeLimitMinutes } = req.body;
-
-  if (!status || !ALLOWED_STATUSES.has(status)) {
-    res.status(400).json({ error: 'status must be one of: not_started, started, complete' });
-    return;
+  try {
+    res.status(200).json(changeTaskStatus(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  let resolvedTimeLimitMinutes: number | null = null;
-  if (status === 'started' && timeLimitMinutes != null) {
-    const parsedLimit = parseInt(String(timeLimitMinutes), 10);
-    if (!Number.isInteger(parsedLimit) || !ALLOWED_START_LIMITS.has(parsedLimit)) {
-      res.status(400).json({ error: 'timeLimitMinutes must be one of: 5, 10, 15, 60' });
-      return;
-    }
-    resolvedTimeLimitMinutes = parsedLimit;
-  }
-
-  const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null }
-    | undefined;
-
-  if (!task) {
-    res.status(404).json({ error: 'Task not found' });
-    return;
-  }
-
-  // Personal tasks remain creator-only; explicitly assigned group members may update status.
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' });
-    return;
-  }
-
-  const transitionResult = transitionTaskStatus(taskId, userId, status,
-    timeLimitMinutes === undefined ? undefined : resolvedTimeLimitMinutes);
-
-  const updated = db.prepare(`
-    SELECT t.*, tt.name AS type_name
-    FROM tasks t
-    JOIN task_types tt ON tt.id = t.type_id
-    WHERE t.id = ?
-  `).get(taskId) as Record<string, unknown>;
-
-  res.json({ ...updated, archived: updated.archived === 1, ...transitionResult });
 });
 
 router.patch('/:id/defer', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null; due_date: number | null }
-    | undefined;
-
-  if (!task) {
-    res.status(404).json({ error: 'Task not found' });
-    return;
+  try {
+    res.status(200).json(deferTask(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  // Allow creator or explicit group-task assignee to defer.
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' });
-    return;
-  }
-
-  const { dueDate } = req.body;
-  const oldDueDate = task.due_date;
-  // Normalise to number|null so the strict equality comparison is reliable
-  // regardless of whether the client sent a number or a numeric string.
-  const newDueDate: number | null = dueDate !== undefined ? (dueDate ? Number(dueDate) : null) : null;
-  const deferNow = Date.now();
-
-  const deferTx = db.transaction(() => {
-    db.prepare('UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ?').run(
-      newDueDate, deferNow, taskId
-    );
-
-    // Audit trail: insert a system note if the due_date has actually changed
-    if (newDueDate !== oldDueDate) {
-      db.prepare(
-        'INSERT INTO task_notes (id, task_id, user_id, note, created_at) VALUES (?, ?, ?, ?, ?)'
-      ).run(
-        randomUUID(), taskId, userId,
-        `System: Deadline deferred from ${formatDueDate(oldDueDate)} to ${formatDueDate(newDueDate)}`,
-        deferNow
-      );
-    }
-  });
-  deferTx();
-
-  const updated = db.prepare(`
-    SELECT t.*, tt.name AS type_name
-    FROM tasks t
-    JOIN task_types tt ON tt.id = t.type_id
-    WHERE t.id = ?
-  `).get(taskId) as Record<string, unknown>;
-
-  const assignees = db.prepare(`
-    SELECT u.id, u.username, u.email
-    FROM task_assignees ta
-    JOIN users u ON u.id = ta.user_id
-    WHERE ta.task_id = ?
-  `).all(taskId);
-
-  res.json({ ...updated, archived: updated.archived === 1, assignees });
 });
 
 // PATCH /api/tasks/:id/fast-forward
@@ -1298,233 +1128,53 @@ router.delete('/:id', (req: Request, res: Response): void => {
 // ─── Task Notes ───────────────────────────────────────────────────────────────
 
 router.get('/:id/notes', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-
-  // Check access: creator, or explicit group task assignee.
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null }
-    | undefined;
-
-  if (!task) {
-    res.status(404).json({ error: 'Task not found' });
-    return;
+  try {
+    res.status(200).json(readTaskNotes(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' });
-    return;
-  }
-
-  const notes = db.prepare(`
-    SELECT tn.id, tn.note, tn.created_at, u.username
-    FROM task_notes tn
-    JOIN users u ON u.id = tn.user_id
-    WHERE tn.task_id = ?
-    ORDER BY tn.created_at ASC
-  `).all(taskId);
-
-  res.json(notes);
 });
 
 router.post('/:id/notes', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-  const { note } = req.body;
-
-  if (!note || typeof note !== 'string' || !note.trim()) {
-    res.status(400).json({ error: 'note is required' });
-    return;
-  }
-
-  if (note.length > 5000) {
-    res.status(400).json({ error: 'note must not exceed 5000 characters' });
-    return;
-  }
-
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null }
-    | undefined;
-
-  if (!task) {
-    res.status(404).json({ error: 'Task not found' });
-    return;
-  }
-
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' });
-    return;
-  }
-
-  const id = randomUUID();
-  const now = Date.now();
-
-  db.prepare(
-    'INSERT INTO task_notes (id, task_id, user_id, note, created_at) VALUES (?, ?, ?, ?, ?)'
-  ).run(id, taskId, userId, note.trim(), now);
-
-  // Check note-related achievements (e.g. 'detail_oriented')
   try {
-    checkAndGrantAchievements(userId);
-  } catch (gamErr) {
-    console.error('[gamification] Error processing note creation:', gamErr);
+    res.status(201).json(appendTaskNote(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  const created = db.prepare(`
-    SELECT tn.id, tn.note, tn.created_at, u.username
-    FROM task_notes tn
-    JOIN users u ON u.id = tn.user_id
-    WHERE tn.id = ?
-  `).get(id);
-
-  res.status(201).json(created);
 });
 
 // ─── Sub-tasks ────────────────────────────────────────────────────────────────
 
 // GET /api/tasks/:id/subtasks — list sub-tasks for a task
 router.get('/:id/subtasks', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-
-  const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null }
-    | undefined;
-
-  if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
-
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' }); return;
+  try {
+    res.status(200).json(readTaskSubtasks(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  const subtasks = db.prepare(
-    'SELECT id, title, completed, completed_by, completed_at, sort_order, created_at FROM task_subtasks WHERE task_id = ? ORDER BY sort_order ASC, created_at ASC'
-  ).all(taskId);
-
-  res.json(subtasks);
 });
 
 // POST /api/tasks/:id/subtasks — create a sub-task
 router.post('/:id/subtasks', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-  const { title } = req.body;
-
-  if (!title || typeof title !== 'string' || !title.trim()) {
-    res.status(400).json({ error: 'title is required' }); return;
+  try {
+    res.status(201).json(appendTaskSubtask(req.user!.id, routeParam(req.params.id), req.body));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  if (title.length > 255) {
-    res.status(400).json({ error: 'title must not exceed 255 characters' }); return;
-  }
-
-  const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null }
-    | undefined;
-
-  if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
-
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' }); return;
-  }
-
-  // Limit to 50 sub-tasks per task
-  const count = (db.prepare('SELECT COUNT(*) AS cnt FROM task_subtasks WHERE task_id = ?').get(taskId) as { cnt: number }).cnt;
-  if (count >= 50) {
-    res.status(400).json({ error: 'A task cannot have more than 50 sub-tasks' }); return;
-  }
-
-  const id = randomUUID();
-  const now = Date.now();
-  const sortOrder = count; // append at end
-
-  db.prepare(
-    'INSERT INTO task_subtasks (id, task_id, title, completed, sort_order, created_at) VALUES (?, ?, ?, 0, ?, ?)'
-  ).run(id, taskId, title.trim(), sortOrder, now);
-
-  const created = db.prepare(
-    'SELECT id, title, completed, completed_by, completed_at, sort_order, created_at FROM task_subtasks WHERE id = ?'
-  ).get(id);
-
-  res.status(201).json(created);
 });
 
 // PATCH /api/tasks/:id/subtasks/:subId — update a sub-task (title or completed)
 router.patch('/:id/subtasks/:subId', (req: Request, res: Response): void => {
-  const userId = req.user!.id;
-  const taskId = routeParam(req.params.id);
-  const subId = routeParam(req.params.subId);
-
-  const task = db.prepare('SELECT id, created_by, group_id, status FROM tasks WHERE id = ?').get(taskId) as
-    | { id: string; created_by: string; group_id: string | null; status: string }
-    | undefined;
-
-  if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
-
-  if (!hasTaskAccess(task, userId)) {
-    res.status(403).json({ error: 'Not authorized' }); return;
+  try {
+    res.status(200).json(updateTaskSubtask(req.user!.id, routeParam(req.params.id), req.body, routeParam(req.params.subId)));
+  } catch (error) {
+    if (error instanceof TaskOperationError) { res.status(error.status).json({ error: error.message }); return; }
+    throw error;
   }
-
-  const subtask = db.prepare(
-    'SELECT id, task_id, completed, xp_claimed FROM task_subtasks WHERE id = ? AND task_id = ?'
-  ).get(subId, taskId) as { id: string; task_id: string; completed: number; xp_claimed: number } | undefined;
-
-  if (!subtask) { res.status(404).json({ error: 'Sub-task not found' }); return; }
-
-  const { title, completed } = req.body;
-  const setClauses: string[] = [];
-  const vals: (string | number | null)[] = [];
-  const now = Date.now();
-
-  if (title !== undefined) {
-    if (typeof title !== 'string' || !title.trim() || title.length > 255) {
-      res.status(400).json({ error: 'title must be between 1 and 255 characters' }); return;
-    }
-    setClauses.push('title = ?'); vals.push(title.trim());
-  }
-
-  const wasCompleted = subtask.completed === 1;
-  let justCompleted = false;
-
-  if (completed !== undefined) {
-    const completedBool = completed === true || completed === 1;
-    setClauses.push('completed = ?'); vals.push(completedBool ? 1 : 0);
-    if (completedBool) {
-      setClauses.push('completed_by = ?'); vals.push(userId);
-      setClauses.push('completed_at = ?'); vals.push(now);
-      justCompleted = !wasCompleted;
-    } else {
-      setClauses.push('completed_by = ?'); vals.push(null);
-      setClauses.push('completed_at = ?'); vals.push(null);
-    }
-  }
-
-  if (setClauses.length === 0) {
-    res.status(400).json({ error: 'Nothing to update' }); return;
-  }
-
-  const awardedXp = withGamificationTransaction(userId, () => {
-    vals.push(subId);
-    db.prepare(`UPDATE task_subtasks SET ${setClauses.join(', ')} WHERE id = ?`).run(...vals);
-    if (justCompleted && task.status === 'not_started') {
-      transitionTaskStatus(taskId, userId, 'started');
-    }
-    if (!justCompleted || subtask.xp_claimed) return 0;
-    const reward = awardEventXp(userId, 'complete_subtask');
-    db.prepare('UPDATE task_subtasks SET xp_claimed = 1 WHERE id = ?').run(subId);
-    return reward ? getXpEventValue('complete_subtask') : 0;
-  });
-
-  const updated = db.prepare(
-    'SELECT id, title, completed, completed_by, completed_at, sort_order, created_at FROM task_subtasks WHERE id = ?'
-  ).get(subId);
-
-  // Refresh the parent task status for the response
-  const updatedTask = db.prepare(
-    `SELECT t.*, tt.name AS type_name FROM tasks t JOIN task_types tt ON tt.id = t.type_id WHERE t.id = ?`
-  ).get(taskId) as Record<string, unknown>;
-
-  res.json({ subtask: updated, task: { ...updatedTask, archived: updatedTask.archived === 1 }, awardedXp });
 });
 
 // DELETE /api/tasks/:id/subtasks/:subId — remove a sub-task

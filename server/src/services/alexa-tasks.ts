@@ -1,26 +1,46 @@
 import { randomUUID } from 'crypto';
 import db from '../db';
 import { awardEventXp } from './gamification';
+import { hasTaskAccess } from './task-access';
+import { readTaskSubtasks } from './task-operations';
 
 export interface AlexaTask {
   id: string; title: string; due_date: number | null; recur_interval: number | null; recur_unit: string | null;
+  group_id: string | null; group_name: string | null; type_name: string; type_id: string;
+  created_by: string; updated_at: number; status: string; archived: number;
+  is_sporadic: number; is_long_term_goal: number; assignment_key: string | null;
 }
 export interface TaskDraft {
   title: string; date: string | null; timeZone: string;
   interval: number | null; unit: string | null; subtasks: string[];
 }
 
-export function outstandingTasks(userId: string): AlexaTask[] {
-  return db.prepare(`SELECT t.id, t.title, t.due_date, t.recur_interval, t.recur_unit FROM tasks t
-    WHERE t.archived = 0 AND t.status != 'complete' AND
+const taskSelectionQuery = `SELECT t.id, t.title, t.due_date, t.recur_interval, t.recur_unit,
+  t.group_id, g.name AS group_name, tt.name AS type_name, t.type_id, t.created_by,
+  t.updated_at, t.status, t.archived, t.is_sporadic, t.is_long_term_goal,
+  (SELECT group_concat(user_id, ',') FROM
+    (SELECT user_id FROM task_assignees WHERE task_id = t.id ORDER BY user_id)) AS assignment_key
+  FROM tasks t JOIN task_types tt ON tt.id = t.type_id LEFT JOIN groups g ON g.id = t.group_id`;
+
+export function outstandingTasks(userId: string, includeSpecial = false): AlexaTask[] {
+  return db.prepare(`${taskSelectionQuery}
+    WHERE t.archived = 0 AND t.status != 'complete'
+    ${includeSpecial ? '' : 'AND COALESCE(t.is_sporadic, 0) = 0 AND COALESCE(t.is_long_term_goal, 0) = 0'} AND
     (t.created_by = ? OR (t.group_id IS NOT NULL AND EXISTS
-      (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = ?)))
+      (SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id
+       WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id)))
     ORDER BY t.due_date IS NULL, t.due_date, t.created_at, t.id`).all(userId, userId) as AlexaTask[];
 }
 
-export function pendingSubtasks(taskId: string): Array<{ title: string }> {
-  return db.prepare(`SELECT title FROM task_subtasks WHERE task_id = ? AND completed = 0
-    ORDER BY sort_order, created_at, id`).all(taskId) as Array<{ title: string }>;
+export interface AlexaSubtask { id: string; title: string; completed: number; sort_order: number; created_at: number }
+export function pendingSubtasks(userId: string, taskId: string): AlexaSubtask[] {
+  return (readTaskSubtasks(userId, taskId) as AlexaSubtask[])
+    .filter(s => !s.completed);
+}
+
+export function accessibleOutstandingTask(userId: string, taskId: string): AlexaTask | undefined {
+  const task = db.prepare(`${taskSelectionQuery} WHERE t.id = ?`).get(taskId) as AlexaTask | undefined;
+  return task && !task.archived && task.status !== 'complete' && hasTaskAccess(task, userId) ? task : undefined;
 }
 
 export function dateInZone(timestamp: number, timeZone: string): string {

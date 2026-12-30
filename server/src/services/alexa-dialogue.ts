@@ -1,0 +1,64 @@
+import { randomUUID } from 'crypto';
+import { TaskDraft } from './alexa-tasks';
+import { ChoiceList } from './alexa-selection';
+import type { TaskFilters, FilterPicker } from './alexa-filters';
+
+export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm';
+export type PendingAction = { kind: 'create'; id: string } | { kind: 'reminder'; id: string; taskId: string; dueDate: number };
+export interface AlexaDialogue {
+  userId: string;
+  interactionId: string;
+  stage?: Stage;
+  draft?: TaskDraft;
+  selectedTask?: { id: string; dueDate: number | null; revision?: string };
+  selectedSubtask?: { id: string; taskId: string; revision?: string };
+  choices?: ChoiceList;
+  backChoices?: ChoiceList;
+  filters?: TaskFilters;
+  filterPicker?: FilterPicker;
+  // Reserved collection context for the later note/checklist prompts; no writes are exposed here.
+  collection?: { kind: 'note' | 'subtask'; taskId: string };
+  results?: { taskIds: string[]; offset: number; filters: { kind: 'outstanding' } };
+  pendingAction?: PendingAction;
+  confirmation?: { actionId: string };
+  presentation?: { token: string; actions: string[] };
+  listOffset?: number;
+  subtaskId?: string;
+  subtaskOffset?: number;
+  reminder?: { taskId: string; timestamp: number; timeZone: string; dueDate: number; targetRevision?: string };
+  reminderTaskId?: string;
+  lastSpeech?: string;
+}
+
+export function newDialogue(userId: string): AlexaDialogue {
+  return { userId, interactionId: randomUUID() };
+}
+
+export function clearDialogue(state: AlexaDialogue): void {
+  const fresh = newDialogue(state.userId);
+  for (const key of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[key];
+  Object.assign(state, fresh);
+}
+
+export function dialoguePrompt(state: AlexaDialogue): string {
+  if (state.filterPicker) return 'Choose a filter number on this page or a unique label. Say next, previous, back, repeat or cancel.';
+  if (state.choices?.kind === 'tasks' && state.choices.filters && !state.choices.items.length) return 'Say all outstanding tasks, choose groups, choose task types, clear the filters, or cancel.';
+  if (state.choices && !state.selectedSubtask) return state.choices.kind === 'subtasks' ?
+    'Choose the first, second or third checklist item on this page, or say open subtask followed by its name. Say next, back, repeat or cancel.' :
+    'Say the first, second or third one on this page, or the group or task type. Say next, back, repeat or cancel.';
+  if (state.collection?.kind === 'note') return 'Say note followed by the note text, or cancel to discard it.';
+  if (state.collection?.kind === 'subtask') return 'Say subtask followed by its title, or cancel.';
+  switch (state.stage) {
+    case 'title': return 'Say called followed by the task title, or cancel.';
+    case 'date': return 'Say due followed by a date, or no for no due date.';
+    case 'repeat': return 'Should this task repeat? Say yes or no.';
+    case 'interval': return 'Say repeat every two weeks, for example, or cancel.';
+    case 'subtasks': return 'Would you like a subtask? Say yes or no.';
+    case 'subtask': return 'Say subtask followed by its title, or cancel.';
+    case 'confirm': return 'Say yes to create this task, or no to discard it.';
+    case 'reminderTime': return 'Say at nine A M, for example, or cancel.';
+    case 'reminderConfirm': return 'Say yes to set this one reminder, or no to cancel.';
+    default: return state.selectedTask ? 'Ask for subtasks, say back for your list, or cancel.' :
+      'Ask for your tasks, create a task, or say cancel.';
+  }
+}

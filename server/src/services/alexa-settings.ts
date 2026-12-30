@@ -76,6 +76,7 @@ export function saveAlexaSettings(input: unknown): ReturnType<typeof publicAlexa
     if (identityChanged) {
       db.prepare('DELETE FROM alexa_oauth_grants').run();
       db.prepare('DELETE FROM alexa_requests').run();
+      db.prepare('DELETE FROM alexa_dialogues').run();
     }
     db.prepare(`UPDATE alexa_settings SET enabled = ?, skill_id = ?, client_id = ?, client_secret = ?,
       redirect_uris = ?, updated_at = ? WHERE id = 1`).run(next.enabled ? 1 : 0, next.skillId, next.clientId,

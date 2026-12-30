@@ -1,0 +1,63 @@
+{
+  "taskwhack": {
+    "token": "c96f5925-4470-4e2d-a6a5-b9472220c243",
+    "text": "You have 2 outstanding tasks. Filters: Due today; Household group; Routine, shared type; Europe/London.",
+    "actions": [
+      {
+        "label": "1. Pay bills, Household group, Routine, task, due 30 Dec 2026 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-1"
+      },
+      {
+        "label": "2. Water plants, Household group, Routine, task, due 30 Dec 2026 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-2"
+      },
+      {
+        "label": "Today",
+        "action": "filterToday",
+        "taskId": ""
+      },
+      {
+        "label": "Overdue",
+        "action": "filterOverdue",
+        "taskId": ""
+      },
+      {
+        "label": "All outstanding",
+        "action": "filterAll",
+        "taskId": ""
+      },
+      {
+        "label": "Choose group",
+        "action": "filterGroups",
+        "taskId": ""
+      },
+      {
+        "label": "Choose task type",
+        "action": "filterTypes",
+        "taskId": ""
+      },
+      {
+        "label": "Personal tasks",
+        "action": "filterPersonal",
+        "taskId": ""
+      },
+      {
+        "label": "Clear filters",
+        "action": "filterClear",
+        "taskId": ""
+      },
+      {
+        "label": "Back",
+        "action": "back",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

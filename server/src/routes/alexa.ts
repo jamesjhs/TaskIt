@@ -135,6 +135,7 @@ router.delete('/connection', authMiddleware, (req, res) => {
     db.prepare('DELETE FROM alexa_oauth_grants WHERE user_id = ?').run(req.user!.id);
     db.prepare('DELETE FROM alexa_oauth_codes WHERE user_id = ?').run(req.user!.id);
     db.prepare('DELETE FROM alexa_requests WHERE user_id = ?').run(req.user!.id);
+    db.prepare('DELETE FROM alexa_dialogues WHERE user_id = ?').run(req.user!.id);
   })();
   res.sendStatus(204);
 });

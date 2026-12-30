@@ -44,3 +44,4 @@ analysis-output/
 Thumbs.db
 server/package-lock.json
 .vscode/settings.json
+alexa/access.md

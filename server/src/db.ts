@@ -788,6 +788,11 @@ db.exec(`
     refresh_expires_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS alexa_grants_user ON alexa_oauth_grants(user_id);
+  CREATE TABLE IF NOT EXISTS alexa_dialogues (
+    session_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    state TEXT NOT NULL, expires_at INTEGER NOT NULL, in_flight TEXT,
+    PRIMARY KEY (session_id, user_id)
+  );
   CREATE TABLE IF NOT EXISTS alexa_requests (
     request_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     result TEXT, expires_at INTEGER NOT NULL

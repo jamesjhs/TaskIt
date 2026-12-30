@@ -23,7 +23,7 @@
     },
     "apis": {
       "custom": {
-        "endpoint": { "uri": "https://www.taskwhack.com/api/alexa/skill", "sslCertificateType": "Trusted" },
+        "endpoint": { "uri": "https://www.taskwhack.com/api/alexa/skill", "sslCertificateType": "Wildcard" },
         "interfaces": [{ "type": "ALEXA_PRESENTATION_APL", "supportedViewports": [
           { "mode": "HUB", "shape": "RECTANGLE", "minWidth": 320, "maxWidth": 4000, "minHeight": 240, "maxHeight": 4000 }
         ] }]

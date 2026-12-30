@@ -70,9 +70,13 @@ function envelope(name, slots = {}, options = {}) {
       timestamp: new Date().toISOString(), locale: 'en-GB', intent: { name,
         slots: Object.fromEntries(Object.entries(slots).map(([name, value]) => [name, { name, value }])) } } };
 }
+function storedAttributes() {
+  const row = db.prepare("SELECT state FROM alexa_dialogues WHERE session_id = 'test-session' AND user_id = 'owner'").get();
+  return { taskwhack: row ? JSON.parse(row.state) : {} };
+}
 async function invoke(name, slots, options) {
   const result = await skill.invoke(envelope(name, slots, options));
-  attrs = result.sessionAttributes;
+  attrs = storedAttributes();
   return result;
 }
 const speech = result => result.response.outputSpeech?.ssml || '';
@@ -119,7 +123,7 @@ async function main() {
   result = await invoke('ListTasksIntent'); assert.equal(result.response.directives, undefined, 'Voice-only Echo receives no APL');
   result = await invoke('ListSubtasksIntent', { taskName: 'Private task' }); assert.match(speech(result), /could not find/);
   for (let i = 0; i < 7; i++) saveAlexaTask('owner', { ...draft, title: 'Page task ' + i });
-  await invoke('ListTasksIntent'); result = await invoke('AMAZON.NextIntent'); assert.equal(result.sessionAttributes.taskwhack.listOffset, 3);
+  await invoke('ListTasksIntent'); result = await invoke('AMAZON.NextIntent'); assert.equal(attrs.taskwhack.listOffset, 3);
   result = await invoke('ListSubtasksIntent', { taskName: 'Pay bills' }); assert.match(speech(result), /1 outstanding subtasks/);
 
   let count = db.prepare("SELECT COUNT(*) n FROM tasks WHERE created_by = 'owner'").get().n;
@@ -131,7 +135,7 @@ async function main() {
   assert.equal(attrs.taskwhack.stage, 'confirm');
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tasks WHERE created_by = 'owner'").get().n, count, 'Draft is not saved until confirmed');
   const confirmation = envelope('AMAZON.YesIntent');
-  result = await skill.invoke(confirmation); attrs = result.sessionAttributes;
+  result = await skill.invoke(confirmation); attrs = storedAttributes();
   assert.match(speech(result), /Created Wash dishes/);
   const saved = db.prepare("SELECT * FROM tasks WHERE title = 'Wash dishes'").get();
   assert.equal(saved.created_by, 'owner'); assert.equal(saved.recur_interval, 2); assert.equal(saved.recur_unit, 'weeks');
@@ -147,7 +151,7 @@ async function main() {
   assert.equal(result.response.card.type, 'AskForPermissionsConsent'); assert.equal(reminderCalls.length, 0);
   await invoke('SetReminderIntent', { taskName: 'Pay bills' }); await invoke('ReminderTimeIntent', { time: '09:00' });
   const reminderConfirmation = envelope('AMAZON.YesIntent');
-  result = await skill.invoke(reminderConfirmation); attrs = result.sessionAttributes;
+  result = await skill.invoke(reminderConfirmation); attrs = storedAttributes();
   assert.match(speech(result), /reminder for Pay bills is set/); assert.equal(reminderCalls.length, 1);
   assert.equal(reminderCalls[0].body.trigger.scheduledTime, '2099-01-10T09:00:00.000Z');
   assert.equal(reminderCalls[0].body.trigger.timeZoneId, 'Europe/London');
@@ -168,6 +172,144 @@ async function main() {
   await assert.rejects(() => skill.invoke(wrongSkill), /ID verification/);
   assert.equal((await http('/api/alexa/skill', { method: 'POST', body: envelope('CreateTaskIntent') })).status, 400, 'Unsigned requests rejected by Amazon SDK');
   await assert.rejects(() => new TimestampVerifier().verify(JSON.stringify({ request: { timestamp: '2000-01-01T00:00:00Z' } })));
+
+  // Prompt 00: screen events are commands against server-owned session state, never authority.
+  const ops = require('../server/dist/services/task-operations');
+  const { dialoguePrompt, newDialogue } = require('../server/dist/services/alexa-dialogue');
+  const noteState = newDialogue('owner'); noteState.collection = { kind: 'note', taskId: own };
+  assert.match(dialoguePrompt(noteState), /Say note/);
+  const event = (token, action, taskId = '', options = {}) => {
+    const e = envelope('unused', {}, { screen: true });
+    e.context['Alexa.Presentation.APL'] = { token };
+    e.request = { type: 'Alexa.Presentation.APL.UserEvent', token, requestId: randomUUID(),
+      timestamp: new Date().toISOString(), locale: 'en-GB', arguments: [token, action, taskId], ...options };
+    return e;
+  };
+  result = await invoke('ListTasksIntent', {}, { screen: true });
+  let render = result.response.directives[0];
+  const listed = render.datasources.taskwhack.actions.find(a => a.action === 'select');
+  assert(listed);
+  const beforeTasks = db.prepare('SELECT COUNT(*) n FROM tasks').get().n;
+  let forged = event(render.token, 'select', db.prepare("SELECT id FROM tasks WHERE title = 'Private task'").get().id);
+  forged.session.attributes.taskwhack.results.taskIds = [forged.request.arguments[2]];
+  forged.session.attributes.taskwhack.presentation.actions.push('select:' + forged.request.arguments[2]);
+  result = await skill.invoke(forged); assert.doesNotMatch(speech(result), /Private task/);
+  assert.match(speech(result), /no longer available/);
+  result = await skill.invoke(event(render.token, 'complete', listed.taskId));
+  assert.match(speech(result), /no longer available/);
+  result = await skill.invoke(event(render.token, 'select', listed.taskId, { arguments: [render.token, 'select', {}] }));
+  assert.match(speech(result), /no longer available/);
+  result = await skill.invoke(event(render.token, 'select', listed.taskId)); attrs = storedAttributes();
+  const touchSpeech = speech(result);
+  assert.equal(attrs.taskwhack.selectedTask.id, listed.taskId);
+  const listedTitle = db.prepare('SELECT title FROM tasks WHERE id = ?').get(listed.taskId).title;
+  result = await invoke('ListSubtasksIntent', { taskName: listedTitle });
+  assert.equal(speech(result), touchSpeech, 'Voice and touch use the same authorised checklist operation');
+  result = await skill.invoke(event(render.token, 'select', listed.taskId));
+  assert.match(speech(result), /no longer available/, 'An old screen is invalidated by a new interaction');
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM tasks').get().n, beforeTasks);
+
+  // Stable list identity survives newly inserted/reordered records.
+  result = await invoke('ListTasksIntent');
+  const ids = [...attrs.taskwhack.results.taskIds];
+  const inserted = saveAlexaTask('owner', { ...draft, title: 'New first task', date: '2098-01-01' });
+  await invoke('AMAZON.NextIntent');
+  assert.deepEqual(attrs.taskwhack.results.taskIds, ids);
+  assert(!attrs.taskwhack.results.taskIds.includes(inserted));
+
+  // Removal of membership invalidates even an explicit assignment and previously rendered row.
+  result = await invoke('ListTasksIntent', {}, { screen: true }); render = result.response.directives[0];
+  db.prepare("DELETE FROM group_members WHERE group_id = 'group' AND user_id = 'owner'").run();
+  result = await skill.invoke(event(render.token, 'select', shared));
+  assert.doesNotMatch(speech(result), /Assigned task has/);
+  assert.throws(() => ops.readTaskSubtasks('owner', shared), /Not authorized/);
+  assert.equal((await http(`/api/tasks/${shared}/subtasks`, { token: webToken('owner') })).status, 403);
+  assert(!(await http('/api/tasks', { token: webToken('owner') })).data.some(t => t.id === shared));
+  result = await invoke('AMAZON.RepeatIntent'); assert.doesNotMatch(speech(result), /Assigned task/);
+  db.prepare("INSERT INTO group_members (group_id, user_id, role, joined_at) VALUES ('group', 'owner', 'member', ?)").run(Date.now());
+
+  // A confirmed creation can be tapped twice with distinct delivery IDs only once.
+  await invoke('CreateTaskIntent', { title: 'Touch <safe> & task' });
+  await invoke('AMAZON.NoIntent'); await invoke('AMAZON.NoIntent');
+  result = await invoke('AMAZON.NoIntent', {}, { screen: true }); render = result.response.directives[0];
+  assert.match(render.datasources.taskwhack.text, /&lt;safe&gt; &amp;/);
+  const touchConfirm = event(render.token, 'confirm');
+  const simultaneousTaps = await Promise.all([skill.invoke(touchConfirm), skill.invoke(event(render.token, 'confirm'))]);
+  result = simultaneousTaps[0]; attrs = storedAttributes();
+  assert.match(speech(result), /Created Touch &lt;safe&gt; &amp; task/);
+  await skill.invoke(event(render.token, 'confirm'));
+  await skill.invoke(touchConfirm);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM tasks WHERE title = 'Touch <safe> & task'").get().n, 1);
+
+  await invoke('SetReminderIntent', { taskName: 'Pay bills' }); await invoke('ReminderTimeIntent', { time: '09:00' });
+  let uncertainCalls = 0;
+  const uncertainSkill = createAlexaSkill(alexaSettings.skillId, async () => {
+    uncertainCalls++; throw new Error('Mock timeout after remote acceptance');
+  });
+  const uncertainConfirmation = envelope('AMAZON.YesIntent');
+  result = await uncertainSkill.invoke(uncertainConfirmation);
+  assert.match(speech(result), /could not confirm/);
+  await uncertainSkill.invoke(uncertainConfirmation);
+  await uncertainSkill.invoke(envelope('AMAZON.YesIntent'));
+  assert.equal(uncertainCalls, 1, 'An uncertain remote result cannot be retried using an old confirmation');
+
+  await invoke('CreateTaskIntent', { title: 'Cancelled draft' });
+  result = await invoke('AMAZON.HelpIntent'); assert.match(speech(result), /due followed/);
+  assert.match(result.response.reprompt.outputSpeech.ssml, /due followed/);
+  await invoke('AMAZON.CancelIntent');
+  assert.equal(db.prepare("SELECT * FROM alexa_dialogues WHERE user_id = 'owner'").get(), undefined);
+  await invoke('AMAZON.YesIntent');
+  assert.equal(db.prepare("SELECT id FROM tasks WHERE title = 'Cancelled draft'").get(), undefined);
+  await invoke('CreateTaskIntent', { title: 'Expired draft' });
+  db.prepare('UPDATE alexa_dialogues SET expires_at = 0').run();
+  await invoke('AMAZON.YesIntent'); assert.equal(attrs.taskwhack.draft, undefined);
+  await invoke('CreateTaskIntent', { title: 'Incompatible draft' });
+  await invoke('ListSubtasksIntent', { taskName: 'Missing task' });
+  assert.equal(attrs.taskwhack.draft, undefined, 'Switching context clears a pending write even if resolution fails');
+  await invoke('CreateTaskIntent', { title: 'Ended draft' });
+  const ended = envelope('unused'); ended.request.type = 'SessionEndedRequest';
+  await skill.invoke(ended);
+  assert.equal(db.prepare("SELECT * FROM alexa_dialogues WHERE user_id = 'owner'").get(), undefined);
+
+  // Shared services retain the web contracts, limits, history and one-time checklist rewards.
+  const sub = ops.appendTaskSubtask('owner', own, { title: 'Shared checklist operation' });
+  const subWeb = await http(`/api/tasks/${own}/subtasks`, { token: webToken('owner') });
+  assert.deepEqual(subWeb.data, ops.readTaskSubtasks('owner', own));
+  assert.throws(() => ops.updateTaskSubtask('other', own, { completed: true }, sub.id), /Not authorized/);
+  ops.updateTaskSubtask('owner', own, { completed: true }, sub.id);
+  const xp = db.prepare('SELECT xp_claimed FROM task_subtasks WHERE id = ?').get(sub.id).xp_claimed;
+  assert.equal(xp, 1);
+  assert.equal(ops.updateTaskSubtask('owner', own, { completed: true }, sub.id).awardedXp, 0);
+  assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(own).status, 'started');
+  const note = ops.appendTaskNote('owner', own, { note: 'Shared note operation' });
+  assert(ops.readTaskNotes('owner', own).some(n => n.id === note.id));
+  assert.throws(() => ops.appendTaskNote('other', own, { note: 'Forbidden' }), /Not authorized/);
+  assert.throws(() => ops.appendTaskNote('owner', own, { note: 'x'.repeat(5001) }), /5000/);
+  const due = draft.date ? zonedTimestamp('2099-02-10', '00:00', 'Europe/London') : null;
+  const oldAnchor = db.prepare('SELECT original_due_date FROM tasks WHERE id = ?').get(own).original_due_date;
+  ops.deferTask('owner', own, { dueDate: due }); ops.deferTask('owner', own, { dueDate: due });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM task_notes WHERE task_id = ? AND note LIKE 'System: Deadline deferred%'").get(own).n, 1);
+  assert.equal(db.prepare('SELECT original_due_date FROM tasks WHERE id = ?').get(own).original_due_date, oldAnchor);
+  const fifty = saveAlexaTask('owner', { ...draft, title: 'Full checklist', subtasks: Array.from({ length: 50 }, (_, i) => 'Item ' + i) });
+  assert.throws(() => ops.appendTaskSubtask('owner', fifty, { title: 'Overflow' }), /50/);
+  assert.equal(ops.readTaskSubtasks('owner', fifty).length, 50);
+  const sporadic = saveAlexaTask('owner', { ...draft, title: 'Sporadic foundation' });
+  db.prepare('UPDATE tasks SET is_sporadic = 1 WHERE id = ?').run(sporadic);
+  const done = ops.completeSporadicTask('owner', sporadic);
+  assert.equal(done.status, 'not_started'); assert(done.last_completed_at);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND action = 'completed_sporadic'").get(sporadic).n, 1);
+
+  // Another account cannot reuse a confirmation, even with copied attributes and presentation token.
+  await invoke('CreateTaskIntent', { title: 'Account bound draft' });
+  await invoke('AMAZON.NoIntent'); await invoke('AMAZON.NoIntent');
+  result = await invoke('AMAZON.NoIntent', {}, { screen: true }); render = result.response.directives[0];
+  const otherToken = (await exchange((await link('other')).code)).data.access_token;
+  const crossAccount = event(render.token, 'confirm');
+  crossAccount.context.System.user.accessToken = otherToken;
+  crossAccount.session.user.accessToken = otherToken;
+  result = await skill.invoke(crossAccount); assert.match(speech(result), /no longer available/);
+  assert.equal(db.prepare("SELECT id FROM tasks WHERE title = 'Account bound draft'").get(), undefined);
+  await invoke('AMAZON.CancelIntent');
   db.prepare("UPDATE users SET locked_until = ? WHERE id = 'owner'").run(Date.now() + 60000);
   assert.equal(resolveAlexaUser(access), undefined);
   db.prepare("UPDATE users SET locked_until = NULL, token_version = 1 WHERE id = 'owner'").run();
@@ -179,6 +321,7 @@ async function main() {
   const retained = await link('other'); await exchange(retained.code);
   db.prepare("DELETE FROM alexa_requests WHERE user_id = 'other'").run();
   // Foreign keys cascade new integration data when an account is deleted.
+  db.prepare('DELETE FROM task_notes').run(); db.prepare('DELETE FROM task_history').run();
   db.prepare('DELETE FROM task_subtasks WHERE task_id IN (SELECT id FROM tasks)').run();
   db.prepare('DELETE FROM task_assignees').run(); db.prepare('DELETE FROM tasks').run();
   db.prepare('DELETE FROM group_members').run(); db.prepare('DELETE FROM groups').run();

@@ -1,0 +1,33 @@
+{
+  "taskwhack": {
+    "token": "859f1d74-db35-4d0f-a9bd-409fd000ce60",
+    "text": "I found 3 matching tasks. Choose a number on this page or a unique group or task type.",
+    "actions": [
+      {
+        "label": "1. Pay bills, personal, Routine, task, due 10 Jan 2099 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-1"
+      },
+      {
+        "label": "2. Pay bills, Household group, Routine, task, due 10 Jan 2099 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-2"
+      },
+      {
+        "label": "3. Pay bills, Work group, Admin, task, due 10 Jan 2099 in Europe/London",
+        "action": "select",
+        "taskId": "fictitious-3"
+      },
+      {
+        "label": "Back",
+        "action": "back",
+        "taskId": ""
+      },
+      {
+        "label": "Cancel",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

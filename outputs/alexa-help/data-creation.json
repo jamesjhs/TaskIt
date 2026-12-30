@@ -1,0 +1,28 @@
+{
+  "taskwhack": {
+    "token": "02da0fd1-6970-4947-93d7-d094b27f09ae",
+    "text": "Creating a task. Say “create a task”. When I ask for its name, try “called water plants”. When I ask when it&apos;s due, say “due tomorrow”, or no for no deadline. Answer the repeat and checklist questions with yes or no. I&apos;ll read your draft back, and save only when you say yes. Say more help for the next topic, or resume to return to your task.",
+    "actions": [
+      {
+        "label": "Previous help topic",
+        "action": "helpPrevious",
+        "taskId": ""
+      },
+      {
+        "label": "More help",
+        "action": "helpMore",
+        "taskId": ""
+      },
+      {
+        "label": "Return to my task",
+        "action": "helpResume",
+        "taskId": ""
+      },
+      {
+        "label": "Stop",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

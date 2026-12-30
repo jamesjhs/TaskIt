@@ -96,7 +96,7 @@ async function main() {
     for (const id of [sporadic, goal, privateTask, complete]) assert(!ids.includes(id)); assert(ids.includes(noDate));
     assert.deepEqual(screen(result).datasources.taskwhack.actions.filter(a => a.action === 'select').map(a => a.taskId), ids.slice(0, 3));
     for (const action of ['filterToday', 'filterOverdue', 'filterAll', 'filterGroups', 'filterTypes', 'filterClear']) assert(screen(result).datasources.taskwhack.actions.some(a => a.action === action));
-    result = await invoke('TodayTasksIntent', {}, { screen: true }); assert.match(speech(result), /Due today.*Europe\/London/);
+    result = await invoke('TodayTasksIntent', {}, { screen: true }); assert.match(speech(result), /Due today/); assert.doesNotMatch(speech(result), /Europe\/London/);
     assert.deepEqual(new Set(attrs.taskwhack.choices.items.map(o => o.id)), new Set([personal, grouped, typed, otherGroup]));
     await invoke('FilterTasksIntent', { filters: 'overdue Routine tasks in Household' });
     assert.equal(attrs.taskwhack.filterPicker.items.length, 2);

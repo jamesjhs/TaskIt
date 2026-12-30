@@ -1,0 +1,28 @@
+{
+  "taskwhack": {
+    "token": "73d61252-a8a6-4584-9498-3227e6bdb7cc",
+    "text": "Completing an item. On a list of ordinary tasks, say “complete the first task”. I&apos;ll name the task and ask you to confirm. For a checklist item, open its parent, then open the item from its numbered checklist and say “complete this subtask”. I&apos;ll ask before completing it. Finishing the checklist does not complete its parent. Sporadic tasks and goals still need the website. Say more help for the next topic, or resume to return to your task.",
+    "actions": [
+      {
+        "label": "Previous help topic",
+        "action": "helpPrevious",
+        "taskId": ""
+      },
+      {
+        "label": "More help",
+        "action": "helpMore",
+        "taskId": ""
+      },
+      {
+        "label": "Return to my task",
+        "action": "helpResume",
+        "taskId": ""
+      },
+      {
+        "label": "Stop",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

@@ -1,22 +1,41 @@
 # TaskWhack Alexa implementation prompts
 
-These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. They describe proposed work, not functionality already available. Use them in the order below, combining the shared instructions with the selected prompt. Implement one prompt at a time and record its actual validation results before moving on.
+These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. Prompts 00–04 and the cross-cutting improvements below are implemented locally; Prompts 05–10 remain planned work. Use the sequence below, combining the shared instructions and friendly-command requirements with the selected prompt. Record implementation, development-console validation and deployed/device acceptance separately.
+
+## Current progress — verified 30 December 2026
+
+This summary supersedes older blocked-console notes in the historical records. A checked local implementation is not a claim that the latest backend is deployed, distributed or certified.
+
+| Area | Verified progress | Remaining delivery evidence |
+| --- | --- | --- |
+| Prompts 00–04 | Shared operations/state, safe task/subtask selection, combined filters, confirmed checklist append and ordinary-task/checklist completion implemented and tested locally | Latest authenticated remote simulator, functional touch and real-device acceptance |
+| Relative task dates | Launch, task choices/details, Echo Show labels and next-occurrence feedback use relative calendar-day dates; locale/time-zone metadata omitted from ordinary readouts | Verify the latest deployed readouts on Echo and Echo Show |
+| Friendly spoken help | Launch invitation; six short topics; contextual Help; overview/topic/paging/resume commands; saved place and suspended confirmations | Deploy the updated backend and verify real spoken navigation |
+| Development models | Both en-GB/en-US saved with 45 intents; console lists seven slot types, including two custom types. Successful combined **build 9**, **English (UK) + 1**, **12/30/2026 8:52 PM** | Rebuild affected locales for future model changes; do not repeat already completed saves merely because an old record says blocked |
+| Automated validation | Latest full production build/test run: **44/44 scripts passed**. Final help/setup refinements passed build and focused help/core checks again | Run meaningful checks for each subsequent change |
+| Recognition validation | All sixteen quoted help action examples, overview/topic/paging/resume phrases and a creation-topic synonym resolved to intended intents/slots in the **US text utterance profiler** | Profile newly added/changed examples; distinguish text profiling from microphone/device recognition and backend effects |
+| Production/distribution | No production deployment, live task/reminder write, publication or certification submission performed in this work; latest backend delivery is not verified | Separately authorised deployment, verified dedicated-account linking, end-to-end acceptance and any separately requested distribution work |
+| Remaining roadmap | Prompts **05–10 are not implemented as Alexa features** | Implement only the next selected prompt; keep unsupported commands out of current help |
+
+The last verified package version is **2.1.4**. Prior patch increments were separately requested; do not bump the version again without instruction. Current evidence is in `docs/alexa-integration.md`, `outputs/alexa-help/console-validation.md`, the prompt-specific `outputs/alexa-prompt00/` through `outputs/alexa-prompt04/` folders and the Alexa test scripts. Preview inputs alone do not establish that a screen was visually or functionally tested.
+
+Known live-test caution: an earlier linked simulator launch returned 26 tasks while the intended test-account web list was empty. Verify or relink the dedicated account before any authorised live write/reminder test. Do not record task contents, account identifiers or credentials. Earlier endpoint/certification blockers were resolved: the development endpoint is `https://www.taskwhack.com/api/alexa/skill`, its certificate declaration is **Wildcard**, and APL is enabled. Do not restore the old reflector Lambda or the rejected Trusted certificate declaration.
 
 ## Scope and sequence
 
-| Order | Prompt | Outcome | Depends on |
-| --- | --- | --- | --- |
-| 00 | Shared task operations and interaction state | Consistent permissions and business rules across web, voice and touch | Existing skill |
-| 01 | Task selection and similar names | Safe voice disambiguation and Echo Show selection | 00 |
-| 02 | Filter outstanding tasks | Today, overdue, group and task-type views | 00, 01 |
-| 03 | Add subtasks to existing tasks | Extend an existing checklist by voice or touch-assisted dialogue | 00, 01 |
-| 04 | Complete tasks and subtasks | Completion with existing recurrence, history and reward behaviour | 00, 01 |
-| 05 | Start a task | Existing started status and optional supported time limit | 00, 01 |
-| 06 | Defer or change a due date | Confirmed date changes using existing task rules | 00, 01 |
-| 07 | Use sporadic tasks | Review last-done information and record another completion | 00, 01 |
-| 08 | Read or append task notes | Paged reading and confirmed note creation | 00, 01 |
-| 09 | Review long-term goals | Read-only goal browsing and detail | 00, 01 |
-| 10 | Synchronise Alexa reminders | Reminder updates, cancellation and recurrence handling | 00, 04, 06; integrate all mutation paths |
+| Order | Prompt | Outcome | Depends on | Local status |
+| --- | --- | --- | --- | --- |
+| 00 | Shared task operations and interaction state | Consistent permissions and business rules across web, voice and touch | Existing skill | Implemented |
+| 01 | Task selection and similar names | Safe voice disambiguation and Echo Show selection | 00 | Implemented |
+| 02 | Filter outstanding tasks | Today, overdue, group and task-type views | 00, 01 | Implemented |
+| 03 | Add subtasks to existing tasks | Extend an existing checklist by voice or touch-assisted dialogue | 00, 01 | Implemented |
+| 04 | Complete tasks and subtasks | Completion with existing recurrence, history and reward behaviour | 00, 01 | Implemented |
+| 05 | Start a task | Existing started status and optional supported time limit | 00, 01 | Planned; next roadmap prompt |
+| 06 | Defer or change a due date | Confirmed date changes using existing task rules | 00, 01 | Planned |
+| 07 | Use sporadic tasks | Review last-done information and record another completion | 00, 01 | Planned |
+| 08 | Read or append task notes | Paged reading and confirmed note creation | 00, 01 | Planned |
+| 09 | Review long-term goals | Read-only goal browsing and detail | 00, 01 | Planned |
+| 10 | Synchronise Alexa reminders | Reminder updates, cancellation and recurrence handling | 00, 04, 06; integrate all mutation paths | Planned |
 
 Prompt 10 is a separate integration milestone. Completing the voice commands does not by itself provide background reminder synchronisation.
 
@@ -24,6 +43,8 @@ Prompt 10 is a separate integration milestone. Completing the voice commands doe
 
 ```text
 Work in the TaskWhack repository. Read repository instructions and inspect the current implementation before editing. Implement the selected prompt, preserving unrelated work. Do not change version numbers, commit, push or deploy unless separately instructed.
+
+Apply the "Friendly commands and actionable spoken help — mandatory for every prompt" section below. Every suggested command must have a working model/handler path and a tested route to the requested outcome; keep help, prompts, screens and implementation in the same change.
 
 The implementation scope includes necessary browser work in the existing TaskWhack Alexa skill's development console, using the Windows computer-use skill. Follow the "Windows browser and Amazon developer-console workflow" section of this file, including its authorisation boundaries, skill setup and validation steps. Do not stop at a local JSON change when the corresponding development-console model/interface change can be completed within that scope.
 
@@ -33,12 +54,16 @@ Start with:
 - server/src/services/alexa-skill.ts
 - server/src/services/alexa-tasks.ts
 - server/src/services/alexa-account-linking.ts
+- server/src/services/alexa-help.ts and alexa-dialogue.ts
+- server/src/services/alexa-selection.ts, alexa-filters.ts, alexa-dates.ts and alexa-presentation.ts
+- server/src/services/task-access.ts and task-operations.ts
 - server/src/services/task-transitions.ts
 - server/src/routes/tasks.ts
 - server/src/routes/alexa.ts and alexa-skill.ts
 - server/src/db.ts
 - alexa/skill-package/interactionModels/custom/en-GB.json and en-US.json
 - scripts/test-alexa.js and related Alexa tests
+- scripts/test-alexa-help.js and test-alexa-relative-dates.js
 - docs/alexa-integration.md
 
 Reuse established task business operations. Extract shared services where logic currently exists only in Express handlers, keeping web behaviour equivalent. Do not duplicate status, recurrence, permission, XP or history logic inside Alexa handlers. Do not bypass HTTP authentication by fabricating internal JWTs or make requests to the public domain to call the application's own business logic.
@@ -51,12 +76,59 @@ Handle delivery retries and repeated taps without duplicating tasks, notes, comp
 
 Every feature must have a usable voice-only path. On Echo Show, use responsive APL lists, details and action controls rather than a single block of response text. Support touch through authenticated Alexa.Presentation.APL.UserEvent handling. Keep voice and touch selection consistent; show concise confirmations and update the displayed state after successful changes. Do not make a text keyboard a requirement.
 
-Use friendly dates and clearly stated time zones. Define date-only versus timestamp semantics consistently with TaskWhack; test local day boundaries and daylight-saving changes. Speech must be concise and paged, with repeat/next/back/help/cancel where relevant. Preserve the existing creation and reminder conversations.
+Use relative local calendar dates for ordinary task readouts: due today, due in 2 weeks, overdue by 1 week and 2 days, or no due date. Do not add absolute dates or locale/time-zone metadata to ordinary lists/details. Keep exact dates/times and relevant time zones in scheduling/change confirmations where users need to verify them. Preserve date-only/timestamp semantics, DST handling and invalidation of stale relative-date choices. Speech must be concise and paged, with repeat/next/back/help/cancel where relevant. Preserve the existing creation and reminder conversations.
 
 Add meaningful tests for business effects, account isolation, stale selections, retries, cancellation and voice/touch equivalence. Use isolated databases and mocked Amazon APIs; do not send real reminders from automated tests. Run the relevant checks and production build. Update both English interaction models and the integration/user documentation. Keep account-linking consent and privacy disclosures accurate when adding new read/write capabilities. Clearly distinguish local tests, an Amazon model build and a live device test.
 
 At completion, report changed behaviour, validation performed and remaining limitations. Do not claim new functionality is deployed or certified without evidence.
 ```
+
+## Friendly commands and actionable spoken help — mandatory for every prompt
+
+Treat the user's spoken experience as part of the feature, not a documentation task to do afterwards. Preserve the friendly command format already implemented. Extend the existing guide and contextual help; do not introduce a second competing help conversation or overwrite another feature's prompts.
+
+### Command and wording contract
+
+1. Prefer short, natural requests and one clear next step. Use everyday words such as task, checklist item, due today and reminder. Keep internal intent names, IDs, API terms, locale codes and configuration details out of spoken guidance.
+2. Preserve working phrases and add compatible conversational aliases in both locale models when useful. Do not silently rename existing commands. If slot capture requires a leading word, teach the full short phrase, such as “called water plants” or “subtask save the receipts”; do not suggest bare dictation unless the handler/model really accepts it.
+3. Make examples conditional on real prerequisites. An example task name is not a task the user necessarily owns. Offer accessible choices or explain how to create/select the parent first. Do not assume the user has a Household group, a particular custom type, a due date, available checklist capacity or Amazon reminder permission.
+4. Say what the next command actually does. “The first one” chooses an item on the current page and retains the original action; it may lead to a title question or a completion confirmation. Do not describe it as a read-only open command in every context. Never imply that choosing an item alone saves, completes or sends anything.
+5. Keep guidance brief and paged, with a usable voice-only path. Preserve the six-topic guide and its More help/Next, Previous, Repeat, Resume/Back/Skip help and Stop controls. Echo Show must offer corresponding clear controls without requiring a keyboard. A launch invitation should be brief and optional; unlinked users need friendly linking instructions before action examples they cannot yet use.
+6. Contextual Help should explain the current question and give a valid answer the user can say now. Offer an ordinal only when that page has an item; offer Next/Previous only when that page exists. On empty lists offer a working recovery such as clear the filters or create a task. Do not suggest append on a full checklist or ordinary completion on unsupported sporadic/goal targets.
+7. Explain confirmation and cancellation in the actual stage. For example, no can mean no deadline, no recurrence, no checklist item or discard a proposed change. Do not teach “no always cancels”. Stop/Cancel ends the interaction and discards pending work; guide Back/Resume returns to the saved interaction. Never promise a saved draft survives session expiry or cancellation.
+8. Preserve the help safety boundary: listening to the general guide cannot confirm an old write. Yes/no in the guide must not execute a suspended action. Resume must revalidate the account, permissions, selected records, dates/capacity and pending action as relevant, then restore the real question/summary and fresh controls. Starting a concrete new command must invalidate any older pending confirmation. Help, topic changes and Repeat must not lose or substitute the user's original target.
+9. Give a useful recovery when a request cannot succeed. Explain what must change or where it can be done, without claiming success or repeatedly offering the same impossible action. Distinguish no results, missing permission, unsupported category, full checklist, stale target, unavailable account and uncertain remote result. Do not reveal inaccessible tasks in an explanation.
+10. Advertise only capabilities implemented by the same backend release. Add help for a new roadmap command together with its handlers, models, tests and disclosures. Do not advertise Prompts 05–10 merely because their proposed examples appear later in this file. Scheduling help must state that a reminder needs a due date and a future time on that day; do not claim every reminder requires a future calendar day, or that reminders automatically follow task changes before Prompt 10 exists.
+
+### Current easy-command examples to preserve
+
+These are examples, not a requirement to use these task titles. Named-task actions require an accessible matching task; numbered actions require the corresponding current list/page. Continue using confirmation before mutations.
+
+| User's goal | Working phrase/example | Required conversational path |
+| --- | --- | --- |
+| Discover capabilities | “what can I do?”; “help me with reminders” | Short guide/topic; more help for another topic; resume to restore the user's place |
+| Understand the current question | “help” | Explain that stage with an answer its handler actually accepts |
+| Browse tasks | “what tasks do I have”; “what is due today”; “the first one” | Read accessible results first, then select an item on that page |
+| Create a task | “create a task”; “called water plants”; “due tomorrow” | Ask the name/date/repeat/checklist questions, read the actual draft and require final yes |
+| Add a checklist item | “add another subtask”; “subtask save the receipts” | Select/open the parent first, check capacity, collect the title, identify the parent/item and confirm |
+| Complete an ordinary task | “complete the first task” | Resolve the current-page stable ID, identify the task and confirm; report actual recurrence outcome |
+| Complete a checklist item | “complete this subtask” | Select the parent and open the child first; confirm the child rather than completing its parent |
+| Filter results | “what is overdue”; “choose groups”; “choose task types”; “clear the filters” | Read available choices, combine filters and offer a usable empty-result recovery |
+| Set an explicit reminder | “remind me about water plants”; “at nine a m” | Require a due date and future reminder time, resolve any duplicate name, confirm actual date/time/zone and handle Amazon permission |
+
+The maintained example registry is `server/src/services/alexa-help.ts`. Keep examples, topic aliases, both locale models, contextual prompts, user guide and relevant consent/privacy descriptions consistent. Do not add an example solely to the prose while leaving its intent, slots or action unimplemented.
+
+### Proof that the help leads to the requested outcome
+
+For every new/changed help suggestion, validate the forward path **and** the counterexamples. A successful help response alone is not acceptance.
+
+- Check the exact spoken phrase against the intended intent, sample/slot pattern and handler in both repository models. Check any topic aliases and required leading words. A template/regex match is useful but is not proof of Amazon recognition.
+- Execute meaningful isolated tests in the order a user is taught: help → suggested phrase → follow-up answers → explicit confirmation where required → verified result. Assert the intended task/subtask identity and business effect, or the correct read result; also assert that nothing is written before confirmation. Use mocked Amazon APIs for reminder effects.
+- Follow the same path using touch where applicable. Help navigation must not restore an old screen's authority or change which record the user selected. Test resume after a task changes, account/access loss or session expiry.
+- Test the opposing cases: no tasks/options, no current selection, out-of-range ordinal, missing parent, ambiguous names, full checklist, unsupported category, missing/past reminder date/time, denied permission, cancellation, retries and uncertain results as relevant. Guidance must offer a working recovery or accurately explain the limitation; it must not offer a dead end or cause an unrelated action.
+- Include general-guide yes/no barriers, resuming a held confirmation and switching to a different action. Verify that Repeat restores the actual question/summary when a confirmation is required, not merely a generic instruction to say yes.
+- Profile new/changed examples in Amazon's affected development models where access permits, correct recognition/slot mismatches in both console and repository, and rebuild. Record the **selected** intent/slot, not an alternative under “other considered intents”. State which locales were profiled. Never label a local handler test, template match or text-profiler result as a live spoken/device test.
+- Keep public help aligned with the backend/model version actually delivered. If console access, deployment or real-device validation is missing, finish independent authorised work and record that precise gap. Do not mark overall delivery complete or promise that a live user can perform an unverified new command.
 
 ## Windows browser and Amazon developer-console workflow
 
@@ -177,7 +249,7 @@ Acceptance: boundary cases around midnight, DST, no due date, complete/archive s
 
 Implementation record — 30 December 2026: implemented locally using shared transactional append, confirmed parent/title binding, corrections/cancellation, another item on the same parent, authenticated Echo Show Add/Change title/Cancel controls, refreshed counts/capacity, 255-character/50-item limits, and stale/retry/isolation safeguards. Appending after deletions now uses maximum sort order plus one for both web and Alexa. Completed/archived parents follow web permissions and remain closed. Production build and all 41/41 scripts passed; fictitious preview inputs are in `outputs/alexa-prompt03/`.
 
-**Console work remains blocked, not completed:** both local models contain 34 intents, but Prompt 03 was not saved/built in Amazon. The Windows helper repeatedly reported `failed to activate captured window`; an alternate console exposed inconsistent screenshot/accessibility coordinates, and the browser host reported unavailable. Last observed successful Amazon build remains Prompt 02 build 8. Restore access, then save/build both locales, profile parent/title/another/correction phrases and visually preview the new scenes. Local SDK voice/touch tests passed; remote acceptance still needs separately authorised backend deployment and dedicated test-account verification. No live write/reminder, deployment, distribution submission, version change, commit or push was performed; version remains 2.1.2.
+Console follow-up — resolved: the original 34-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved the cumulative **45-intent** models in both locales and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's append/title phrases; see `outputs/alexa-help/console-validation.md` for exact coverage. The initial 41-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 03's new visual scenes and latest authenticated remote/device behavior are not established by that model build or SDK tests. Verify the dedicated account and separately authorised backend deployment before live writes. Version 2.1.2 was the original implementation snapshot; the current verified package version is 2.1.4.
 
 ```text
 Let users append checklist items to an existing authorised task, independently of the new-task creation dialogue.
@@ -201,7 +273,7 @@ Acceptance: appending preserves existing checklist items, due date and recurrenc
 
 Implementation record — 30 December 2026: implemented locally with confirmed named/ordinal/selected task and parent-bound subtask completion, duplicate-name selection, matching Echo Show controls, shared status/checklist operations, reward/recurrence reporting, idempotent already-complete handling, stale/isolation/retry safeguards and refreshed lists/counts. The final subtask does not auto-complete its parent; sporadic and goal completion remain outside this ordinary-task flow. Existing Alexa reminders are not automatically synchronised. Production build and 42/42 scripts passed; the completion suite also checks real web endpoint parity. Additional competing-confirmation, timed reward, rollback, markup, expiry/revocation and changed-recurrence checks passed.
 
-**Console work remains blocked:** both local models contain 41 intents, but cumulative Prompt 03/04 changes have not been saved/built in Amazon. The console still had 31 intents/build 8. One click worked, then editing and activation recovery failed (`failed to activate captured window`); the Chrome browser host was unavailable. Restore access, save/build both locales, profile completion and append utterances, and visually preview `outputs/alexa-prompt04/`. Local SDK touch/voice tests passed; remote acceptance also needs separately authorised deployment and dedicated test-account verification. No live writes/reminders, deployment, distribution submission, version change, commit or push; version remains 2.1.3.
+Console follow-up — resolved: the original cumulative 41-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved both cumulative **45-intent** models and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's ordinary-task ordinal and selected-subtask completion phrases; exact coverage is in `outputs/alexa-help/console-validation.md`. The initial 42-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 04's new visual scenes and latest authenticated remote/device behavior remain separate acceptance work. No live task/reminder write, deployment or distribution action was performed. Version 2.1.3 was the original implementation snapshot; the current verified package version is 2.1.4.
 
 ```text
 Implement task and checklist completion on both voice-only Echo devices and Echo Show.
@@ -350,24 +422,44 @@ Acceptance: mocked integration tests cover web and Alexa edits, completion, dele
 
 ## Completion checklist
 
-- [ ] 00 — Shared operations and voice/touch state — local implementation and development model builds complete 30 December 2026; functional device validation awaits backend deployment/test account (see records below).
-- [ ] 01 — Similar-name selection
-- [ ] 02 — Today/overdue/group/type filters
-- [ ] 03 — Add subtasks to an existing task
-- [ ] 04 — Complete tasks and subtasks on voice and Echo Show
+### Local implementation and development configuration
+
+These checkboxes track implementation/development progress only. The delivery gates below remain open.
+
+- [x] 00 — Shared operations and voice/touch state
+- [x] 01 — Similar-name task/subtask selection
+- [x] 02 — Today/overdue/group/personal/type filters and ordinary-category separation
+- [x] 03 — Confirmed checklist append, corrections and capacity/order safeguards
+- [x] 04 — Confirmed ordinary-task/subtask completion, shared rewards and recurrence behavior
+- [x] Relative task readouts without locale/time-zone metadata; exact scheduling confirmations retained
+- [x] Friendly guide/contextual help, setup introduction, pause/resume and actionable-example/counterexample tests
 - [ ] 05 — Start a task
 - [ ] 06 — Defer/change/remove a due date
 - [ ] 07 — Sporadic task review and completion
 - [ ] 08 — Read/append task notes
 - [ ] 09 — Read-only long-term goal review
 - [ ] 10 — Ongoing reminder synchronisation
-- [x] Both English interaction models built successfully in Amazon — combined development build 5, 30 December 2026 (console displays 12:18 AM).
-- [ ] Voice-only Echo and Echo Show tested with a dedicated account
-- [ ] Privacy, consent, user guide and store claims match delivered behaviour
+- [x] Both English interaction models saved/built successfully — latest combined development **build 9**, **45 intents**, **30 December 2026**, console time **8:52 PM**
+- [x] Latest full production build/test run passed **44/44** scripts; subsequent help/setup refinements passed focused checks
+- [x] All sixteen quoted help action examples and main help/topic/navigation phrases profiled in US English
+- [x] Local consent, privacy, integration and user-guide text updated for implemented capabilities
 
-Record implementation dates, relevant commits if created separately, tests and remaining limitations against each item. A completed local implementation is not evidence of production deployment or Alexa certification.
+### Delivery and acceptance gates — not established by the checks above
+
+- [ ] Latest backend changes deployed and verified under a separate deployment instruction
+- [ ] Dedicated Alexa test account confirmed/relinked after the earlier task-count mismatch
+- [ ] Latest authenticated remote voice-only simulator and functional APL touch flows verified against actual fictitious test-account state
+- [ ] Voice-only Echo and Echo Show acceptance tested, including spoken guide → suggested command → actual outcome and cancellation/stale/empty cases
+- [ ] New append/completion/help visual scenes checked on relevant screen sizes; distinguish layout preview from authenticated touch execution
+- [ ] Any new/changed phrases needing additional locale recognition checks profiled with results recorded per locale
+- [ ] Deployed help, consent, privacy, user guide and any store/distribution claims checked against delivered behavior; distribution changes require separate instruction
+- [ ] Publication/certification performed only if separately requested; no such outcome is claimed here
+
+Record implementation dates, relevant commits if created separately, tests and remaining limitations against each item. Use actual results rather than carrying an old blocked status forward after it has been resolved. Conversely, a local implementation, successful development build or profiler result does not close a deployment/device/certification gate. Update help and its proof-of-action tests with every future feature prompt.
 
 ### Prompt 00 implementation record — 30 December 2026
+
+The following records are chronological history. Earlier certification, endpoint and model-build blockers were subsequently resolved; use Current progress and the delivery gates above as the current status.
 
 - Extracted shared task access, notes, checklist, status, defer and sporadic completion services; existing web endpoints call them. Alexa reads and touch/voice confirmations share the same operations. Existing recurrence, rewards, response fields and validation remain covered.
 - Added typed, server-owned dialogue state bound to linked user and session, stable ordered task IDs, pending-action/confirmation IDs, presentation tokens and an explicit APL event allowlist. Cancellation/session end clear state; retries and repeated taps cannot repeat the exposed task/reminder writes. Current group membership is required alongside assignment.

@@ -32,6 +32,7 @@ export interface AlexaDialogue {
   reminder?: { taskId: string; timestamp: number; timeZone: string; dueDate: number; targetRevision?: string };
   reminderTaskId?: string;
   lastSpeech?: string;
+  help?: { page: number; returnSpeech?: string };
 }
 
 export function newDialogue(userId: string): AlexaDialogue {
@@ -45,28 +46,35 @@ export function clearDialogue(state: AlexaDialogue): void {
 }
 
 export function dialoguePrompt(state: AlexaDialogue): string {
-  if (state.stage === 'completeConfirm') return 'Say yes to complete this item, or no to cancel. Completion does not update existing Alexa reminders.';
-  if (state.selectedSubtask) return 'Say complete this subtask, back for the checklist, or cancel.';
+  if (state.help) return 'Say more help for the next topic, previous for the last topic, or resume to return to what you were doing. Stop ends the conversation.';
+  if (state.stage === 'completeConfirm') return 'Nothing has been changed yet. Say yes to complete the item I named, no to cancel, or repeat to hear the confirmation again. Existing Alexa reminders will stay unchanged.';
+  if (state.selectedSubtask) return 'You have opened a checklist item. Say back to return to its checklist, or what can I do for more examples.';
   if (state.stage === 'existingSubtaskTitle') return 'Say subtask followed by its title, or cancel to discard the addition.';
   if (state.stage === 'existingSubtaskConfirm') return 'Say yes to add this subtask, no to discard it, or subtask followed by a corrected title.';
-  if (state.filterPicker) return 'Choose a filter number on this page or a unique label. Say next, previous, back, repeat or cancel.';
-  if (state.choices?.kind === 'tasks' && state.choices.filters && !state.choices.items.length) return 'Say all outstanding tasks, choose groups, choose task types, clear the filters, or cancel.';
-  if (state.choices && !state.selectedSubtask) return state.choices.kind === 'subtasks' ?
-    'Choose a checklist item on this page, say complete the first subtask, open subtask followed by its name, or add another subtask. Say next, back, repeat or cancel.' :
-    'Choose a number, group or task type on this page, or say complete the first task. Say next, back, repeat or cancel.';
+  if (state.filterPicker) {
+    const p = state.filterPicker;
+    if (!p.items.length) return 'There are no available options here. Say back to return to tasks, or clear the filters to start again.';
+    return `Choose from the options on this page. For example, say the first one.${p.offset + 3 < p.items.length ? ' Say next for more options.' : ''}${p.offset > 0 ? ' Say previous for the last page.' : ''} Say back to return to your tasks.`;
+  }
+  if (state.choices && !state.selectedSubtask) {
+    const p = state.choices;
+    if (!p.items.length) return p.kind === 'subtasks' ? 'This task has no unfinished checklist items. Say back to return to tasks, or what can I do for more examples.' :
+      'There are no tasks in this view. Say clear the filters to widen the list, or create a task to add one.';
+    return `These numbers refer to this page. Say the first one to choose item one, and I'll guide you through the next step.${p.offset + 3 < p.items.length ? ' Say next for more items.' : ''}${p.offset > 0 ? ' Say previous for the last page.' : ''} Say repeat to hear the choices again, or what can I do for more examples.`;
+  }
   if (state.collection?.kind === 'note') return 'Say note followed by the note text, or cancel to discard it.';
   if (state.collection?.kind === 'subtask') return 'Say subtask followed by its title, or cancel.';
   switch (state.stage) {
     case 'title': return 'Say called followed by the task title, or cancel.';
     case 'date': return 'Say due followed by a date, or no for no due date.';
-    case 'repeat': return 'Should this task repeat? Say yes or no.';
+    case 'repeat': return 'Should this task repeat after it is finished? Say yes if you want it to repeat, or no for a one-off task.';
     case 'interval': return 'Say repeat every two weeks, for example, or cancel.';
-    case 'subtasks': return 'Would you like a subtask? Say yes or no.';
+    case 'subtasks': return 'A subtask is a checklist item inside this task. Say yes to add one, or no to continue to the final review.';
     case 'subtask': return 'Say subtask followed by its title, or cancel.';
     case 'confirm': return 'Say yes to create this task, or no to discard it.';
     case 'reminderTime': return 'Say at nine A M, for example, or cancel.';
     case 'reminderConfirm': return 'Say yes to set this one reminder, or no to cancel.';
-    default: return state.selectedTask ? 'Ask for subtasks, say back for your list, or cancel.' :
-      'Ask for your tasks, create a task, or say cancel.';
+    default: return state.selectedTask ? 'Say back for your task list, or what can I do for a short guide.' :
+      'Try what tasks do I have or create a task. Say what can I do for a short guide.';
   }
 }

@@ -1,5 +1,6 @@
 import { AlexaSubtask, AlexaTask } from './alexa-tasks';
 import type { TaskFilters } from './alexa-filters';
+import { relativeDueDate, dateInZone } from './alexa-dates';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
@@ -51,20 +52,18 @@ export const subtaskRevision = (item: AlexaSubtask): string => JSON.stringify([
 export function taskChoice(task: AlexaTask, timeZone: string): Choice {
   const group = task.group_id ? `${task.group_name || 'Unnamed'} group` : 'personal';
   const kind = task.is_sporadic ? 'sporadic task' : task.is_long_term_goal ? 'long-term goal' : 'task';
-  const date = task.due_date == null ? 'no due date' : 'due ' + new Intl.DateTimeFormat('en-GB', {
-    timeZone, day: 'numeric', month: 'short', year: 'numeric',
-  }).format(task.due_date);
+  const date = relativeDueDate(task.due_date, timeZone);
   return { id: task.id, revision: taskRevision(task), title: task.title,
     context: [task.title, group, ...(task.group_id ? [task.group_name || 'Unnamed'] : []), task.type_name, kind, date,
       ...(task.is_sporadic ? ['sporadic'] : task.is_long_term_goal ? ['goal', 'long term goal'] : []),
       ...(task.archived ? ['archived'] : task.status === 'complete' ? ['complete', 'completed'] : [])],
-    label: `${task.title}, ${group}, ${task.type_name}, ${kind}, ${date} in ${timeZone}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}`,
-    speechLabel: `${speechPreview(task.title)}, ${speechPreview(group, 120)}, ${speechPreview(task.type_name, 80)}, ${kind}, ${date} in ${timeZone}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}` };
+    label: `${task.title}, ${group}, ${task.type_name}, ${kind}, ${date}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}`,
+    speechLabel: `${speechPreview(task.title)}, ${speechPreview(group, 120)}, ${speechPreview(task.type_name, 80)}, ${kind}, ${date}${task.archived ? ', archived' : task.status === 'complete' ? ', complete' : ''}` };
 }
 
 export function taskChoices(tasks: AlexaTask[], purpose: TaskSelectionPurpose, timeZone: string, source: 'search' | 'browse'): ChoiceList {
   return { kind: 'tasks', purpose, items: tasks.slice(0, MAX_SELECTION_RESULTS).map(t => taskChoice(t, timeZone)),
-    offset: 0, truncated: tasks.length > MAX_SELECTION_RESULTS, source };
+    offset: 0, truncated: tasks.length > MAX_SELECTION_RESULTS, source, zone: timeZone, day: dateInZone(Date.now(), timeZone) };
 }
 
 export function subtaskChoices(parent: AlexaTask, items: AlexaSubtask[], source: 'search' | 'browse', purpose: 'openSubtask' | 'completeSubtask' = 'openSubtask'): ChoiceList {

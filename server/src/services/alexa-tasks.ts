@@ -52,13 +52,7 @@ export function accessibleTask(userId: string, taskId: string): AlexaTask | unde
   return task && hasTaskAccess(task, userId) ? task : undefined;
 }
 
-export function dateInZone(timestamp: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(timestamp);
-  const value = (type: string) => parts.find(p => p.type === type)!.value;
-  return `${value('year')}-${value('month')}-${value('day')}`;
-}
+export { dateInZone } from './alexa-dates';
 
 // Convert a wall-clock time using IANA time-zone data, independent of server TZ.
 // Nonexistent DST times are rejected rather than silently moved by an hour.

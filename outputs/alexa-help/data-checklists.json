@@ -1,0 +1,28 @@
+{
+  "taskwhack": {
+    "token": "9c83eb42-8618-465a-b05a-3a6f63059a4e",
+    "text": "Adding checklist items. First open a task from your list. If its checklist has room, say “add another subtask”. When I ask for the item, try “subtask save the receipts”. I&apos;ll read the item and its parent back. Say yes to save, or no to discard just that addition. Before saving, you can say subtask followed by a corrected title. A checklist has space for fifty items. Say more help for the next topic, or resume to return to your task.",
+    "actions": [
+      {
+        "label": "Previous help topic",
+        "action": "helpPrevious",
+        "taskId": ""
+      },
+      {
+        "label": "More help",
+        "action": "helpMore",
+        "taskId": ""
+      },
+      {
+        "label": "Return to my task",
+        "action": "helpResume",
+        "taskId": ""
+      },
+      {
+        "label": "Stop",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

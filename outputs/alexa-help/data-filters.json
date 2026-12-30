@@ -1,0 +1,28 @@
+{
+  "taskwhack": {
+    "token": "a1cd4619-c412-4a2d-9ffd-cbcbed8d1a32",
+    "text": "Narrowing the list. Try “what is overdue” to see late tasks. Say “choose groups” or “choose task types”, then choose a number from the options I read. These filters work together. If nothing matches, say “clear the filters” to remove them all. Tasks without a due date appear in the all outstanding view. Say more help for the next topic, or resume to return to your task.",
+    "actions": [
+      {
+        "label": "Previous help topic",
+        "action": "helpPrevious",
+        "taskId": ""
+      },
+      {
+        "label": "More help",
+        "action": "helpMore",
+        "taskId": ""
+      },
+      {
+        "label": "Return to my task",
+        "action": "helpResume",
+        "taskId": ""
+      },
+      {
+        "label": "Stop",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

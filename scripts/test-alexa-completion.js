@@ -85,7 +85,7 @@ async function main() {
       assert.match(speech(result), /stay unticked/);
       const event = mode === 'touch' ? touch(screen(result), 'confirm') : envelope('AMAZON.YesIntent');
       result = await skill.invoke(event); attrs = storedAttributes();
-      assert.match(speech(result), /next occurrence was created/); assert.match(speech(result), /Europe\/London/);
+      assert.match(speech(result), /next occurrence was created/); assert.match(speech(result), /due in/); assert.doesNotMatch(speech(result), /Europe\/London/);
       await skill.invoke(event); await invoke('AMAZON.YesIntent');
     }
     assert.equal(row(id).status, 'complete'); assert.equal(row(id).archived, 1); assert.equal(row(id).completed_by, 'owner');

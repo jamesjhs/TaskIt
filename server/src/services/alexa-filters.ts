@@ -34,11 +34,11 @@ export function taskMatchesFilters(task: AlexaTask, filters: TaskFilters, zone: 
   // The website has calendar-day deadlines, with no separate precise-time flag.
   return filters.view === 'today' ? dueDay === today : dueDay < today;
 }
-export function filterSummary(userId: string, filters: TaskFilters, zone: string): string {
+export function filterSummary(userId: string, filters: TaskFilters): string {
   const group = filters.groupId === '__personal__' ? 'personal tasks' : filters.groupId ?
     (filterOptions(userId, 'group').find(o => o.id === filters.groupId)?.label || 'unavailable group') : 'all groups and personal tasks';
   const type = filters.typeId ? filterOptions(userId, 'type').find(o => o.id === filters.typeId)?.label || 'unavailable type' : 'all task types';
-  return `${filters.view === 'all' ? 'All outstanding' : filters.view === 'today' ? 'Due today' : 'Overdue'}; ${group}; ${type}; ${zone}`;
+  return `${filters.view === 'all' ? 'All outstanding' : filters.view === 'today' ? 'Due today' : 'Overdue'}; ${group}; ${type}`;
 }
 
 // An explicit, predictable grammar; names are resolved exactly against permitted records below.

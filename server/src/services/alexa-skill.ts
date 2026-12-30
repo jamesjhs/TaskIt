@@ -11,6 +11,7 @@ import { AlexaTask, AlexaSubtask, accessibleTask, accessibleTasks, accessibleOut
 import { appendTaskSubtask, readTaskSubtasks, changeTaskStatus, updateTaskSubtask, TaskOperationError } from './task-operations';
 import { TaskFilters, FilterRequest, defaultFilters, filterOptions, filtersAvailable, taskMatchesFilters, filterSummary, parseFilterExpression } from './alexa-filters';
 import { normaliseName } from './alexa-selection';
+import { HELP_PAGES, HELP_ACTION_INTENTS, helpTopicPage } from './alexa-help';
 
 const REMINDERS_PERMISSION = 'alexa::alerts:reminders:skill:readwrite';
 const API_ENDPOINTS = new Set(['https://api.amazonalexa.com', 'https://api.eu.amazonalexa.com', 'https://api.fe.amazonalexa.com']);
@@ -37,6 +38,7 @@ function staleSelection(input: HandlerInput, state: State): Response {
 
 function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boolean {
   if (list.kind === 'tasks') {
+    if (list.zone && (list.zone !== (user.push_time_zone || 'UTC') || list.day !== dateInZone(Date.now(), list.zone))) return false;
     const task = ['addSubtask', 'completeTask', 'completeSubtaskParent'].includes(list.purpose) ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
     return !!task && taskRevision(task) === choice.revision && (!list.filters ||
       (list.zone === (user.push_time_zone || 'UTC') &&
@@ -49,7 +51,7 @@ function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boo
   return !!item && subtaskRevision(item) === choice.revision;
 }
 
-function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedback = ''): Response {
+function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedback = '', welcome = false): Response {
   const list = state.choices!;
   if (list.kind === 'tasks' && list.filters) {
     if (list.zone !== (user.push_time_zone || 'UTC') || !filtersAvailable(user.id, list.filters) || (list.filters.view !== 'all' && list.day !== dateInZone(Date.now(), list.zone || 'UTC'))) return staleSelection(input, state);
@@ -57,6 +59,12 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
   }
   const page = list.items.slice(list.offset, list.offset + SELECTION_PAGE_SIZE);
   if (page.some(choice => !choiceAvailable(user, list, choice))) return staleSelection(input, state);
+  if (list.kind === 'tasks') {
+    for (const item of page) {
+      const current = taskChoice(accessibleTask(user.id, item.id)!, user.push_time_zone || 'UTC');
+      Object.assign(item, { label: current.label, speechLabel: current.speechLabel, context: current.context });
+    }
+  }
   let heading: string;
   if (list.kind === 'subtasks') {
     const task = accessibleTask(user.id, list.parent.id);
@@ -66,9 +74,10 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
     state.subtaskOffset = list.offset;
   } else {
     state.listOffset = list.offset;
-    heading = list.source === 'browse' ? `You have ${list.total ?? list.items.length} outstanding tasks. ${list.filters ? 'Filters: ' + filterSummary(user.id, list.filters, list.zone || 'UTC') + '.' : ''}` :
+    heading = list.source === 'browse' ? `You have ${list.total ?? list.items.length} outstanding tasks. ${list.filters ? 'Filters: ' + filterSummary(user.id, list.filters) + '.' : ''}` :
       `I found ${list.items.length}${list.truncated ? ' or more' : ''} matching tasks. Choose one.`;
   }
+  if (welcome) heading = 'Welcome to TaskWhack. Say what can I do for a short guide. ' + heading;
   const lines = page.map((item, index) => {
     const subs = list.kind === 'tasks' && list.source === 'browse' && !feedback ? pendingSubtasks(user.id, item.id) : [];
     return `${index + 1}. ${item.speechLabel}.${subs.length ? ' Outstanding subtasks: ' + subs.slice(0, 3).map(s => speechPreview(s.title, 120)).join('; ') + '.' : ''}`;
@@ -92,7 +101,7 @@ const filterControls = (): ScreenAction[] => [
   { label: 'Personal tasks', action: 'filterPersonal' }, { label: 'Clear filters', action: 'filterClear' },
 ];
 
-function listTasks(input: HandlerInput, user: AlexaUser, state: State, next: boolean, filters = state.filters || defaultFilters(), feedback = ''): Response {
+function listTasks(input: HandlerInput, user: AlexaUser, state: State, next: boolean, filters = state.filters || defaultFilters(), feedback = '', welcome = false): Response {
   if (next && state.choices) return pageChoices(input, user, state, 1);
   clearDialogue(state);
   if (!filtersAvailable(user.id, filters)) return staleSelection(input, state);
@@ -103,7 +112,7 @@ function listTasks(input: HandlerInput, user: AlexaUser, state: State, next: boo
   if (choices.kind === 'tasks') Object.assign(choices, { filters, zone, day: dateInZone(Date.now(), zone), total: tasks.length });
   state.choices = choices;
   state.results = { taskIds: state.choices.items.map(t => t.id), offset: 0, filters: { kind: 'outstanding' } };
-  return renderChoices(input, user, state, feedback);
+  return renderChoices(input, user, state, feedback, welcome);
 }
 
 function renderFilterPicker(input: HandlerInput, user: AlexaUser, state: State): Response {
@@ -256,6 +265,73 @@ function back(input: HandlerInput, user: AlexaUser, state: State): Response {
     if (previous) { clearDialogue(state); state.choices = previous; return renderChoices(input, user, state); }
   }
   return listTasks(input, user, state, false);
+}
+
+function renderGuide(input: HandlerInput, state: State, intro = ''): Response {
+  const page = Math.max(0, Math.min(HELP_PAGES.length - 1, state.help!.page));
+  state.help!.page = page;
+  const content = HELP_PAGES[page];
+  const more = page + 1 < HELP_PAGES.length;
+  const text = `${intro ? intro + ' ' : ''}${content.title}. ${content.text} ${more ? 'Say more help for the next topic. ' : 'That is the last topic. '}Say resume to return to what you were doing, or try an example to get started.`;
+  show(input, text, [...(page > 0 ? [{ label: 'Previous help topic', action: 'helpPrevious' }] : []),
+    ...(more ? [{ label: 'More help', action: 'helpMore' }] : []), { label: 'Return to my task', action: 'helpResume' }, { label: 'Stop', action: 'cancel' }]);
+  return say(input, text);
+}
+
+function openGuide(input: HandlerInput, state: State, page = 0): Response {
+  const returnSpeech = state.help ? state.help.returnSpeech : state.lastSpeech;
+  state.help = { page: page < 0 ? 0 : page, returnSpeech };
+  return renderGuide(input, state, "Here's a short guide. I'll keep your place while you listen.");
+}
+
+function resumeGuide(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const savedSpeech = state.help?.returnSpeech;
+  delete state.help;
+  if (state.stage === 'completeConfirm') return renderCompletion(input, user, state);
+  if (state.subtaskDraft) return renderSubtaskDraft(input, user, state);
+  if (state.stage === 'confirm' && state.draft) return confirmDraft(input, state);
+  if (state.stage === 'reminderTime' || state.stage === 'reminderConfirm') {
+    const task = state.selectedTask && accessibleOutstandingTask(user.id, state.selectedTask.id);
+    if (!task || taskRevision(task) !== state.selectedTask?.revision || !savedSpeech) return staleSelection(input, state);
+    if (state.stage === 'reminderConfirm' && (!state.reminder || state.reminder.timestamp <= Date.now())) return staleSelection(input, state);
+    show(input, savedSpeech, state.stage === 'reminderConfirm' ? [{ label: 'Set reminder', action: 'confirm' }, { label: 'Cancel reminder', action: 'reject' }] : []);
+    return say(input, savedSpeech);
+  }
+  if (state.filterPicker) return renderFilterPicker(input, user, state);
+  if (state.choices) {
+    if (state.selectedSubtask) {
+      const child = state.choices.items.find(c => c.id === state.selectedSubtask!.id);
+      return child ? subtaskDetail(input, user, state, child) : staleSelection(input, state);
+    }
+    return renderChoices(input, user, state);
+  }
+  if (state.stage && state.draft) {
+    const text = savedSpeech || dialoguePrompt(state);
+    show(input, text); return say(input, text);
+  }
+  return listTasks(input, user, state, false);
+}
+
+function contextualHelp(input: HandlerInput, user: AlexaUser, state: State): Response {
+  if (!state.stage && !state.choices && !state.filterPicker && !state.selectedTask) return openGuide(input, state);
+  let text = dialoguePrompt(state);
+  if (state.selectedTask) {
+    const task = accessibleTask(user.id, state.selectedTask.id);
+    if (!task || taskRevision(task) !== state.selectedTask.revision) return staleSelection(input, state);
+    if (state.subtaskDraft && readTaskSubtasks(user.id, task.id).length >= 50) return renderSubtaskDraft(input, user, state);
+    if (!state.stage && state.selectedSubtask) {
+      const child = (readTaskSubtasks(user.id, task.id) as AlexaSubtask[]).find(s => s.id === state.selectedSubtask!.id);
+      if (!child || child.completed || subtaskRevision(child) !== state.selectedSubtask.revision) return staleSelection(input, state);
+      text = completionLimitation(task) ? 'You can read this item and say back for its checklist. Completing sporadic tasks or goals still needs the website.' :
+        'You have opened a checklist item. Say complete this subtask to request completion. I will name it and ask you to confirm before changing anything. Say back for the checklist.';
+    } else if (!state.stage && state.choices?.kind === 'subtasks' && !state.choices.items.length && readTaskSubtasks(user.id, task.id).length < 50) {
+      text = 'There are no unfinished checklist items here. Say add another subtask, then say subtask followed by the new item. I will ask you to confirm before saving. Say back for your tasks.';
+    }
+  }
+  const previousSpeech = state.lastSpeech;
+  const response = say(input, text);
+  state.lastSpeech = previousSpeech;
+  return response;
 }
 
 function completionLimitation(task: AlexaTask): string | undefined {
@@ -469,7 +545,7 @@ async function prepareReminder(input: HandlerInput, user: AlexaUser, state: Stat
 
 async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFetch: typeof fetch): Promise<Response> {
   let req = input.requestEnvelope.request;
-  if (req.type === 'LaunchRequest') return listTasks(input, user, state, false);
+  if (req.type === 'LaunchRequest') return listTasks(input, user, state, false, state.filters || defaultFilters(), '', true);
   if (req.type === 'Alexa.Presentation.APL.UserEvent') {
     const args = req.arguments;
     const token = input.requestEnvelope.context['Alexa.Presentation.APL']?.token;
@@ -489,13 +565,35 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
       filterToday: 'TodayTasksIntent', filterOverdue: 'OverdueTasksIntent', filterAll: 'AllTasksIntent',
       filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent',
       addSubtask: 'AddSelectedSubtaskIntent', changeSubtaskTitle: 'ChangeSubtaskTitleIntent',
-      completeTask: 'CompleteSelectedTaskIntent', completeSubtask: 'CompleteSelectedSubtaskIntent' };
+      completeTask: 'CompleteSelectedTaskIntent', completeSubtask: 'CompleteSelectedSubtaskIntent',
+      helpMore: 'MoreHelpIntent', helpPrevious: 'AMAZON.PreviousIntent', helpResume: 'ResumeHelpIntent' };
     if (!intents[action] || taskId) return say(input, 'That screen action is not supported.');
     req = { ...req, type: 'IntentRequest', intent: { name: intents[action] }, dialogState: 'COMPLETED' } as IntentRequest;
   }
   if (req.type !== 'IntentRequest') return say(input, 'Ask for your tasks or say create a task.');
   const intent = (req as IntentRequest).intent, name = intent.name;
   const slot = (key: string) => intent.slots?.[key]?.value || '';
+  if (name === 'WhatCanIDoIntent') return openGuide(input, state);
+  if (name === 'HelpTopicIntent') return openGuide(input, state, helpTopicPage(slot('topic')));
+  if (name === 'MoreHelpIntent') {
+    if (!state.help) return openGuide(input, state);
+    state.help.page = Math.min(HELP_PAGES.length - 1, state.help.page + 1);
+    return renderGuide(input, state);
+  }
+  if (name === 'ResumeHelpIntent') return state.help ? resumeGuide(input, user, state) : contextualHelp(input, user, state);
+  if (state.help) {
+    if (name === 'BackIntent') return resumeGuide(input, user, state);
+    if (name === 'AMAZON.NextIntent' || name === 'AMAZON.PreviousIntent') {
+      state.help.page = Math.max(0, Math.min(HELP_PAGES.length - 1, state.help.page + (name === 'AMAZON.NextIntent' ? 1 : -1)));
+      return renderGuide(input, state);
+    }
+    if (name === 'AMAZON.RepeatIntent' || name === 'AMAZON.HelpIntent') return renderGuide(input, state);
+    if (['AMAZON.YesIntent', 'AMAZON.NoIntent', 'AMAZON.FallbackIntent'].includes(name)) return renderGuide(input, state, 'You are in the guide. Nothing has been changed. Say resume to return to your unfinished request, or try one of these examples.');
+    if (!HELP_ACTION_INTENTS.has(name) && !['AMAZON.CancelIntent', 'AMAZON.StopIntent', 'AMAZON.NavigateHomeIntent'].includes(name)) return renderGuide(input, state);
+    delete state.help;
+    // Trying a concrete command leaves the guide; it must not leave an older write armed.
+    delete state.pendingAction; delete state.confirmation;
+  }
   const activeFilters = state.filters || (state.backChoices?.kind === 'tasks' ? state.backChoices.filters : undefined) || defaultFilters();
   if (['TodayTasksIntent', 'OverdueTasksIntent', 'AllTasksIntent', 'PersonalTasksIntent', 'ClearFiltersIntent'].includes(name)) {
     const filters: TaskFilters = name === 'ClearFiltersIntent' ? defaultFilters() : { ...activeFilters };
@@ -559,8 +657,9 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     if (name === 'AMAZON.NoIntent') return listSubtasks(input, user, state, state.subtaskDraft.taskId, 'Subtask addition discarded.');
     if (name === 'AMAZON.RepeatIntent') return renderSubtaskDraft(input, user, state);
   }
-  if (name === 'AMAZON.HelpIntent') return say(input, state.stage || state.choices || state.filterPicker ? dialoguePrompt(state) : 'Ask for tasks due today or overdue, show Routine tasks in Household, choose groups, choose task types, or clear the filters. Say open followed by a task name, or create a task.');
+  if (name === 'AMAZON.HelpIntent') return contextualHelp(input, user, state);
   if (name === 'AMAZON.RepeatIntent') {
+    if (state.stage === 'confirm' && state.draft) return confirmDraft(input, state);
     if (state.filterPicker) return renderFilterPicker(input, user, state);
     if (state.choices) {
       if (state.selectedSubtask) {
@@ -714,7 +813,12 @@ export function createAlexaSkill(skillId: string, apiFetch: typeof fetch = fetch
       input.attributesManager.setSessionAttributes({});
       if (input.requestEnvelope.request.type === 'Alexa.Presentation.APL.RuntimeError') return {};
       const user = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
-      if (!user) return input.responseBuilder.speak('Please link your TaskWhack account in the Alexa app.').withLinkAccountCard().withShouldEndSession(true).getResponse();
+      if (!user) {
+        const request = input.requestEnvelope.request;
+        const help = request.type === 'IntentRequest' && ['AMAZON.HelpIntent', 'WhatCanIDoIntent', 'HelpTopicIntent', 'MoreHelpIntent', 'ResumeHelpIntent'].includes(request.intent.name);
+        const text = help ? 'I can help you find tasks, create tasks and work through checklists. Please link your TaskWhack account using the card in the Alexa app. After linking, say open task whack, then what can I do for a guided introduction.' : 'Please link your TaskWhack account in the Alexa app.';
+        return input.responseBuilder.speak(text).withLinkAccountCard().withShouldEndSession(true).getResponse();
+      }
       const sessionId = input.requestEnvelope.session?.sessionId;
       if (!sessionId) return say(input, 'Please open Task Whack again.', true);
       if (input.requestEnvelope.request.type === 'SessionEndedRequest') {

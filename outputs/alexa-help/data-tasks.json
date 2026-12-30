@@ -1,0 +1,23 @@
+{
+  "taskwhack": {
+    "token": "6005a0a1-14e1-48b7-aae7-05217e404cc7",
+    "text": "Finding your tasks. Let&apos;s start with your tasks. Say “what tasks do I have” or “what is due today”. If I read a list, say “the first one” to open item one on that page. If the list is empty, “create a task” starts a new task. Say more help for the next topic, or resume to return to your task.",
+    "actions": [
+      {
+        "label": "More help",
+        "action": "helpMore",
+        "taskId": ""
+      },
+      {
+        "label": "Return to my task",
+        "action": "helpResume",
+        "taskId": ""
+      },
+      {
+        "label": "Stop",
+        "action": "cancel",
+        "taskId": ""
+      }
+    ]
+  }
+}

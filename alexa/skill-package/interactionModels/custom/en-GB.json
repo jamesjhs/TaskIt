@@ -405,6 +405,49 @@
             "tick this item off",
             "complete this checklist item"
           ]
+        },
+        {
+          "name": "WhatCanIDoIntent",
+          "samples": [
+            "what can i do",
+            "what can you do",
+            "show me what i can do",
+            "give me a tour",
+            "show me the guide"
+          ]
+        },
+        {
+          "name": "MoreHelpIntent",
+          "samples": [
+            "more help",
+            "more examples",
+            "next help topic"
+          ]
+        },
+        {
+          "name": "ResumeHelpIntent",
+          "samples": [
+            "resume",
+            "continue my task",
+            "go back to my task",
+            "skip help",
+            "skip the guide",
+            "skip"
+          ]
+        },
+        {
+          "name": "HelpTopicIntent",
+          "slots": [
+            {
+              "name": "topic",
+              "type": "HELP_TOPIC"
+            }
+          ],
+          "samples": [
+            "help me with {topic}",
+            "help with {topic}",
+            "how do i use {topic}"
+          ]
         }
       ],
       "types": [
@@ -440,6 +483,63 @@
                 "value": "years",
                 "synonyms": [
                   "year"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "HELP_TOPIC",
+          "values": [
+            {
+              "name": {
+                "value": "tasks",
+                "synonyms": [
+                  "task lists",
+                  "finding tasks"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "creation",
+                "synonyms": [
+                  "creating tasks",
+                  "adding tasks"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "checklists",
+                "synonyms": [
+                  "subtasks",
+                  "checklist items"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "completion",
+                "synonyms": [
+                  "completing tasks",
+                  "finishing tasks"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "filters",
+                "synonyms": [
+                  "filtering tasks"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "reminders",
+                "synonyms": [
+                  "alexa reminders"
                 ]
               }
             }

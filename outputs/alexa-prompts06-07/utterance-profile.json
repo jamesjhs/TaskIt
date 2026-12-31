@@ -1,0 +1,333 @@
+{
+  "date": "2026-12-31",
+  "build": 11,
+  "consoleBuildTime": "12/31/2026 2:18 AM",
+  "invocation": "jahosi taskwhack",
+  "method": "Development text profiler: selected intents/slots only; no microphone, backend effect or device test",
+  "results": [
+    {
+      "locale": "en-GB",
+      "phrase": "move pay bills to friday",
+      "selected": [
+        "MoveTaskIntent",
+        "target:pay bills to friday",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "defer water plants by two days",
+      "selected": [
+        "DeferTaskIntent",
+        "target:water plants by 2 days",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "change this due date",
+      "selected": [
+        "ChangeSelectedDateIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "from today",
+      "selected": [
+        "DeferFromTodayIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "from the due date",
+      "selected": [
+        "DeferFromDueDateIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "remove the due date from plan the week",
+      "selected": [
+        "RemoveDueDateIntent",
+        "taskName:plan the week",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "list my sporadic tasks",
+      "selected": [
+        "ListSporadicTasksIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "when did i last clean the filter",
+      "selected": [
+        "LastSporadicDoneIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "mark clean the filter done",
+      "selected": [
+        "CompleteSporadicTaskIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "mark this sporadic task done",
+      "selected": [
+        "CompleteSelectedSporadicIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "read the recent history for clean the filter",
+      "selected": [
+        "SporadicHistoryIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "read the recent history",
+      "selected": [
+        "SelectedSporadicHistoryIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "open sporadic task clean the filter",
+      "selected": [
+        "OpenSporadicTaskIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with sporadic tasks",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:sporadic tasks",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with sporadic history",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:sporadic history",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with due dates",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:due dates",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with rescheduling",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:rescheduling",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with deferring tasks",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:deferring tasks",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "move pay bills to friday",
+      "selected": [
+        "MoveTaskIntent",
+        "target:pay bills to friday",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "defer water plants by two days",
+      "selected": [
+        "DeferTaskIntent",
+        "target:water plants by 2 days",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "change this due date",
+      "selected": [
+        "ChangeSelectedDateIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "from today",
+      "selected": [
+        "DeferFromTodayIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "from the due date",
+      "selected": [
+        "DeferFromDueDateIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "remove the due date from plan the week",
+      "selected": [
+        "RemoveDueDateIntent",
+        "taskName:plan the week",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "list my sporadic tasks",
+      "selected": [
+        "ListSporadicTasksIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "when did i last clean the filter",
+      "selected": [
+        "LastSporadicDoneIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "mark clean the filter done",
+      "selected": [
+        "CompleteSporadicTaskIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "mark this sporadic task done",
+      "selected": [
+        "CompleteSelectedSporadicIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read the recent history for clean the filter",
+      "selected": [
+        "SporadicHistoryIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read the recent history",
+      "selected": [
+        "SelectedSporadicHistoryIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "open sporadic task clean the filter",
+      "selected": [
+        "OpenSporadicTaskIntent",
+        "taskName:clean the filter",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with sporadic tasks",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:sporadic tasks",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with sporadic history",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:sporadic history",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with due dates",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:due dates",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with rescheduling",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:rescheduling",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with deferring tasks",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:deferring tasks",
+        "-"
+      ]
+    }
+  ]
+}

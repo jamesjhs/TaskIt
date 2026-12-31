@@ -1,0 +1,90 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "839addfd-f16c-4ebc-ad5f-3a7eb20cd4ac",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "839addfd-f16c-4ebc-ad5f-3a7eb20cd4ac",
+      "text": "Change Move touch, personal, Routine, task, due in 3758 weeks and 2 days from 2099-01-10 at 14:25:30 GMT+0 to 2099-02-15 at 14:25:30 GMT+0, in Europe/London? The saved local due time and recurrence settings stay unchanged. Existing Alexa reminders will not follow this change. Say yes to save or no to cancel.",
+      "actions": [
+        {
+          "label": "Save due-date change",
+          "action": "confirm",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel change",
+          "action": "reject",
+          "taskId": ""
+        },
+        {
+          "label": "Choose another date by voice",
+          "action": "dateChoose",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

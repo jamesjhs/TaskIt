@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 2.1.5**
+**Version 2.1.7**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -611,6 +611,10 @@ Singleton row `id=1`, created automatically with Alexa disabled. No `ALEXA_*` en
 Managed through **Admin → Superuser → Alexa**. `services/alexa-settings.ts` validates and saves settings transactionally. Blank secrets retain the current value. Skill/client identity changes revoke existing Alexa grants and cached responses; redirect changes clear pending requests and codes. The skill router is mounted before body parsers and selects the current saved skill ID on each request; signature and timestamp checks stay enabled. Configuration changes and database restores require no restart.
 
 The existing `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests` tables continue to store linking state, hashed OAuth credentials and delivery-deduplication data. See [Alexa integration details](docs/alexa-integration.md).
+
+Alexa date changes (Prompt 06) use the shared `deferTask` operation and account/session-owned date drafts/pending confirmations. Account zone/local day, current access and a task revision including original date/recurrence/timer state are checked again immediately before commit. `alexa-rescheduling.ts` provides calendar-day calculations, strict single-day resolution and preservation of local due-time seconds/milliseconds through the existing DST conversion. Both details and the saved filtered list are rebuilt after a save; audit notes and recurrence anchors remain under the existing operation. No Amazon reminder is updated.
+
+Alexa sporadic tasks (Prompt 07) use the new shared `readSporadicTasks` (the web query/order is unchanged), bounded authorized `readSporadicHistory` (supported by `task_history_task_action_time` on task/action/timestamp/id), and existing `completeSporadicTask` for repeatable completion effects. Task revisions include `last_completed_at` and `completed_sporadic` event count so simultaneous actions against one revision cannot both reward; a new confirmed action after a completion remains legitimate. Dialogue state includes a separate sporadic detail/history view with stable event snapshots and bounded paging. The current invocation is `jahosi taskwhack`; both English models include date/sporadic intents. Background reminder sync, notes and goals remain outside these prompts.
 
 Alexa ordinary-task start uses the shared `changeTaskStatus` / `transitionTaskStatus` operations. Named, stable current-page ordinal and selected-task flows create an account/session-bound `startTask` pending action and require confirmation. Exact optional limits are 5, 10, 15 or 60 minutes. Immediate account/access/revision checks and retry claims guard each write. Already started targets retain their clock/limit, including concurrent web starts; Alexa does not reopen closed tasks or start dedicated task categories. Task reads and revision snapshots include `started_at` and `time_limit_expires_at`; Echo Show details render their persisted status, duration and expiry state. No Amazon timer or new permission is involved. See [Prompt 05 validation](outputs/alexa-prompt05/validation.md) for local tests, successful combined development build 10 and GB/US text profiling; backend deployment/device acceptance remain outstanding.
 
@@ -2351,7 +2355,7 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v2.1.5*
+*End of Technical Reference Manual — TaskIt! v2.1.7*
 
 
 

@@ -1,10 +1,11 @@
 import { AlexaSubtask, AlexaTask } from './alexa-tasks';
 import type { TaskFilters } from './alexa-filters';
+import { lastDoneLabel } from './alexa-rescheduling';
 import { relativeDueDate, dateInZone } from './alexa-dates';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
-export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask';
+export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask' | 'changeDate' | 'sporadic' | 'sporadicDone' | 'sporadicHistory';
 export interface Choice {
   id: string; revision: string; title: string; context: string[]; label: string; speechLabel: string;
 }
@@ -43,7 +44,7 @@ export function nameMatches<T extends { title: string }>(items: T[], name: strin
 export function taskRevision(task: AlexaTask): string {
   return JSON.stringify([task.title, task.due_date, task.recur_interval, task.recur_unit, task.status, task.archived, task.updated_at,
     task.created_by, task.group_id, task.group_name, task.type_id, task.type_name,
-    task.is_sporadic, task.is_long_term_goal, task.assignment_key, task.started_at, task.time_limit_expires_at]);
+    task.is_sporadic, task.is_long_term_goal, task.assignment_key, task.started_at, task.time_limit_expires_at, task.original_due_date, task.last_completed_at, task.sporadic_history_count]);
 }
 export const subtaskRevision = (item: AlexaSubtask): string => JSON.stringify([
   item.title, item.completed, item.sort_order, item.created_at,
@@ -52,7 +53,7 @@ export const subtaskRevision = (item: AlexaSubtask): string => JSON.stringify([
 export function taskChoice(task: AlexaTask, timeZone: string): Choice {
   const group = task.group_id ? `${task.group_name || 'Unnamed'} group` : 'personal';
   const kind = task.is_sporadic ? 'sporadic task' : task.is_long_term_goal ? 'long-term goal' : 'task';
-  const date = relativeDueDate(task.due_date, timeZone);
+  const date = task.is_sporadic ? lastDoneLabel(task.last_completed_at, timeZone) : relativeDueDate(task.due_date, timeZone);
   return { id: task.id, revision: taskRevision(task), title: task.title,
     context: [task.title, group, ...(task.group_id ? [task.group_name || 'Unnamed'] : []), task.type_name, kind, date,
       ...(task.is_sporadic ? ['sporadic'] : task.is_long_term_goal ? ['goal', 'long term goal'] : []),

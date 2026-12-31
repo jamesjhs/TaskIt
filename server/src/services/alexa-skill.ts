@@ -8,8 +8,9 @@ import { Choice, ChoiceList, SELECTION_PAGE_SIZE, contextualChoices, nameMatches
   speechPreview, subtaskChoices, subtaskRevision, taskChoice, taskChoices, taskRevision } from './alexa-selection';
 import { AlexaUser, resolveAlexaUser } from './alexa-account-linking';
 import { AlexaTask, AlexaSubtask, accessibleTask, accessibleTasks, accessibleOutstandingTask, dateInZone, outstandingTasks, pendingSubtasks, saveAlexaTask, zonedTimestamp } from './alexa-tasks';
-import { appendTaskSubtask, readTaskSubtasks, changeTaskStatus, updateTaskSubtask, TaskOperationError } from './task-operations';
+import { appendTaskSubtask, readTaskSubtasks, changeTaskStatus, updateTaskSubtask, TaskOperationError, deferTask, completeSporadicTask, readSporadicTasks, readSporadicHistory } from './task-operations';
 import { TaskFilters, FilterRequest, defaultFilters, filterOptions, filtersAvailable, taskMatchesFilters, filterSummary, parseFilterExpression } from './alexa-filters';
+import { DateRequest, addCalendarDays, resolveMoveDay, parseDeferral, dueOnDay, exactDue, lastDoneLabel } from './alexa-rescheduling';
 import { normaliseName } from './alexa-selection';
 import { HELP_PAGES, HELP_ACTION_INTENTS, helpTopicPage } from './alexa-help';
 
@@ -39,7 +40,7 @@ function staleSelection(input: HandlerInput, state: State): Response {
 function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boolean {
   if (list.kind === 'tasks') {
     if (list.zone && (list.zone !== (user.push_time_zone || 'UTC') || list.day !== dateInZone(Date.now(), list.zone))) return false;
-    const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(list.purpose) ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
+    const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask', 'changeDate', 'sporadic', 'sporadicDone', 'sporadicHistory'].includes(list.purpose) ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
     return !!task && taskRevision(task) === choice.revision && (!list.filters ||
       (list.zone === (user.push_time_zone || 'UTC') &&
       (filtersAvailable(user.id, list.filters) && (list.filters.view === 'all' || list.day === dateInZone(Date.now(), list.zone || 'UTC')) &&
@@ -74,16 +75,16 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
     state.subtaskOffset = list.offset;
   } else {
     state.listOffset = list.offset;
-    heading = list.source === 'browse' ? `You have ${list.total ?? list.items.length} outstanding tasks. ${list.filters ? 'Filters: ' + filterSummary(user.id, list.filters) + '.' : ''}` :
+    heading = list.source === 'browse' ? `You have ${list.total ?? list.items.length} ${list.purpose === 'sporadic' ? 'sporadic' : 'outstanding'} tasks. ${list.filters ? 'Filters: ' + filterSummary(user.id, list.filters) + '.' : ''}` :
       `I found ${list.items.length}${list.truncated ? ' or more' : ''} matching tasks. Choose one.`;
   }
   if (welcome) heading = 'Welcome to TaskWhack. Say what can I do for a short guide. ' + heading;
   const lines = page.map((item, index) => {
-    const subs = list.kind === 'tasks' && list.source === 'browse' && !feedback ? pendingSubtasks(user.id, item.id) : [];
+    const subs = list.kind === 'tasks' && list.source === 'browse' && list.purpose !== 'sporadic' && !feedback ? pendingSubtasks(user.id, item.id) : [];
     return `${index + 1}. ${item.speechLabel}.${subs.length ? ' Outstanding subtasks: ' + subs.slice(0, 3).map(s => speechPreview(s.title, 120)).join('; ') + '.' : ''}`;
   });
   const more = list.offset + SELECTION_PAGE_SIZE < list.items.length;
-  const text = `${feedback ? feedback + ' ' : ''}${heading} ${lines.join(' ')} ${list.truncated ? 'Showing the first thirty matches. Refine the filters or search for a task by name for others. ' : ''}${more ? 'Say next for more.' : page.length ? 'That is the last page.' : list.kind === 'subtasks' ? 'There are no outstanding checklist items.' : 'No tasks match. Try all outstanding tasks, change the group or task type, or clear the filters.'} ${page.length ? 'Choose a number on this page or the group or task type. ' : ''}Say back or cancel.`;
+  const text = `${feedback ? feedback + ' ' : ''}${heading} ${lines.join(' ')} ${list.truncated ? 'Showing the first thirty matches. Refine the filters or search for a task by name for others. ' : ''}${more ? 'Say next for more.' : page.length ? 'That is the last page.' : list.kind === 'subtasks' ? 'There are no outstanding checklist items.' : list.kind === 'tasks' && list.purpose === 'sporadic' ? 'No sporadic tasks are available. Add one on the TaskWhack website, or ask what tasks do I have for ordinary tasks.' : 'No tasks match. Try all outstanding tasks, change the group or task type, or clear the filters.'} ${page.length ? 'Choose a number on this page or the group or task type. ' : ''}Say back or cancel.`;
   show(input, text, [...page.map((item, index) => ({ label: `${index + 1}. ${item.label}`,
     action: list.kind === 'tasks' ? 'select' : 'selectSubtask', taskId: item.id })),
     ...(list.offset > 0 ? [{ label: 'Previous page', action: 'previous' }] : []),
@@ -91,6 +92,7 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
     ...(list.kind === 'tasks' && list.filters ? filterControls() : []),
     ...(list.kind === 'subtasks' ? [{ label: 'Add subtask', action: 'addSubtask' }] : []),
     ...(list.kind === 'subtasks' && canStart(accessibleTask(user.id, list.parent.id)) ? [{ label: 'Start task', action: 'startTask' }] : []),
+    ...(list.kind === 'subtasks' && canChangeDate(accessibleTask(user.id, list.parent.id)) ? dateControls() : []),
     ...(list.kind === 'subtasks' ? [{ label: 'Complete parent task', action: 'completeTask' }] : []),
     { label: 'Back', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
@@ -208,7 +210,12 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
   if (!list || !choice) return say(input, 'Choose a number or context from the current page.');
   if (!choiceAvailable(user, list, choice)) return staleSelection(input, state);
   if (list.kind === 'subtasks') return list.purpose === 'completeSubtask' ? prepareCompletion(input, user, state, list.parent.id, list.parent.revision, choice.id, choice.revision) : subtaskDetail(input, user, state, choice);
-  const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(list.purpose) ? accessibleTask(user.id, choice.id)! : accessibleOutstandingTask(user.id, choice.id)!;
+  const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask', 'changeDate', 'sporadic', 'sporadicDone', 'sporadicHistory'].includes(list.purpose) ? accessibleTask(user.id, choice.id)! : accessibleOutstandingTask(user.id, choice.id)!;
+  if (list.purpose === 'changeDate') return beginDateChange(input, user, state, task.id, choice.revision, state.dateRequest || { kind: 'choose' });
+  if (['sporadic', 'sporadicDone', 'sporadicHistory'].includes(list.purpose)) {
+    if (list.purpose === 'sporadicDone') return prepareSporadicDone(input, user, state, task.id, choice.revision);
+    return openSporadic(input, user, state, task.id, choice.revision, list.purpose === 'sporadicHistory');
+  }
   if (list.purpose === 'startTask') return prepareStart(input, user, state, task.id, choice.revision, state.startMinutes);
   if (list.purpose === 'completeTask') return prepareCompletion(input, user, state, task.id, choice.revision);
   if (list.purpose === 'completeSubtaskParent') {
@@ -226,11 +233,12 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
 }
 
 async function searchTasks(input: HandlerInput, user: AlexaUser, state: State, name: string,
-    purpose: 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask', apiFetch: typeof fetch, childName?: string, startMinutes?: number): Promise<Response> {
-  const found = nameMatches(['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(purpose) ? accessibleTasks(user.id, true) : outstandingTasks(user.id, true), name);
+    purpose: 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask' | 'changeDate' | 'sporadic' | 'sporadicDone' | 'sporadicHistory', apiFetch: typeof fetch, childName?: string, startMinutes?: number, dateRequest?: DateRequest): Promise<Response> {
+  const found = nameMatches(['sporadic', 'sporadicDone', 'sporadicHistory'].includes(purpose) ? sporadicTasks(user.id) : ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask', 'changeDate', 'sporadic', 'sporadicDone', 'sporadicHistory'].includes(purpose) ? accessibleTasks(user.id, true) : outstandingTasks(user.id, true), name);
   clearDialogue(state);
   if (childName) state.completionSubtaskName = childName;
-  state.startMinutes = startMinutes;
+  state.startMinutes = startMinutes; state.dateRequest = dateRequest;
+  if (!found.matches.length && ['sporadic', 'sporadicDone', 'sporadicHistory'].includes(purpose)) return say(input, 'I could not find an accessible sporadic task with that name. Say list my sporadic tasks to choose one, or add one on the TaskWhack website.');
   if (!found.matches.length) return say(input, purpose === 'addSubtask' ? 'I could not find an accessible parent task with that name. Ask for your tasks and try again.' : 'I could not find an outstanding task with that name. Ask for your tasks and try again.');
   state.choices = taskChoices(found.matches, purpose, user.push_time_zone || 'UTC', 'search');
   if (found.exact && found.matches.length === 1) return chooseItem(input, user, state, found.matches[0].id, apiFetch);
@@ -256,6 +264,11 @@ async function searchSubtasks(input: HandlerInput, user: AlexaUser, state: State
 }
 
 function back(input: HandlerInput, user: AlexaUser, state: State): Response {
+  if (state.dateDraft) return listSubtasks(input, user, state, state.dateDraft.taskId, 'Due-date change cancelled.');
+  if (state.pendingAction?.kind === 'sporadicDone' || state.sporadicView) {
+    if (state.sporadicView === 'history' && state.selectedTask) return openSporadic(input, user, state, state.selectedTask.id, state.selectedTask.revision, false);
+    return listSporadic(input, user, state);
+  }
   if (state.pendingAction?.kind === 'startTask') return listSubtasks(input, user, state, state.pendingAction.taskId, 'Start cancelled.');
   if (state.pendingAction?.kind === 'completeTask') return listTasks(input, user, state, false);
   if (state.pendingAction?.kind === 'completeSubtask') return listSubtasks(input, user, state, state.pendingAction.taskId, 'Completion cancelled.');
@@ -291,6 +304,9 @@ function openGuide(input: HandlerInput, state: State, page = 0): Response {
 function resumeGuide(input: HandlerInput, user: AlexaUser, state: State): Response {
   const savedSpeech = state.help?.returnSpeech;
   delete state.help;
+  if (state.dateDraft) return renderDateChange(input, user, state);
+  if (state.stage === 'sporadicConfirm') return renderSporadicConfirmation(input, user, state);
+  if (state.sporadicView) return renderSporadic(input, user, state);
   if (state.stage === 'startConfirm') return renderStart(input, user, state);
   if (state.stage === 'completeConfirm') return renderCompletion(input, user, state);
   if (state.subtaskDraft) return renderSubtaskDraft(input, user, state);
@@ -319,6 +335,14 @@ function resumeGuide(input: HandlerInput, user: AlexaUser, state: State): Respon
 
 function contextualHelp(input: HandlerInput, user: AlexaUser, state: State): Response {
   if (!state.stage && !state.choices && !state.filterPicker && !state.selectedTask) return openGuide(input, state);
+  if (state.dateDraft && !dateTarget(user, state)) return staleSelection(input, state);
+  if (state.sporadicView) {
+    if (!sporadicTarget(user, state)) return staleSelection(input, state);
+    if (state.sporadicView === 'history') {
+      const history = state.sporadicHistory!;
+      return say(input, `This is saved sporadic completion history.${history.offset + 3 < history.entries.length ? ' Say next for more.' : ''}${history.offset > 0 ? ' Say previous for the last page.' : ''} Say repeat to hear this page, or back for the sporadic task.`);
+    }
+  }
   let text = dialoguePrompt(state);
   if (state.selectedTask) {
     const task = accessibleTask(user.id, state.selectedTask.id);
@@ -327,7 +351,7 @@ function contextualHelp(input: HandlerInput, user: AlexaUser, state: State): Res
     if (!state.stage && state.selectedSubtask) {
       const child = (readTaskSubtasks(user.id, task.id) as AlexaSubtask[]).find(s => s.id === state.selectedSubtask!.id);
       if (!child || child.completed || subtaskRevision(child) !== state.selectedSubtask.revision) return staleSelection(input, state);
-      text = completionLimitation(task) ? 'You can read this item and say back for its checklist. Completing sporadic tasks or goals still needs the website.' :
+      text = completionLimitation(task) ? 'You can read this item and say back for its checklist. Goal completion still needs the website. For a sporadic parent, say list my sporadic tasks and select it before recording a completion.' :
         'You have opened a checklist item. Say complete this subtask to request completion. I will name it and ask you to confirm before changing anything. Say back for the checklist.';
     } else if (!state.stage && state.choices?.kind === 'subtasks' && !state.choices.items.length && readTaskSubtasks(user.id, task.id).length < 50) {
       text = `${canStart(task) ? 'Say start this task to request a confirmed start. ' : ''}There are no unfinished checklist items here. Say add another subtask, then say subtask followed by the new item. I will ask you to confirm before saving. Say back for your tasks.`;
@@ -337,6 +361,177 @@ function contextualHelp(input: HandlerInput, user: AlexaUser, state: State): Res
   const response = say(input, text);
   state.lastSpeech = previousSpeech;
   return response;
+}
+
+function canChangeDate(task: AlexaTask | undefined): boolean {
+  return !!task && !task.archived && task.status !== 'complete' && !task.is_sporadic && !task.is_long_term_goal;
+}
+const dateControls = (): ScreenAction[] => [{ label: 'Tomorrow', action: 'dateTomorrow' },
+  { label: 'Choose date by voice', action: 'dateChoose' }, { label: 'Remove due date', action: 'dateRemove' }];
+
+function dateTarget(user: AlexaUser, state: State): AlexaTask | undefined {
+  const draft = state.dateDraft;
+  if (!draft || draft.zone !== (user.push_time_zone || 'UTC') || draft.day !== dateInZone(Date.now(), draft.zone)) return;
+  const task = accessibleTask(user.id, draft.taskId);
+  return canChangeDate(task) && taskRevision(task!) === draft.revision && state.selectedTask?.id === draft.taskId &&
+    state.selectedTask.revision === draft.revision ? task : undefined;
+}
+
+function beginDateChange(input: HandlerInput, user: AlexaUser, state: State, taskId: string, revision: string | undefined, request: DateRequest): Response {
+  const task = accessibleTask(user.id, taskId), filters = state.filters;
+  const previous = state.choices?.kind === 'tasks' ? state.choices : state.backChoices;
+  clearDialogue(state); state.filters = filters; state.backChoices = previous;
+  if (!task || !revision || taskRevision(task) !== revision) return staleSelection(input, state);
+  if (!canChangeDate(task)) return say(input, 'Alexa can change the due date of an outstanding ordinary task. Manage closed tasks, sporadic tasks and goals in TaskWhack. No date was changed.');
+  const zone = user.push_time_zone || 'UTC', day = dateInZone(Date.now(), zone);
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision };
+  state.dateDraft = { taskId, revision, zone, day, request };
+  state.stage = request.kind === 'defer' ? 'deferBase' : 'changeDate';
+  if (request.kind === 'remove') return proposeDueDay(input, user, state, null);
+  if (request.kind === 'move') {
+    const date = resolveMoveDay(request.date, zone);
+    if (date) return proposeDueDay(input, user, state, date);
+  }
+  return renderDateChange(input, user, state);
+}
+
+function proposeDueDay(input: HandlerInput, user: AlexaUser, state: State, day: string | null): Response {
+  const task = dateTarget(user, state), draft = state.dateDraft;
+  if (!task || !draft) return staleSelection(input, state);
+  delete state.pendingAction; delete state.confirmation; state.stage = 'changeDate';
+  let due: number | null;
+  try { due = day === null ? null : dueOnDay(task.due_date, day, draft.zone); }
+  catch (error) {
+    const text = `I need a valid specific day. ${(error as Error).message} Say due followed by another day, or cancel.`;
+    show(input, text, [{ label: 'Cancel', action: 'cancel' }]); return say(input, text);
+  }
+  state.pendingAction = { kind: 'changeDate', id: randomUUID(), taskId: task.id, revision: draft.revision,
+    due, zone: draft.zone, day: draft.day };
+  state.confirmation = { actionId: state.pendingAction.id }; state.stage = 'dateConfirm';
+  return renderDateChange(input, user, state);
+}
+
+function renderDateChange(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const task = dateTarget(user, state), draft = state.dateDraft;
+  if (!task || !draft) return staleSelection(input, state);
+  let text: string, actions: ScreenAction[];
+  if (state.stage === 'dateConfirm') {
+    const action = state.pendingAction;
+    if (action?.kind !== 'changeDate' || state.confirmation?.actionId !== action.id || action.revision !== draft.revision ||
+        action.taskId !== task.id || action.zone !== draft.zone || action.day !== draft.day) return staleSelection(input, state);
+    text = `Change ${taskChoice(task, draft.zone).speechLabel} from ${exactDue(task.due_date, draft.zone)} to ${exactDue(action.due, draft.zone)}, in ${draft.zone}? ${action.due === null ? 'This removes the due date and time; recurrence settings stay unchanged.' : task.due_date === null ? 'This sets local midnight as the due time; recurrence settings stay unchanged.' : 'The saved local due time and recurrence settings stay unchanged.'} Existing Alexa reminders will not follow this change. Say yes to save or no to cancel.`;
+    actions = [{ label: 'Save due-date change', action: 'confirm' }, { label: 'Cancel change', action: 'reject' }, { label: 'Choose another date by voice', action: 'dateChoose' }];
+  } else if (state.stage === 'deferBase' && draft.request.kind === 'defer') {
+    text = `Defer ${taskChoice(task, draft.zone).speechLabel} by ${draft.request.days} days. Count from today${task.due_date == null ? '? This task has no due date. Say from today, or cancel.' : ' or its existing due date? Say from today or from the due date.'} Nothing has changed yet.`;
+    actions = [{ label: 'From today', action: 'deferToday' }, ...(task.due_date == null ? [] : [{ label: 'From current due date', action: 'deferDue' }]), { label: 'Cancel', action: 'cancel' }];
+  } else {
+    text = `What day should ${speechPreview(task.title)} be due? Say due followed by a specific day, such as due tomorrow. I will preserve its saved local due time and ask you to confirm. Existing Alexa reminders will not follow the change.`;
+    actions = [...dateControls(), { label: 'Cancel', action: 'cancel' }];
+  }
+  show(input, text, actions); return say(input, text);
+}
+
+function confirmDateChange(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const action = state.pendingAction;
+  if (action?.kind !== 'changeDate' || state.confirmation?.actionId !== action.id || !dateTarget(user, state)) return staleSelection(input, state);
+  delete state.pendingAction; delete state.confirmation;
+  let changed = false;
+  try {
+    db.transaction(() => {
+      const current = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
+      const task = current?.id === user.id ? dateTarget(current, state) : undefined;
+      if (!task || task.id !== action.taskId || taskRevision(task) !== action.revision || action.zone !== (current!.push_time_zone || 'UTC') ||
+          action.day !== dateInZone(Date.now(), action.zone)) throw new TaskOperationError(409, 'Changed target');
+      if (task.due_date !== action.due) { deferTask(user.id, task.id, { dueDate: action.due }); changed = true; }
+    })();
+  } catch (error) {
+    if (!(error instanceof TaskOperationError)) throw error;
+    return staleSelection(input, state);
+  }
+  // Rebuild the saved filtered list as well as the detail, so Back cannot revive
+  // an outdated Today/Overdue membership or another task's confirmation.
+  const filters = state.filters || defaultFilters(), zone = user.push_time_zone || 'UTC';
+  if (!filtersAvailable(user.id, filters)) return staleSelection(input, state);
+  const tasks = outstandingTasks(user.id).filter(task => taskMatchesFilters(task, filters, zone));
+  const choices = taskChoices(tasks, 'open', zone, 'browse');
+  if (choices.kind === 'tasks') Object.assign(choices, { filters, total: tasks.length });
+  delete state.choices; state.backChoices = choices;
+  return listSubtasks(input, user, state, action.taskId, changed ? 'Due date updated. Existing Alexa reminders remain unchanged.' : 'That due date was already set. No change was needed. Existing Alexa reminders remain unchanged.');
+}
+
+function sporadicTasks(userId: string): AlexaTask[] {
+  return readSporadicTasks(userId).map(row => accessibleTask(userId, String(row.id)))
+    .filter((task): task is AlexaTask => !!task && !!task.is_sporadic && !task.archived && !task.is_long_term_goal);
+}
+function sporadicTarget(user: AlexaUser, state: State): AlexaTask | undefined {
+  const selected = state.selectedTask;
+  const task = selected && accessibleTask(user.id, selected.id);
+  return task && task.is_sporadic && !task.archived && !task.is_long_term_goal && taskRevision(task) === selected!.revision ? task : undefined;
+}
+function listSporadic(input: HandlerInput, user: AlexaUser, state: State, feedback = ''): Response {
+  clearDialogue(state);
+  state.choices = taskChoices(sporadicTasks(user.id), 'sporadic', user.push_time_zone || 'UTC', 'browse');
+  return renderChoices(input, user, state, feedback);
+}
+function openSporadic(input: HandlerInput, user: AlexaUser, state: State, taskId: string, revision?: string, history = false, feedback = ''): Response {
+  const task = accessibleTask(user.id, taskId);
+  clearDialogue(state);
+  if (!task || !revision || taskRevision(task) !== revision || !task.is_sporadic || task.archived || task.is_long_term_goal) return staleSelection(input, state);
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision };
+  state.sporadicView = history ? 'history' : 'detail';
+  if (history) state.sporadicHistory = { taskId, revision, entries: readSporadicHistory(user.id, taskId), offset: 0 };
+  return renderSporadic(input, user, state, feedback);
+}
+function renderSporadic(input: HandlerInput, user: AlexaUser, state: State, feedback = ''): Response {
+  const task = sporadicTarget(user, state);
+  if (!task) return staleSelection(input, state);
+  const zone = user.push_time_zone || 'UTC';
+  let text = `${feedback ? feedback + ' ' : ''}${taskChoice(task, zone).speechLabel}.`, actions: ScreenAction[];
+  if (state.sporadicView === 'history') {
+    const history = state.sporadicHistory, current = readSporadicHistory(user.id, task.id);
+    if (!history || history.taskId !== task.id || history.revision !== taskRevision(task) || JSON.stringify(history.entries) !== JSON.stringify(current)) return staleSelection(input, state);
+    const page = history.entries.slice(history.offset, history.offset + 3), more = history.offset + 3 < history.entries.length;
+    text += ` Recent recorded completions: ${page.length ? page.map((entry, index) => `${index + 1}. ${lastDoneLabel(entry.timestamp, zone).replace(/^last done/, 'Recorded')} at ${new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(entry.timestamp)}.`).join(' ') : 'not recorded yet.'}${more ? ' Say next for more history.' : ' That is the last history page.'}${history.offset > 0 ? ' Say previous for the last page.' : ''}${history.entries.length === 30 ? ' Showing at most thirty recent entries. Older history is available on the website.' : ''} Say repeat or back for this sporadic task.`;
+    actions = [...(history.offset > 0 ? [{ label: 'Previous history page', action: 'previous' }] : []), ...(more ? [{ label: 'Next history page', action: 'next' }] : []), { label: 'Back to sporadic task', action: 'back' }, { label: 'Cancel', action: 'cancel' }];
+  } else {
+    text += ' Say mark this sporadic task done to record another completion, or read the recent history. I will ask before recording a completion. The task stays available for next time.';
+    actions = [{ label: 'Mark done', action: 'sporadicDone' }, { label: 'Recent history', action: 'sporadicHistory' }, { label: 'Sporadic tasks', action: 'sporadicList' }, { label: 'Cancel', action: 'cancel' }];
+  }
+  show(input, text, actions); return say(input, text);
+}
+function prepareSporadicDone(input: HandlerInput, user: AlexaUser, state: State, taskId: string, revision?: string): Response {
+  const task = accessibleTask(user.id, taskId);
+  clearDialogue(state);
+  if (!task || !revision || taskRevision(task) !== revision || !task.is_sporadic || task.archived || task.is_long_term_goal) return staleSelection(input, state);
+  state.selectedTask = { id: taskId, dueDate: task.due_date, revision };
+  state.pendingAction = { kind: 'sporadicDone', id: randomUUID(), taskId, revision };
+  state.confirmation = { actionId: state.pendingAction.id }; state.stage = 'sporadicConfirm';
+  return renderSporadicConfirmation(input, user, state);
+}
+function renderSporadicConfirmation(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const task = sporadicTarget(user, state), action = state.pendingAction;
+  if (!task || action?.kind !== 'sporadicDone' || state.confirmation?.actionId !== action.id || action.taskId !== task.id || action.revision !== taskRevision(task)) return staleSelection(input, state);
+  const text = `Record another completion now for ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}? This keeps the sporadic task available and uses TaskWhack's normal rewards and history. Existing Alexa reminders remain unchanged. Say yes to record it or no to cancel.`;
+  show(input, text, [{ label: 'Record completion', action: 'confirm' }, { label: 'Cancel completion', action: 'reject' }]); return say(input, text);
+}
+function confirmSporadicDone(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const action = state.pendingAction;
+  if (action?.kind !== 'sporadicDone' || state.confirmation?.actionId !== action.id || !sporadicTarget(user, state)) return staleSelection(input, state);
+  delete state.pendingAction; delete state.confirmation;
+  try {
+    db.transaction(() => {
+      const current = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
+      const task = current?.id === user.id ? sporadicTarget(current, state) : undefined;
+      if (!task || task.id !== action.taskId || taskRevision(task) !== action.revision) throw new TaskOperationError(409, 'Changed target');
+      completeSporadicTask(user.id, task.id);
+    })();
+  } catch (error) {
+    if (!(error instanceof TaskOperationError)) throw error;
+    return staleSelection(input, state);
+  }
+  const task = accessibleTask(user.id, action.taskId);
+  return task ? openSporadic(input, user, state, task.id, taskRevision(task), false,
+    'Recorded the completion. The sporadic task is still available for next time. Existing Alexa reminders remain unchanged.') : staleSelection(input, state);
 }
 
 // A single phrase slot captures the title and optional trailing "for ... minutes".
@@ -410,7 +605,7 @@ function confirmStart(input: HandlerInput, user: AlexaUser, state: State): Respo
 }
 
 function completionLimitation(task: AlexaTask): string | undefined {
-  return task.is_sporadic ? 'Sporadic tasks need their own completion flow. Complete this item in TaskWhack until that Alexa feature is available.' :
+  return task.is_sporadic ? 'Sporadic tasks need their own completion flow. Say list my sporadic tasks, open one, then say mark this sporadic task done.' :
     task.is_long_term_goal ? 'Goal completion is not available through Alexa yet. Use TaskWhack for this item.' : undefined;
 }
 
@@ -601,7 +796,7 @@ async function prepareReminder(input: HandlerInput, user: AlexaUser, state: Stat
   const currentTask = accessibleOutstandingTask(user.id, task.id);
   if (!resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken) ||
       !currentTask || taskRevision(currentTask) !== taskRevision(task)) {
-    clearDialogue(state); return say(input, 'The account or task has changed. Please open Task Whack again.', true);
+    clearDialogue(state); return say(input, 'The account or task has changed. Please open Jahosi taskwhack again.', true);
   }
   const date = dateInZone(task.due_date, zone);
   let timestamp: number;
@@ -640,6 +835,8 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
       filterToday: 'TodayTasksIntent', filterOverdue: 'OverdueTasksIntent', filterAll: 'AllTasksIntent',
       filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent',
       addSubtask: 'AddSelectedSubtaskIntent', changeSubtaskTitle: 'ChangeSubtaskTitleIntent',
+      dateChoose: 'ChangeSelectedDateIntent', dateTomorrow: 'MoveSelectedTomorrowIntent', dateRemove: 'RemoveSelectedDateIntent',
+      deferToday: 'DeferFromTodayIntent', deferDue: 'DeferFromDueDateIntent', sporadicList: 'ListSporadicTasksIntent', sporadicDone: 'CompleteSelectedSporadicIntent', sporadicHistory: 'SelectedSporadicHistoryIntent',
       startTask: 'StartSelectedTaskIntent', completeTask: 'CompleteSelectedTaskIntent', completeSubtask: 'CompleteSelectedSubtaskIntent',
       helpMore: 'MoreHelpIntent', helpPrevious: 'AMAZON.PreviousIntent', helpResume: 'ResumeHelpIntent' };
     if (!intents[action] || taskId) return say(input, 'That screen action is not supported.');
@@ -672,6 +869,10 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
   if (state.pendingAction?.kind === 'startTask' && HELP_ACTION_INTENTS.has(name)) {
     delete state.pendingAction; delete state.confirmation; delete state.stage; delete state.presentation;
   }
+  if ((state.dateDraft || state.pendingAction?.kind === 'sporadicDone') && HELP_ACTION_INTENTS.has(name) &&
+      !(state.dateDraft && ['DueDateIntent', 'DeferFromTodayIntent', 'DeferFromDueDateIntent', 'ChangeSelectedDateIntent', 'MoveSelectedTomorrowIntent', 'RemoveSelectedDateIntent'].includes(name))) {
+    delete state.dateDraft; delete state.pendingAction; delete state.confirmation; delete state.stage; delete state.presentation;
+  }
   const activeFilters = state.filters || (state.backChoices?.kind === 'tasks' ? state.backChoices.filters : undefined) || defaultFilters();
   if (['TodayTasksIntent', 'OverdueTasksIntent', 'AllTasksIntent', 'PersonalTasksIntent', 'ClearFiltersIntent'].includes(name)) {
     const filters: TaskFilters = name === 'ClearFiltersIntent' ? defaultFilters() : { ...activeFilters };
@@ -697,6 +898,65 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     clearDialogue(state);
     show(input, 'Goodbye.');
     return say(input, 'Goodbye.', true);
+  }
+  if (name === 'ListSporadicTasksIntent') return listSporadic(input, user, state);
+  if (['OpenSporadicTaskIntent', 'LastSporadicDoneIntent', 'CompleteSporadicTaskIntent', 'SporadicHistoryIntent'].includes(name)) {
+    return searchTasks(input, user, state, slot('taskName'), name === 'CompleteSporadicTaskIntent' ? 'sporadicDone' : name === 'SporadicHistoryIntent' ? 'sporadicHistory' : 'sporadic', apiFetch);
+  }
+  if (name === 'CompleteSelectedSporadicIntent' || name === 'SelectedSporadicHistoryIntent') {
+    const selected = state.selectedTask;
+    if (!selected) { clearDialogue(state); return say(input, 'Say list my sporadic tasks, then choose one first.'); }
+    return name === 'CompleteSelectedSporadicIntent' ? prepareSporadicDone(input, user, state, selected.id, selected.revision) :
+      openSporadic(input, user, state, selected.id, selected.revision, true);
+  }
+  if (name === 'MoveTaskIntent' || name === 'DeferTaskIntent' || name === 'RemoveDueDateIntent' || name === 'ChangeTaskDateIntent') {
+    if (name === 'MoveTaskIntent') {
+      const parts = slot('target').trim().match(/^(.*?)\s+to\s+([^]+)$/i);
+      if (!parts || !parts[1].trim() || /\s+to\s+/i.test(parts[2])) {
+        clearDialogue(state); return say(input, 'Open the task from your list, then say change this due date and give a specific day.');
+      }
+      return searchTasks(input, user, state, parts[1], 'changeDate', apiFetch, undefined, undefined, { kind: 'move', date: parts[2] });
+    }
+    if (name === 'DeferTaskIntent') {
+      const parsed = parseDeferral(slot('target'));
+      if (!parsed) { clearDialogue(state); return say(input, 'Use a whole number of days or weeks, up to 365 days. For example, say defer water plants by two days if that task exists. Or open the task and say change this due date.'); }
+      return searchTasks(input, user, state, parsed.title, 'changeDate', apiFetch, undefined, undefined, parsed.request);
+    }
+    return searchTasks(input, user, state, slot('taskName'), 'changeDate', apiFetch, undefined, undefined,
+      { kind: name === 'RemoveDueDateIntent' ? 'remove' : 'choose' });
+  }
+  if (['ChangeSelectedDateIntent', 'MoveSelectedTomorrowIntent', 'RemoveSelectedDateIntent'].includes(name)) {
+    const selected = state.selectedTask;
+    if (!selected) { clearDialogue(state); return say(input, 'Open a task first, then say change this due date.'); }
+    return beginDateChange(input, user, state, selected.id, selected.revision, name === 'MoveSelectedTomorrowIntent' ?
+      { kind: 'move', date: 'tomorrow' } : { kind: name === 'RemoveSelectedDateIntent' ? 'remove' : 'choose' });
+  }
+  if (state.dateDraft) {
+    if (name === 'DueDateIntent') return proposeDueDay(input, user, state, slot('date'));
+    if (name === 'DeferFromTodayIntent' || name === 'DeferFromDueDateIntent') {
+      const task = dateTarget(user, state), draft = state.dateDraft;
+      if (!task) return staleSelection(input, state);
+      if (draft.request.kind !== 'defer') return renderDateChange(input, user, state);
+      if (name === 'DeferFromDueDateIntent' && task.due_date == null) return say(input, 'This task has no due date. Say from today, or cancel.');
+      const base = name === 'DeferFromTodayIntent' ? draft.day : dateInZone(task.due_date!, draft.zone);
+      return proposeDueDay(input, user, state, addCalendarDays(base, draft.request.days));
+    }
+    if (name === 'AMAZON.YesIntent') return state.stage === 'dateConfirm' ? confirmDateChange(input, user, state) : renderDateChange(input, user, state);
+    if (name === 'AMAZON.NoIntent') return back(input, user, state);
+    if (name === 'AMAZON.RepeatIntent') return renderDateChange(input, user, state);
+  }
+  if (state.stage === 'sporadicConfirm') {
+    if (name === 'AMAZON.YesIntent') return confirmSporadicDone(input, user, state);
+    if (name === 'AMAZON.NoIntent') return state.selectedTask ? openSporadic(input, user, state, state.selectedTask.id, state.selectedTask.revision, false, 'Completion cancelled.') : staleSelection(input, state);
+    if (name === 'AMAZON.RepeatIntent') return renderSporadicConfirmation(input, user, state);
+  }
+  if (state.sporadicView) {
+    if (name === 'AMAZON.RepeatIntent') return renderSporadic(input, user, state);
+    if (state.sporadicView === 'history' && (name === 'AMAZON.NextIntent' || name === 'AMAZON.PreviousIntent')) {
+      const history = state.sporadicHistory!, next = history.offset + (name === 'AMAZON.NextIntent' ? 3 : -3);
+      if (next < 0 || next >= history.entries.length) return renderSporadic(input, user, state, 'There is no further history page.');
+      history.offset = next; return renderSporadic(input, user, state);
+    }
   }
   if (['StartTaskIntent', 'StartOrdinalTaskIntent', 'StartSelectedTaskIntent'].includes(name)) {
     const list = state.choices, selected = state.selectedTask;
@@ -918,11 +1178,11 @@ export function createAlexaSkill(skillId: string, apiFetch: typeof fetch = fetch
       if (!user) {
         const request = input.requestEnvelope.request;
         const help = request.type === 'IntentRequest' && ['AMAZON.HelpIntent', 'WhatCanIDoIntent', 'HelpTopicIntent', 'MoreHelpIntent', 'ResumeHelpIntent'].includes(request.intent.name);
-        const text = help ? 'I can help you find tasks, create tasks and work through checklists. Please link your TaskWhack account using the card in the Alexa app. After linking, say open task whack, then what can I do for a guided introduction.' : 'Please link your TaskWhack account in the Alexa app.';
+        const text = help ? 'I can help you find tasks, create tasks and work through checklists. Please link your TaskWhack account using the card in the Alexa app. After linking, say open Jahosi taskwhack, then what can I do for a guided introduction.' : 'Please link your TaskWhack account in the Alexa app.';
         return input.responseBuilder.speak(text).withLinkAccountCard().withShouldEndSession(true).getResponse();
       }
       const sessionId = input.requestEnvelope.session?.sessionId;
-      if (!sessionId) return say(input, 'Please open Task Whack again.', true);
+      if (!sessionId) return say(input, 'Please open Jahosi taskwhack again.', true);
       if (input.requestEnvelope.request.type === 'SessionEndedRequest') {
         db.prepare('DELETE FROM alexa_dialogues WHERE session_id = ? AND user_id = ?').run(sessionId, user.id);
         input.attributesManager.setSessionAttributes({});

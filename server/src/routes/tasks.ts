@@ -1,5 +1,5 @@
 import { hasTaskAccess, isGroupTaskAssignee } from '../services/task-access';
-import { TaskOperationError, readTaskNotes, appendTaskNote, readTaskSubtasks, appendTaskSubtask, updateTaskSubtask, completeSporadicTask, deferTask, changeTaskStatus } from '../services/task-operations';
+import { TaskOperationError, readSporadicTasks, readTaskNotes, appendTaskNote, readTaskSubtasks, appendTaskSubtask, updateTaskSubtask, completeSporadicTask, deferTask, changeTaskStatus } from '../services/task-operations';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { authMiddleware } from '../middleware/auth';
@@ -354,23 +354,7 @@ router.post('/', (req: Request, res: Response): void => {
 router.get('/sporadic', (req: Request, res: Response): void => {
   const userId = req.user!.id;
 
-  const tasks = db.prepare(`
-    SELECT t.*, tt.name AS type_name,
-      u.username AS created_by_username,
-      g.name AS group_name
-    FROM tasks t
-    JOIN task_types tt ON tt.id = t.type_id
-    JOIN users u ON u.id = t.created_by
-    LEFT JOIN groups g ON g.id = t.group_id
-    WHERE t.is_sporadic = 1 AND t.archived = 0
-      AND (
-        t.created_by = ?
-        OR (t.group_id IS NOT NULL AND EXISTS (
-          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
-        ))
-      )
-    ORDER BY t.last_completed_at ASC NULLS FIRST, t.created_at ASC
-  `).all(userId, userId) as Array<Record<string, unknown>>;
+  const tasks = readSporadicTasks(userId);
 
   const taskIds = tasks.map((t) => String(t.id));
   const historyByTaskId = new Map<string, Array<{ id: string; timestamp: number }>>();

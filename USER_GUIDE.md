@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 2.1.5** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.1.7** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -553,6 +553,22 @@ Say “help me with starting tasks” for guidance. General-guide yes/no cannot 
 
 ---
 
+## Alexa date changes and sporadic tasks
+
+Launch the skill with **“Alexa, open Jahosi taskwhack”**. The invocation name is now `jahosi taskwhack` in both English models.
+
+For an outstanding ordinary task, open it and say **“change this due date”**, then **“due tomorrow”** or another specific day. Matching named tasks also support **“move pay bills to Friday”**, **“defer water plants by two days”** and **“remove the due date from plan the week”**. Deferrals ask **“from today”** or **“from the due date”**; a current date is required for the latter. Whole intervals of 1–365 days are supported. A bare weekday means its next occurrence including today; date ranges prompt for a specific day. For titles containing “to” or “by”, select the task from a list and give the date separately.
+
+Check the exact old/new date, time and time zone before saying yes or tapping Save due-date change. No cancels. Echo Show also offers Tomorrow and Remove due date. A move preserves stored local time, recurrence and the original recurrence anchor; setting a previously absent date uses local midnight, and removing it removes its time. Nonexistent DST times are rejected; autumn ambiguities use the earlier occurrence with the offset shown in the confirmation. Stale dates, time zones, permissions or records require a fresh request. Details and the filtered Back list refresh after saving. Existing Alexa reminders remain unchanged.
+
+Say **“list my sporadic tasks”**, then choose one; these are separate from ordinary tasks and use the website's ordering. If a matching sporadic task exists, **“when did I last clean the filter?”** reads its last-done information and **“read the recent history for clean the filter”** reads saved completions. No saved completion means **“not recorded yet”**. History is bounded to thirty recent events in pages of three, with relative calendar dates and local times; use Next, Previous, Repeat and Back for available pages.
+
+Say **“mark clean the filter done”** or, on a selected sporadic task, **“mark this sporadic task done”** or tap Mark done. Confirm the named target to record a completion and its normal rewards/history. The task remains available; a genuinely new request and confirmation can record another completion later. Retries and repeated taps do not duplicate events/rewards. Alexa does not create sporadic tasks, backdate completions, delete history or complete goals. Use **“help me with sporadic tasks”** or **“help me with due dates”** for guidance. Shared devices may speak or display the history to people nearby.
+
+These local backend additions require deployment before end-to-end device acceptance. See [Alexa integration validation](docs/alexa-integration.md) for separate model-build and device delivery evidence.
+
+---
+
 ## ❓ Common Questions
 
 **I can't log in**  
@@ -575,7 +591,7 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v2.1.5 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v2.1.7 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
 
 ### Terms of Use
 

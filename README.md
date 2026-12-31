@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 2.1.5** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.1.7** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -8,7 +8,7 @@ Alexa Echo / Echo Show integration is implemented as an optional HTTPS custom sk
 Configure it in **Admin → Superuser → Alexa**; settings are stored in the database
 and take effect immediately without Alexa environment variables or server restarts.
 See [Alexa setup and limitations](docs/alexa-integration.md) for account linking,
-skill models, confirmed task starts with optional TaskWhack limits, due reminders and the remaining deployment/device acceptance steps.
+skill models, confirmed task starts/date changes, repeatable sporadic completion/history, due reminders and the remaining deployment/device acceptance steps.
 
 ## Domain branding
 
@@ -217,6 +217,13 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v2.1.7
+
+- Added confirmed Alexa/Echo Show due-date moves, explicit removal and relative deferrals with a choice of baseline; preserves local due time, recurrence and shared audit behavior. Existing Alexa reminders remain unchanged.
+- Added separate sporadic browsing, last-done information, paged recent history and confirmed repeatable completion using the website's history/reward operation, with retry, stale-state and access safeguards.
+- Preserved the user's new **Jahosi taskwhack** invocation in both English models and current guidance. Both 64-intent development models saved and built successfully (combined Amazon build 11); all 36 new text-profiler checks passed across GB/US English.
+- Production build and 47 regression scripts passed. The ten latest GitHub Actions runs were successful; local workflow analysis/checks were also run. Backend deployment, authenticated remote/device acceptance and certification remain separate; no commit, push or deployment was performed.
 
 ### v2.1.5
 

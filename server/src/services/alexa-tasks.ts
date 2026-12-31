@@ -8,6 +8,7 @@ export interface AlexaTask {
   id: string; title: string; due_date: number | null; recur_interval: number | null; recur_unit: string | null;
   group_id: string | null; group_name: string | null; type_name: string; type_id: string;
   created_by: string; updated_at: number; status: string; archived: number;
+  original_due_date: number | null; last_completed_at: number | null; sporadic_history_count: number;
   started_at: number | null; time_limit_expires_at: number | null;
   is_sporadic: number; is_long_term_goal: number; assignment_key: string | null;
 }
@@ -18,6 +19,8 @@ export interface TaskDraft {
 
 const taskSelectionQuery = `SELECT t.id, t.title, t.due_date, t.recur_interval, t.recur_unit,
   t.group_id, g.name AS group_name, tt.name AS type_name, t.type_id, t.created_by,
+  t.original_due_date, t.last_completed_at,
+  CASE WHEN t.is_sporadic = 1 THEN (SELECT COUNT(*) FROM task_history WHERE task_id = t.id AND action = 'completed_sporadic') ELSE 0 END AS sporadic_history_count,
   t.updated_at, t.status, t.archived, t.started_at, t.time_limit_expires_at, t.is_sporadic, t.is_long_term_goal,
   (SELECT group_concat(user_id, ',') FROM
     (SELECT user_id FROM task_assignees WHERE task_id = t.id ORDER BY user_id)) AS assignment_key

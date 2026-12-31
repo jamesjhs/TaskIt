@@ -1,0 +1,120 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "0588834d-3286-4725-8988-9a48a7381e95",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "0588834d-3286-4725-8988-9a48a7381e95",
+      "text": "Due date updated. Existing Alexa reminders remain unchanged. Selected Move touch, personal, Routine, task, due in 3763 weeks and 3 days. Status: not started. It has 1 outstanding subtasks. 49 checklist spaces remain. Say add another subtask to extend the checklist. 1. Retain item, checklist item 1. That is the last page. Choose a number on this page or the group or task type. Say back or cancel.",
+      "actions": [
+        {
+          "label": "1. Retain item, checklist item 1",
+          "action": "selectSubtask",
+          "taskId": "921d0bad-51ee-410e-89e5-7922915aa66f"
+        },
+        {
+          "label": "Add subtask",
+          "action": "addSubtask",
+          "taskId": ""
+        },
+        {
+          "label": "Start task",
+          "action": "startTask",
+          "taskId": ""
+        },
+        {
+          "label": "Tomorrow",
+          "action": "dateTomorrow",
+          "taskId": ""
+        },
+        {
+          "label": "Choose date by voice",
+          "action": "dateChoose",
+          "taskId": ""
+        },
+        {
+          "label": "Remove due date",
+          "action": "dateRemove",
+          "taskId": ""
+        },
+        {
+          "label": "Complete parent task",
+          "action": "completeTask",
+          "taskId": ""
+        },
+        {
+          "label": "Back",
+          "action": "back",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel",
+          "action": "cancel",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

@@ -7,13 +7,13 @@
           "name": "TaskWhack",
           "summary": "Hear outstanding tasks and subtasks, create tasks, and set due reminders.",
           "description": "Use your TaskWhack account on Echo or Echo Show. Read outstanding tasks and subtasks, create personal tasks with prompted subtasks and recurrence, and explicitly schedule one due reminder at a time. A TaskWhack account and account linking are required. Alexa reminders require permission. Existing Alexa reminders do not automatically follow changes made to tasks in TaskWhack.",
-          "examplePhrases": ["Alexa, open task whack", "Alexa, ask task whack what tasks I have", "Alexa, tell task whack to create a task"]
+          "examplePhrases": ["Alexa, open jahosi taskwhack", "Alexa, ask jahosi taskwhack what tasks I have", "Alexa, tell jahosi taskwhack to create a task"]
         },
         "en-US": {
           "name": "TaskWhack",
           "summary": "Hear outstanding tasks and subtasks, create tasks, and set due reminders.",
           "description": "Use your TaskWhack account on Echo or Echo Show. Read outstanding tasks and subtasks, create personal tasks with prompted subtasks and recurrence, and explicitly schedule one due reminder at a time. A TaskWhack account and account linking are required. Alexa reminders require permission. Existing Alexa reminders do not automatically follow changes made to tasks in TaskWhack.",
-          "examplePhrases": ["Alexa, open task whack", "Alexa, ask task whack what tasks I have", "Alexa, tell task whack to create a task"]
+          "examplePhrases": ["Alexa, open jahosi taskwhack", "Alexa, ask jahosi taskwhack what tasks I have", "Alexa, tell jahosi taskwhack to create a task"]
         }
       },
       "isAvailableWorldwide": false,

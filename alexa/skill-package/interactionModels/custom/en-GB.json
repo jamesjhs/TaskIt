@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "task whack",
+      "invocationName": "jahosi taskwhack",
       "intents": [
         {
           "name": "ListTasksIntent",
@@ -484,6 +484,168 @@
             "start the selected task",
             "begin this task"
           ]
+        },
+        {
+          "name": "MoveTaskIntent",
+          "samples": [
+            "move {target}",
+            "reschedule {target}"
+          ],
+          "slots": [
+            {
+              "name": "target",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "DeferTaskIntent",
+          "samples": [
+            "defer {target}",
+            "postpone {target}"
+          ],
+          "slots": [
+            {
+              "name": "target",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "RemoveDueDateIntent",
+          "samples": [
+            "remove the due date from {taskName}",
+            "remove the deadline from {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ChangeTaskDateIntent",
+          "samples": [
+            "change the due date for {taskName}",
+            "change the deadline for {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ChangeSelectedDateIntent",
+          "samples": [
+            "change this due date",
+            "change the due date",
+            "choose a new due date"
+          ]
+        },
+        {
+          "name": "MoveSelectedTomorrowIntent",
+          "samples": [
+            "move this task to tomorrow",
+            "make this task due tomorrow"
+          ]
+        },
+        {
+          "name": "RemoveSelectedDateIntent",
+          "samples": [
+            "remove this due date",
+            "remove the selected due date"
+          ]
+        },
+        {
+          "name": "DeferFromTodayIntent",
+          "samples": [
+            "from today",
+            "count from today"
+          ]
+        },
+        {
+          "name": "DeferFromDueDateIntent",
+          "samples": [
+            "from the due date",
+            "count from the due date"
+          ]
+        },
+        {
+          "name": "ListSporadicTasksIntent",
+          "samples": [
+            "list my sporadic tasks",
+            "show my sporadic tasks",
+            "what are my sporadic tasks"
+          ]
+        },
+        {
+          "name": "OpenSporadicTaskIntent",
+          "samples": [
+            "open sporadic task {taskName}",
+            "show sporadic task {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "LastSporadicDoneIntent",
+          "samples": [
+            "when did i last {taskName}",
+            "when was {taskName} last done"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "CompleteSporadicTaskIntent",
+          "samples": [
+            "mark {taskName} done",
+            "record a sporadic completion for {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "SporadicHistoryIntent",
+          "samples": [
+            "read the recent history for {taskName}",
+            "read history for {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "CompleteSelectedSporadicIntent",
+          "samples": [
+            "mark this sporadic task done",
+            "record this sporadic task done"
+          ]
+        },
+        {
+          "name": "SelectedSporadicHistoryIntent",
+          "samples": [
+            "read the recent history",
+            "read this sporadic history"
+          ]
         }
       ],
       "types": [
@@ -532,7 +694,9 @@
                 "value": "tasks",
                 "synonyms": [
                   "task lists",
-                  "finding tasks"
+                  "finding tasks",
+                  "sporadic tasks",
+                  "sporadic history"
                 ]
               }
             },
@@ -578,7 +742,10 @@
               "name": {
                 "value": "reminders",
                 "synonyms": [
-                  "alexa reminders"
+                  "alexa reminders",
+                  "due dates",
+                  "rescheduling",
+                  "deferring tasks"
                 ]
               }
             }

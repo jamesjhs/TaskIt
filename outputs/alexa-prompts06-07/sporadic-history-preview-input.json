@@ -1,0 +1,90 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "ff14eb5e-5c49-4c8d-afaf-8fda57072954",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "ff14eb5e-5c49-4c8d-afaf-8fda57072954",
+      "text": "Paged history, personal, Routine, sporadic task, last done today. Recent recorded completions: 1. Recorded today at 02:29:33. 2. Recorded today at 02:29:33. 3. Recorded today at 02:29:33. Say next for more history. Say repeat or back for this sporadic task.",
+      "actions": [
+        {
+          "label": "Next history page",
+          "action": "next",
+          "taskId": ""
+        },
+        {
+          "label": "Back to sporadic task",
+          "action": "back",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel",
+          "action": "cancel",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

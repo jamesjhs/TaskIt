@@ -1,0 +1,95 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "7497e185-79e0-488c-b8aa-e7995442f73a",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "7497e185-79e0-488c-b8aa-e7995442f73a",
+      "text": "clean the filter, personal, Routine, sporadic task, last done not recorded yet. Say mark this sporadic task done to record another completion, or read the recent history. I will ask before recording a completion. The task stays available for next time.",
+      "actions": [
+        {
+          "label": "Mark done",
+          "action": "sporadicDone",
+          "taskId": ""
+        },
+        {
+          "label": "Recent history",
+          "action": "sporadicHistory",
+          "taskId": ""
+        },
+        {
+          "label": "Sporadic tasks",
+          "action": "sporadicList",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel",
+          "action": "cancel",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

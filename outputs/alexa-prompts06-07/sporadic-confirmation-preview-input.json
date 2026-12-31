@@ -1,0 +1,85 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "0f668d4a-6669-401a-ae58-90b844ef1852",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "0f668d4a-6669-401a-ae58-90b844ef1852",
+      "text": "Record another completion now for clean the filter, personal, Routine, sporadic task, last done not recorded yet? This keeps the sporadic task available and uses TaskWhack&apos;s normal rewards and history. Existing Alexa reminders remain unchanged. Say yes to record it or no to cancel.",
+      "actions": [
+        {
+          "label": "Record completion",
+          "action": "confirm",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel completion",
+          "action": "reject",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

@@ -367,6 +367,9 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
 
+  CREATE INDEX IF NOT EXISTS task_history_task_action_time
+    ON task_history(task_id, action, timestamp DESC, id DESC);
+
   -- Web Push: browser push subscriptions (one per browser/device per user)
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id TEXT PRIMARY KEY,

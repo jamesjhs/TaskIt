@@ -1,13 +1,16 @@
 import { randomUUID } from 'crypto';
 import { TaskDraft } from './alexa-tasks';
 import { ChoiceList } from './alexa-selection';
+import type { DateRequest } from './alexa-rescheduling';
 import type { TaskFilters, FilterPicker } from './alexa-filters';
 
-export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm' | 'existingSubtaskTitle' | 'existingSubtaskConfirm' | 'completeConfirm' | 'startConfirm';
+export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm' | 'existingSubtaskTitle' | 'existingSubtaskConfirm' | 'completeConfirm' | 'startConfirm' | 'changeDate' | 'deferBase' | 'dateConfirm' | 'sporadicConfirm';
 export type CompletionAction = { kind: 'completeTask' | 'completeSubtask'; id: string; taskId: string; revision: string; subtaskId?: string; subtaskRevision?: string };
 export type PendingAction = { kind: 'create'; id: string } | { kind: 'reminder'; id: string; taskId: string; dueDate: number }
   | { kind: 'appendSubtask'; id: string; taskId: string; revision: string; title: string } | CompletionAction
-  | { kind: 'startTask'; id: string; taskId: string; revision: string; minutes?: number };
+  | { kind: 'startTask'; id: string; taskId: string; revision: string; minutes?: number }
+  | { kind: 'changeDate'; id: string; taskId: string; revision: string; due: number | null; zone: string; day: string }
+  | { kind: 'sporadicDone'; id: string; taskId: string; revision: string };
 export interface AlexaDialogue {
   userId: string;
   interactionId: string;
@@ -22,6 +25,10 @@ export interface AlexaDialogue {
   subtaskDraft?: { taskId: string; revision: string; title?: string };
   completionSubtaskName?: string;
   startMinutes?: number;
+  dateRequest?: DateRequest;
+  dateDraft?: { taskId: string; revision: string; zone: string; day: string; request: DateRequest };
+  sporadicView?: 'detail' | 'history';
+  sporadicHistory?: { taskId: string; revision: string; entries: Array<{ id: string; timestamp: number }>; offset: number };
   // Collection context is scoped to the selected parent and current dialogue.
   collection?: { kind: 'note' | 'subtask'; taskId: string };
   results?: { taskIds: string[]; offset: number; filters: { kind: 'outstanding' } };
@@ -49,6 +56,12 @@ export function clearDialogue(state: AlexaDialogue): void {
 
 export function dialoguePrompt(state: AlexaDialogue): string {
   if (state.help) return 'Say more help for the next topic, previous for the last topic, or resume to return to what you were doing. Stop ends the conversation.';
+  if (state.stage === 'dateConfirm') return 'Say yes to save the named due-date change, no to cancel, or repeat to hear the old and new date again. Existing Alexa reminders will stay unchanged.';
+  if (state.stage === 'deferBase') return 'Say from today to count from today, or from the due date if this task has a due date. Cancel discards this request.';
+  if (state.stage === 'changeDate') return 'Say due followed by a specific day, such as due tomorrow. Say remove this due date to propose removing it, or cancel.';
+  if (state.stage === 'sporadicConfirm') return 'Say yes to record another completion of the sporadic task I named, no to cancel, or repeat to hear the confirmation.';
+  if (state.sporadicView) return state.sporadicView === 'history' ? 'Say next or previous when another history page exists, repeat to hear this page, or back for the sporadic task.' : 'Say mark this sporadic task done to request a confirmed completion, or read the recent history to hear saved completions. Say back for sporadic tasks.';
+  if (state.choices?.kind === 'tasks' && state.choices.purpose === 'sporadic' && !state.choices.items.length) return 'No sporadic tasks are available. Add one on the TaskWhack website, or say what tasks do I have for ordinary tasks.';
   if (state.stage === 'startConfirm') return 'Nothing has been changed yet. Say yes to start the task I named, no to cancel, or repeat to hear the confirmation. A TaskWhack time limit does not ring an Alexa timer.';
   if (state.stage === 'completeConfirm') return 'Nothing has been changed yet. Say yes to complete the item I named, no to cancel, or repeat to hear the confirmation again. Existing Alexa reminders will stay unchanged.';
   if (state.selectedSubtask) return 'You have opened a checklist item. Say back to return to its checklist, or what can I do for more examples.';

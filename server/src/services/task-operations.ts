@@ -403,3 +403,33 @@ export function changeTaskStatus(userId: string, taskId: string, body: Record<st
     return { ...updated, archived: updated.archived === 1, ...transitionResult };
   })();
 }
+
+
+// Shared web/Alexa sporadic visibility and ordering.
+export function readSporadicTasks(userId: string) {
+  return db.prepare(`
+    SELECT t.*, tt.name AS type_name,
+      u.username AS created_by_username,
+      g.name AS group_name
+    FROM tasks t
+    JOIN task_types tt ON tt.id = t.type_id
+    JOIN users u ON u.id = t.created_by
+    LEFT JOIN groups g ON g.id = t.group_id
+    WHERE t.is_sporadic = 1 AND t.archived = 0
+      AND (
+        t.created_by = ?
+        OR (t.group_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
+        ))
+      )
+    ORDER BY t.last_completed_at ASC NULLS FIRST, t.created_at ASC
+  `).all(userId, userId) as Array<Record<string, unknown>>;
+}
+
+export function readSporadicHistory(userId: string, taskId: string) {
+  const task = db.prepare('SELECT id, created_by, group_id, is_sporadic, archived FROM tasks WHERE id = ?').get(taskId) as
+    { id: string; created_by: string; group_id: string | null; is_sporadic: number; archived: number } | undefined;
+  if (!task || !task.is_sporadic || task.archived || !hasTaskAccess(task, userId)) throw new TaskOperationError(404, 'Task unavailable');
+  return db.prepare("SELECT id, timestamp FROM task_history WHERE task_id = ? AND action = 'completed_sporadic' ORDER BY timestamp DESC, id DESC LIMIT 30")
+    .all(taskId) as Array<{ id: string; timestamp: number }>;
+}

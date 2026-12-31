@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-31",
+  "build": 12,
+  "invocation": "jahosi taskwhack",
+  "scope": "Amazon development text utterance profiler; no backend invocation",
+  "profiles": [
+    {
+      "locale": "en-GB",
+      "phrase": "read the notes for pay bills",
+      "selected": [
+        "ReadNotesIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "read the notes",
+      "selected": [
+        "ReadSelectedNotesIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "read the next note",
+      "selected": [
+        "ReadNextNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "add a note to pay bills",
+      "selected": [
+        "AddNoteIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "add a note to this task",
+      "selected": [
+        "AddSelectedNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "note the electricity payment has been made",
+      "selected": [
+        "CaptureNoteIntent",
+        "noteText:the electricity payment has been made",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "change the draft note",
+      "selected": [
+        "ReviseNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with task notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:task notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with adding notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:adding notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with reading notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reading notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read the notes for pay bills",
+      "selected": [
+        "ReadNotesIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read the notes",
+      "selected": [
+        "ReadSelectedNotesIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read the next note",
+      "selected": [
+        "ReadNextNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "add a note to pay bills",
+      "selected": [
+        "AddNoteIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "add a note to this task",
+      "selected": [
+        "AddSelectedNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "note the electricity payment has been made",
+      "selected": [
+        "CaptureNoteIntent",
+        "noteText:the electricity payment has been made",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "change the draft note",
+      "selected": [
+        "ReviseNoteIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with task notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:task notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with adding notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:adding notes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with reading notes",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reading notes",
+        "-"
+      ]
+    }
+  ]
+}

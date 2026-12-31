@@ -1,0 +1,90 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "da46945d-f8ba-44d0-956e-57a110b18f7d",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "da46945d-f8ba-44d0-956e-57a110b18f7d",
+      "text": "Append this task note to pay bills, personal, Routine, task, due in 3758 weeks and 2 days: the electricity payment has been made Say yes to append this exact draft, no to discard it, or note followed by replacement text. Existing notes and the task description stay unchanged.",
+      "actions": [
+        {
+          "label": "Append note",
+          "action": "confirm",
+          "taskId": ""
+        },
+        {
+          "label": "Change draft text",
+          "action": "noteChange",
+          "taskId": ""
+        },
+        {
+          "label": "Discard note",
+          "action": "reject",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

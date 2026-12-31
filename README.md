@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 2.1.7** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.3.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -217,6 +217,28 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v2.3.1
+
+- Adversarial user conversations exposed and fixed abandoned confirmations, reminder-time correction failures, stale replacement-reminder confirmations, and goal-checklist Help errors. New-task reviews accept corrected name/date/repeat rules; choosing no deadline/no recurrence clears older values.
+- Fixed reminder races so older reads/failures cannot overwrite newer cancellation/date requests, and creates cannot claim success after disconnection or task changes. Known stale creates retain their provider ID and queue cancellation or report manual cleanup.
+- Added 38 UK/US conversation scenarios and four provider interleaving tests. All eight correction-phrase text-profiler checks passed against the unchanged 80-intent development build 13. See [verification and remaining live gates](outputs/alexa-oppositional/validation.md).
+- Production build and 51/51 regression scripts passed at 2.3.1; audit reported zero vulnerabilities and latest ten remote Actions runs remained green. Current local changes have not run remotely.
+- Local version is 2.3.1; the read-only live health check still reported 2.1.7. No deployment, live reminder write, commit or push occurred.
+
+### v2.2.1
+
+- Added dedicated read-only Alexa long-term goal browsing, paged descriptions, and explicit checklist/note reads using the website's visibility/order.
+- Added opt-in tracked reminder reconciliation for supported background updates/cancellation, protected reciprocal Amazon authorization, durable jobs, manual-change/deletion handling, retry/timeout safeguards and Profile inspection/disable controls. Future occurrences require an explicit Alexa interaction because Amazon prohibits out-of-session creation.
+- Production build and 49 regression scripts passed; audit found zero vulnerabilities. Both 80-intent development models built successfully (Amazon build 13), with 26/26 new GB/US text-profiler checks passing. Latest ten remote Actions runs were green; these local changes have not run remotely.
+- Preserved **Jahosi taskwhack**. Deployment and Amazon reciprocal authorization/event configuration remain separate delivery gates. See [validation and setup](outputs/alexa-prompts09-10/validation.md).
+
+### v2.1.8
+
+- Added explicit Alexa/Echo Show task-note reading with author/date context, bounded long-note paging and confirmed append using the shared notes operation. The full draft is previewed before saving; voice additions allow 300 characters and website additions retain the 5,000-character limit.
+- Added Notes/Add note controls, correction and navigation, access/stale-state/retry safeguards, actionable help and privacy guidance. Preserved the **Jahosi taskwhack** invocation.
+- Sporadic Tasks now starts expanded and still supports collapse/reopen.
+- Both 71-intent English development models saved and built successfully (Amazon build 12); all 22 new command/help profiler checks passed. Production build and 48 regression scripts passed; audit found zero vulnerabilities. The latest ten remote GitHub Actions runs were green. Delivery limits and evidence: [Prompt 08 validation](outputs/alexa-prompt08/validation.md).
 
 ### v2.1.7
 

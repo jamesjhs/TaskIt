@@ -1,3 +1,4 @@
+import { acceptReciprocal, disconnectAmazonReminders, reminderStatus, setReminderMode } from '../services/alexa-reminders';
 import { Router, Request, Response, NextFunction } from 'express';
 import path from 'path';
 import db from '../db';
@@ -42,7 +43,24 @@ router.get('/authorize', (req, res): void => {
 
 router.get('/link', (_req, res) => { res.sendFile(path.join(__dirname, '../../../public/alexa-link.html')); });
 
-router.get('/account', authMiddleware, (req, res) => {
+router.post('/reciprocal', async (req, res) => {
+  const bearer = /^Bearer ([^ ]+)$/i.exec(req.headers.authorization || '');
+  const body = req.body || {};
+  if (!bearer || body.grant_type !== 'reciprocal_authorization_code' || body.client_id !== alexaConfig().clientId || typeof body.code !== 'string' || !body.code || body.code.length > 8192) { res.sendStatus(400); return; }
+  try { await acceptReciprocal(bearer[1], body.code); res.sendStatus(200); }
+  catch { res.status(400).json({ error: 'authorization_unavailable' }); }
+});
+router.get('/reminders', authMiddleware, (req, res) => { res.json(reminderStatus(req.user!.id)); });
+router.delete('/reminders', authMiddleware, async (req, res) => {
+  await disconnectAmazonReminders(req.user!.id); res.json(reminderStatus(req.user!.id));
+});
+router.post('/reminders/:id/cancel', authMiddleware, (req, res) => {
+  const row = reminderStatus(req.user!.id).reminders.find(r => r.id === req.params.id);
+  try { if (!row?.taskId) throw new Error(); setReminderMode(req.user!.id,row.taskId,'cancel'); res.json(reminderStatus(req.user!.id)); }
+  catch { res.status(409).json({ error: 'Reminder unavailable. Remove it in the Alexa app.' }); }
+});
+
+router.get('/account' , authMiddleware, (req, res) => {
   try {
     const user = verifyAuthToken(req.headers.authorization!.slice(7));
     res.json({ username: user.username });
@@ -130,7 +148,8 @@ router.post('/token', (req, res): void => {
   }
 });
 
-router.delete('/connection', authMiddleware, (req, res) => {
+router.delete('/connection', authMiddleware, async (req, res) => {
+  await disconnectAmazonReminders(req.user!.id);
   db.transaction(() => {
     db.prepare('DELETE FROM alexa_oauth_grants WHERE user_id = ?').run(req.user!.id);
     db.prepare('DELETE FROM alexa_oauth_codes WHERE user_id = ?').run(req.user!.id);

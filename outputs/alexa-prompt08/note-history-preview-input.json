@@ -1,0 +1,100 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "eaeeccb6-cbf5-47df-8ee2-45dbae13df27",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "eaeeccb6-cbf5-47df-8ee2-45dbae13df27",
+      "text": "Task notes for Note limit, personal, Routine, task, due in 3758 weeks and 2 days. By owner, added today. Part 10 of 10. &amp;&lt;b&gt;😀&amp;&lt;b&gt;😀&amp;&lt;b&gt;😀&amp;&lt;b&gt;😀&amp;&lt;b&gt;😀&amp;&lt;b&gt;😀&amp;&lt;b&gt;😀 Say next for the next part or note. Say read the next note to skip to another note. Say previous for the last page. Say repeat to hear this page, add a note to this task to begin a new draft, or back for the task.",
+      "actions": [
+        {
+          "label": "Previous part",
+          "action": "previous",
+          "taskId": ""
+        },
+        {
+          "label": "Read next note",
+          "action": "noteNext",
+          "taskId": ""
+        },
+        {
+          "label": "Add note",
+          "action": "addNote",
+          "taskId": ""
+        },
+        {
+          "label": "Back to task",
+          "action": "back",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel",
+          "action": "cancel",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

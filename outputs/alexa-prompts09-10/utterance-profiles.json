@@ -1,0 +1,243 @@
+{
+  "date": "2026-12-31",
+  "build": 13,
+  "consoleTime": "11:00 AM",
+  "invocation": "jahosi taskwhack",
+  "scope": "Development text profiling only; no backend or microphone test",
+  "profiles": [
+    {
+      "locale": "en-GB",
+      "phrase": "what are my long term goals",
+      "selected": [
+        "ListGoalsIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "tell me about learn spanish",
+      "selected": [
+        "OpenGoalIntent",
+        "taskName:learn Spanish",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "open the second goal",
+      "selected": [
+        "OpenOrdinalGoalIntent",
+        "ordinal:2",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "read this goal checklist",
+      "selected": [
+        "ReadGoalChecklistIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "keep this reminder in sync with the task",
+      "selected": [
+        "SyncReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "remind me for future occurrences too",
+      "selected": [
+        "FutureReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "cancel the reminder for pay bills",
+      "selected": [
+        "CancelReminderIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "cancel this reminder",
+      "selected": [
+        "CancelSelectedReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "reminder status",
+      "selected": [
+        "ReminderStatusIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with goals",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:goals",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with long term goals",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:long-term goals",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with reminder synchronization",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reminder synchronization",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with reminder status",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reminder status",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "what are my long term goals",
+      "selected": [
+        "ListGoalsIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "tell me about learn spanish",
+      "selected": [
+        "OpenGoalIntent",
+        "taskName:learn Spanish",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "open the second goal",
+      "selected": [
+        "OpenOrdinalGoalIntent",
+        "ordinal:2",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "read this goal checklist",
+      "selected": [
+        "ReadGoalChecklistIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "keep this reminder in sync with the task",
+      "selected": [
+        "SyncReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "remind me for future occurrences too",
+      "selected": [
+        "FutureReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "cancel the reminder for pay bills",
+      "selected": [
+        "CancelReminderIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "cancel this reminder",
+      "selected": [
+        "CancelSelectedReminderIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "reminder status",
+      "selected": [
+        "ReminderStatusIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with goals",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:goals",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with long term goals",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:long-term goals",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with reminder synchronization",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reminder synchronization",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with reminder status",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:reminder status",
+        "-"
+      ]
+    }
+  ]
+}

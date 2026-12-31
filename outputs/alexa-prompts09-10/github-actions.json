@@ -1,0 +1,91 @@
+{
+  "checked": "2026-12-31",
+  "scope": "Remote committed HEAD and latest ten runs. Local uncommitted changes have not run remotely.",
+  "latestJob": {
+    "id": 163732733966,
+    "conclusion": "success",
+    "steps": "Installation, project analysis, production build/regression tests, evidence and enforcement all succeeded."
+  },
+  "runs": [
+    {
+      "id": 52887967274,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "3c208e7a84ab0fc43914b200bf200d176435ca6e",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52887967274"
+    },
+    {
+      "id": 52887057428,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "c7f34dce6ee69836b852134b523a9aa3873d435e",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52887057428"
+    },
+    {
+      "id": 52882540996,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "be7a7bf84aa114484b545cfedb0914bb6d77f048",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52882540996"
+    },
+    {
+      "id": 52846846337,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "ce3ff67efd3fb08810811b061c8f17b1d950830e",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52846846337"
+    },
+    {
+      "id": 52826611397,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "736d5c164a4c8f6ca572d67b8335b9b8c70371cc",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52826611397"
+    },
+    {
+      "id": 52818744468,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "198e4055427e28fc803aa8e86927171ca99754d2",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52818744468"
+    },
+    {
+      "id": 52790438037,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "7abd43285b863511e40da78b1a60726b36c3679c",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52790438037"
+    },
+    {
+      "id": 52621121213,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "986cd15bc3d6e7c889c3a2b0df50c6196bf86433",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52621121213"
+    },
+    {
+      "id": 52604115138,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "54af235a5527fe1c055f5b5de1497f6dd2d48f79",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52604115138"
+    },
+    {
+      "id": 52597900671,
+      "name": "Project Analysis and Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "f8ba9a952e4f490c2ae26592b844176ce188317b",
+      "url": "https://github.com/jamesjhs/TaskIt/actions/runs/52597900671"
+    }
+  ]
+}

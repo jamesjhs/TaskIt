@@ -1,3 +1,4 @@
+import { installAlexaReminderSchema } from './services/alexa-reminder-schema';
 import Database from 'better-sqlite3-multiple-ciphers';
 import path from 'path';
 import { randomUUID } from 'crypto';
@@ -354,6 +355,8 @@ db.exec(`
     FOREIGN KEY (task_id) REFERENCES tasks(id),
     FOREIGN KEY (completed_by) REFERENCES users(id)
   );
+
+  CREATE INDEX IF NOT EXISTS task_notes_task_time ON task_notes(task_id, created_at, id);
 
   -- Sporadic Tasks: audit trail for task history and completion tracking
   CREATE TABLE IF NOT EXISTS task_history (
@@ -801,5 +804,12 @@ db.exec(`
     result TEXT, expires_at INTEGER NOT NULL
   );
 `);
+
+// New Amazon credentials are separate from TaskWhack's account-linking client.
+for (const column of ['amazon_client_id', 'amazon_client_secret']) {
+  const columns = db.prepare('PRAGMA table_info(alexa_settings)').all() as { name: string }[];
+  if (!columns.some(c => c.name === column)) db.exec(`ALTER TABLE alexa_settings ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+}
+installAlexaReminderSchema(db);
 
 export default db;

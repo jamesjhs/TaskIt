@@ -646,6 +646,154 @@
             "read the recent history",
             "read this sporadic history"
           ]
+        },
+        {
+          "name": "ReadNotesIntent",
+          "samples": [
+            "read the notes for {taskName}",
+            "read notes for {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ReadSelectedNotesIntent",
+          "samples": [
+            "read the notes",
+            "read these notes",
+            "show task notes"
+          ]
+        },
+        {
+          "name": "ReadNextNoteIntent",
+          "samples": [
+            "read the next note",
+            "next note"
+          ]
+        },
+        {
+          "name": "AddNoteIntent",
+          "samples": [
+            "add a note to {taskName}",
+            "append a note to {taskName}"
+          ],
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "AddSelectedNoteIntent",
+          "samples": [
+            "add a note to this task",
+            "add another note",
+            "add a task note"
+          ]
+        },
+        {
+          "name": "CaptureNoteIntent",
+          "samples": [
+            "note {noteText}"
+          ],
+          "slots": [
+            {
+              "name": "noteText",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ReviseNoteIntent",
+          "samples": [
+            "change the draft note",
+            "replace the draft note text"
+          ]
+        },
+        {
+          "name": "ListGoalsIntent",
+          "samples": [
+            "what are my long term goals",
+            "list my goals",
+            "show my long term goals"
+          ]
+        },
+        {
+          "name": "OpenGoalIntent",
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "tell me about {taskName}",
+            "open goal {taskName}"
+          ]
+        },
+        {
+          "name": "OpenOrdinalGoalIntent",
+          "slots": [
+            {
+              "name": "ordinal",
+              "type": "AMAZON.Ordinal"
+            }
+          ],
+          "samples": [
+            "open the {ordinal} goal"
+          ]
+        },
+        {
+          "name": "ReadGoalChecklistIntent",
+          "samples": [
+            "read this goal checklist",
+            "show the goal checklist"
+          ]
+        },
+        {
+          "name": "SyncReminderIntent",
+          "samples": [
+            "keep this reminder in sync with the task",
+            "keep this reminder in sync"
+          ]
+        },
+        {
+          "name": "FutureReminderIntent",
+          "samples": [
+            "remind me for future occurrences too",
+            "remember reminders for future occurrences"
+          ]
+        },
+        {
+          "name": "CancelReminderIntent",
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cancel the reminder for {taskName}"
+          ]
+        },
+        {
+          "name": "CancelSelectedReminderIntent",
+          "samples": [
+            "cancel this reminder"
+          ]
+        },
+        {
+          "name": "ReminderStatusIntent",
+          "samples": [
+            "reminder status",
+            "check my reminder status",
+            "show reminder synchronization"
+          ]
         }
       ],
       "types": [
@@ -696,7 +844,9 @@
                   "task lists",
                   "finding tasks",
                   "sporadic tasks",
-                  "sporadic history"
+                  "sporadic history",
+                  "goals",
+                  "long term goals"
                 ]
               }
             },
@@ -714,7 +864,11 @@
                 "value": "checklists",
                 "synonyms": [
                   "subtasks",
-                  "checklist items"
+                  "checklist items",
+                  "notes",
+                  "task notes",
+                  "adding notes",
+                  "reading notes"
                 ]
               }
             },
@@ -745,7 +899,9 @@
                   "alexa reminders",
                   "due dates",
                   "rescheduling",
-                  "deferring tasks"
+                  "deferring tasks",
+                  "reminder synchronization",
+                  "reminder status"
                 ]
               }
             }

@@ -1,0 +1,21 @@
+{
+  "scope": "Isolated encrypted database and mocked provider interleavings",
+  "observations": [
+    {
+      "name": "I cancel while a background read discovers an older manual edit",
+      "result": "passed"
+    },
+    {
+      "name": "I change the date again while Amazon rejects the older update",
+      "result": "passed"
+    },
+    {
+      "name": "I disconnect while a reminder is being created",
+      "result": "passed"
+    },
+    {
+      "name": "I move the task while reminder creation is in flight",
+      "result": "passed"
+    }
+  ]
+}

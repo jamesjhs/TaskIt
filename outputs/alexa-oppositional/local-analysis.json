@@ -1,0 +1,23 @@
+[
+  {
+    "name": "security",
+    "status": "passed",
+    "detail": "npm audit reported 0 dependency vulnerabilities.",
+    "blocking": false
+  },
+  {
+    "name": "dependencies",
+    "status": "findings",
+    "detail": "14 packages have newer versions; this is advisory."
+  },
+  {
+    "name": "ux",
+    "status": "passed",
+    "detail": "Static HTML presence checks only. Checked attributes are present. This does not establish WCAG compliance or usability."
+  },
+  {
+    "name": "workflows",
+    "status": "passed",
+    "detail": "Workflow file inventory: copilot-setup-steps.yml, deep-dive-analysis.yml. Workflow execution and deployment behavior were not evaluated by this inventory."
+  }
+]

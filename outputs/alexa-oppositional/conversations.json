@@ -1,0 +1,195 @@
+{
+  "scope": "Isolated real SDK conversations; mocked Amazon; no device or deployment claim",
+  "observations": [
+    {
+      "locale": "en-GB",
+      "name": "I change my mind from creating to an unavailable completion",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I request an out-of-range completion while another completion waits",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I correct the reminder time before confirming",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I give an invalid replacement time then say yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I ask for help on an empty goal checklist",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I ask for help on a completed goal item",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I ask help, then repeat, while setting a reminder",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I switch away from a note draft into the wrong goal command",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I listen to help and try an old note-confirm button",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I stop in a draft and return with yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "The selected task is changed while I read help",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I repeat after reopening a completed goal",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I correct the new task name and date in the final review",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I try another command from help, then repeat and yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I use one ordinary task from list through start, dates, checklist, notes and recurrence",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I record two genuine sporadic completions and inspect history",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "The reminder is replaced while I listen to cancellation help",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I reject an invalid title correction, then choose no deadline and no repeat",
+      "result": "passed"
+    },
+    {
+      "locale": "en-GB",
+      "name": "I have no available goals and ask what to do next",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I change my mind from creating to an unavailable completion",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I request an out-of-range completion while another completion waits",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I correct the reminder time before confirming",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I give an invalid replacement time then say yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I ask for help on an empty goal checklist",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I ask for help on a completed goal item",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I ask help, then repeat, while setting a reminder",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I switch away from a note draft into the wrong goal command",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I listen to help and try an old note-confirm button",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I stop in a draft and return with yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "The selected task is changed while I read help",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I repeat after reopening a completed goal",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I correct the new task name and date in the final review",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I try another command from help, then repeat and yes",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I use one ordinary task from list through start, dates, checklist, notes and recurrence",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I record two genuine sporadic completions and inspect history",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "The reminder is replaced while I listen to cancellation help",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I reject an invalid title correction, then choose no deadline and no repeat",
+      "result": "passed"
+    },
+    {
+      "locale": "en-US",
+      "name": "I have no available goals and ask what to do next",
+      "result": "passed"
+    }
+  ]
+}

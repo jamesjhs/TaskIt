@@ -1,3 +1,4 @@
+import { disconnectAmazonReminders } from '../services/alexa-reminders';
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -246,9 +247,10 @@ router.patch('/me/password', (req: Request, res: Response): void => {
   res.json({ message: 'Password updated successfully' });
 });
 
-router.delete('/me', (req: Request, res: Response): void => {
+router.delete('/me', async (req: Request, res: Response): Promise<void> => {
   const userId = req.user!.id;
 
+  await disconnectAmazonReminders(userId);
   // Delete all user data in dependency order
   const deleteInOrder = db.transaction(() => {
     db.prepare('DELETE FROM task_reminders_sent WHERE task_id IN (SELECT id FROM tasks WHERE created_by = ?)').run(userId);
@@ -293,7 +295,7 @@ router.delete('/me', (req: Request, res: Response): void => {
   });
 
   deleteInOrder();
-  res.json({ message: 'Your account and all associated data have been permanently deleted.' });
+  res.json({ message: 'Your account and all associated data have been permanently deleted. Remove any remaining Alexa reminders in the Alexa app if permission was unavailable.' });
 });
 
 router.get('/me/alerts', (req: Request, res: Response): void => {

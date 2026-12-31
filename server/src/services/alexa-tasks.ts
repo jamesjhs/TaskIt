@@ -5,7 +5,7 @@ import { hasTaskAccess } from './task-access';
 import { readTaskSubtasks } from './task-operations';
 
 export interface AlexaTask {
-  id: string; title: string; due_date: number | null; recur_interval: number | null; recur_unit: string | null;
+  id: string; title: string; details: string | null; due_date: number | null; recur_interval: number | null; recur_unit: string | null;
   group_id: string | null; group_name: string | null; type_name: string; type_id: string;
   created_by: string; updated_at: number; status: string; archived: number;
   original_due_date: number | null; last_completed_at: number | null; sporadic_history_count: number;
@@ -17,7 +17,7 @@ export interface TaskDraft {
   interval: number | null; unit: string | null; subtasks: string[];
 }
 
-const taskSelectionQuery = `SELECT t.id, t.title, t.due_date, t.recur_interval, t.recur_unit,
+const taskSelectionQuery = `SELECT t.id, t.title, t.details, t.due_date, t.recur_interval, t.recur_unit,
   t.group_id, g.name AS group_name, tt.name AS type_name, t.type_id, t.created_by,
   t.original_due_date, t.last_completed_at,
   CASE WHEN t.is_sporadic = 1 THEN (SELECT COUNT(*) FROM task_history WHERE task_id = t.id AND action = 'completed_sporadic') ELSE 0 END AS sporadic_history_count,

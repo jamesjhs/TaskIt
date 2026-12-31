@@ -10,6 +10,32 @@ export class TaskOperationError extends Error {
 }
 const ALLOWED_STATUSES = new Set(['not_started', 'started', 'complete']);
 const ALLOWED_START_LIMITS = new Set([5, 10, 15, 60]);
+export interface TaskNote { id: string; note: string; created_at: number; username: string }
+
+// Bounded cursor read for voice/touch. Web's existing full-history response is
+// unchanged. IDs are scoped to this parent before deriving a cursor.
+export function readTaskNotePage(userId: string, taskId: string, noteId?: string,
+    direction: 'current' | 'first' | 'next' | 'previous' = 'current') {
+  return db.transaction(() => {
+    const task = db.prepare('SELECT id, created_by, group_id FROM tasks WHERE id = ?').get(taskId) as
+      { id: string; created_by: string; group_id: string | null } | undefined;
+    if (!task || !hasTaskAccess(task, userId)) throw new TaskOperationError(404, 'Task unavailable');
+    const reference = noteId ? db.prepare('SELECT id, created_at FROM task_notes WHERE task_id = ? AND id = ?')
+      .get(taskId, noteId) as { id: string; created_at: number } | undefined : undefined;
+    if (noteId && !reference) throw new TaskOperationError(409, 'Notes changed');
+    const adjacent = reference && (direction === 'next' || direction === 'previous');
+    const operator = direction === 'previous' ? '<' : '>';
+    const order = direction === 'previous' ? 'DESC' : 'ASC';
+    const where = adjacent ? `AND (tn.created_at, tn.id) ${operator} (?, ?)` : reference && direction !== 'first' ? 'AND tn.id = ?' : '';
+    const values = adjacent ? [reference!.created_at, reference!.id] : reference && direction !== 'first' ? [reference.id] : [];
+    const note = db.prepare(`SELECT tn.id, tn.note, tn.created_at, u.username FROM task_notes tn
+      JOIN users u ON u.id = tn.user_id WHERE tn.task_id = ? ${where}
+      ORDER BY tn.created_at ${order}, tn.id ${order} LIMIT 1`).get(taskId, ...values) as TaskNote | undefined;
+    const exists = (op: '<' | '>') => !!note && !!db.prepare(`SELECT 1 FROM task_notes
+      WHERE task_id = ? AND (created_at, id) ${op} (?, ?) LIMIT 1`).get(taskId, note.created_at, note.id);
+    return { note, hasPrevious: exists('<'), hasNext: exists('>') };
+  })();
+}
 function formatDueDate(ms: number | null | undefined): string {
   return ms == null ? '(no date)' : new Date(ms).toISOString().split('T')[0];
 }
@@ -432,4 +458,25 @@ export function readSporadicHistory(userId: string, taskId: string) {
   if (!task || !task.is_sporadic || task.archived || !hasTaskAccess(task, userId)) throw new TaskOperationError(404, 'Task unavailable');
   return db.prepare("SELECT id, timestamp FROM task_history WHERE task_id = ? AND action = 'completed_sporadic' ORDER BY timestamp DESC, id DESC LIMIT 30")
     .all(taskId) as Array<{ id: string; timestamp: number }>;
+}
+
+// Matches the website: all non-archived goals, including complete goals, oldest first.
+export function readLongTermGoals(userId: string) {
+  return db.prepare(`
+    SELECT t.*, tt.name AS type_name,
+      u.username AS created_by_username,
+      g.name AS group_name
+    FROM tasks t
+    JOIN task_types tt ON tt.id = t.type_id
+    JOIN users u ON u.id = t.created_by
+    LEFT JOIN groups g ON g.id = t.group_id
+    WHERE t.is_long_term_goal = 1 AND t.archived = 0
+      AND (
+        t.created_by = ?
+        OR (t.group_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
+        ))
+      )
+    ORDER BY t.created_at ASC
+  `).all(userId, userId) as Array<Record<string, unknown>>;
 }

@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 2.1.7**
+**Version 2.3.1**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -614,7 +614,9 @@ The existing `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` an
 
 Alexa date changes (Prompt 06) use the shared `deferTask` operation and account/session-owned date drafts/pending confirmations. Account zone/local day, current access and a task revision including original date/recurrence/timer state are checked again immediately before commit. `alexa-rescheduling.ts` provides calendar-day calculations, strict single-day resolution and preservation of local due-time seconds/milliseconds through the existing DST conversion. Both details and the saved filtered list are rebuilt after a save; audit notes and recurrence anchors remain under the existing operation. No Amazon reminder is updated.
 
-Alexa sporadic tasks (Prompt 07) use the new shared `readSporadicTasks` (the web query/order is unchanged), bounded authorized `readSporadicHistory` (supported by `task_history_task_action_time` on task/action/timestamp/id), and existing `completeSporadicTask` for repeatable completion effects. Task revisions include `last_completed_at` and `completed_sporadic` event count so simultaneous actions against one revision cannot both reward; a new confirmed action after a completion remains legitimate. Dialogue state includes a separate sporadic detail/history view with stable event snapshots and bounded paging. The current invocation is `jahosi taskwhack`; both English models include date/sporadic intents. Background reminder sync, notes and goals remain outside these prompts.
+Alexa sporadic tasks (Prompt 07) use the new shared `readSporadicTasks` (the web query/order is unchanged), bounded authorized `readSporadicHistory` (supported by `task_history_task_action_time` on task/action/timestamp/id), and existing `completeSporadicTask` for repeatable completion effects. Task revisions include `last_completed_at` and `completed_sporadic` event count so simultaneous actions against one revision cannot both reward; a new confirmed action after a completion remains legitimate. Dialogue state includes a separate sporadic detail/history view with stable event snapshots and bounded paging. The current invocation is `jahosi taskwhack`; both English models include date/sporadic intents. Those historical Prompts 06/07 did not include goal browsing or background reconciliation; current 2.2.1 additions are documented below.
+
+Alexa task notes (Prompt 08) use shared `readTaskNotePage` and `appendTaskNote`. The web retains its full-history response and 5,000-character validation; Alexa additions use a documented 300 UTF-16-unit limit with full escaped preview and explicit confirmation. Invalid, oversized or ambiguous dictation disarms prior confirmation. Author, timestamp and achievements remain in the shared transaction. `task_notes_task_time` supports one-note queries ordered by `(created_at,id)`; fixed cursor directions avoid loading an entire history. Long notes split losslessly into bounded escaped-SSML fragments (1,100-character content budget), with Next/Previous/Repeat/Back and a distinct next-note skip. Legacy XML-invalid characters become replacement characters for presentation only; new voice drafts reject invalid XML characters. Account/session state stores the cursor, part and note-content revision; reads/resume and confirmations recheck target access/revision, and changed/deleted notes invalidate stale views. Request claims, consumed pending actions and presentation tokens prevent retries. Notes are separate from descriptions and require explicit reading. Notes/Add note, scrolling and confirmation share voice operations on authorised ordinary, closed, sporadic and goal parents without reopening them. Six-topic help includes note examples and aliases. Shared-device disclosure and temporary draft/spoken-content retention are documented.
 
 Alexa ordinary-task start uses the shared `changeTaskStatus` / `transitionTaskStatus` operations. Named, stable current-page ordinal and selected-task flows create an account/session-bound `startTask` pending action and require confirmation. Exact optional limits are 5, 10, 15 or 60 minutes. Immediate account/access/revision checks and retry claims guard each write. Already started targets retain their clock/limit, including concurrent web starts; Alexa does not reopen closed tasks or start dedicated task categories. Task reads and revision snapshots include `started_at` and `time_limit_expires_at`; Echo Show details render their persisted status, duration and expiry state. No Amazon timer or new permission is involved. See [Prompt 05 validation](outputs/alexa-prompt05/validation.md) for local tests, successful combined development build 10 and GB/US text profiling; backend deployment/device acceptance remain outstanding.
 
@@ -677,6 +679,22 @@ Indexed by `(game_id, score DESC, created_at ASC)` so public top-score reads are
 | `user_id` | TEXT NOT NULL | FK → users.id |
 | `sent_at` | INTEGER NOT NULL | Unix ms when the user's push reminder was delivered |
 | PK | (`task_id`, `reminder_type`, `user_id`) | Prevents duplicate per-user push sends |
+
+### Alexa conversational verification (2.3.1)
+
+A central command boundary withdraws incompatible pending actions/drafts while retaining only validated selection/navigation context. It runs even when a new command fails. Supported draft corrections create fresh confirmations; no-deadline/no-recurrence answers explicitly clear prior values. Reminder-time correction disarms the former time before validation; Repeat/Resume reconstruct the current reminder proposal from validated server state instead of potentially overwritten last speech. Goal Help handles completed read-only checklist items and empty goal/checklist views without suggesting unsupported writes. Reminder-management confirmations bind to the tracked link ID and version as well as task revision.
+
+The reminder worker rechecks its version immediately after token refresh/GET and before recording failures; stale outcomes cannot disable newer cancellation work or delay a newer date job. A create response revalidates task/access/account/connection before reporting success. Known stale provider IDs are retained and cancelled through queued work when possible, otherwise reported as manual cleanup. No stale create is automatically repeated. Two adversarial suites cover user conversations and controlled provider interleavings. Read `outputs/alexa-oppositional/validation.md` for actual local results and remaining deployment/device gates.
+
+### Alexa goals and reminder reconciliation (2.2.1)
+
+`readLongTermGoals` extracts the website query unchanged: non-archived goals, including completed goals, ordered by creation; creator or currently assigned group member only. Alexa has dedicated goal choices/detail state, description parts and explicit checklist/note reads. Goal description changes are included in the hashed selection revision. Goal browse/detail/checklist controls do not offer mutations or fabricated progress fields.
+
+`alexa-reminder-schema.ts` installs encrypted-user-credential, tracked-link and durable-job tables. Links store provider ID, local time/zone, region/locale, opt-in/future scope, predecessor occurrence, applied/sent fingerprints, version, event timestamp and visible result/reason. Task/access/account SQLite triggers enqueue atomically; shared `spawnNextOccurrence` carries only explicit future preferences to the actual new ID. `alexa-reminders.ts` exchanges reciprocal codes through the fixed LWA endpoint, encrypts credentials with AES-256-GCM using the existing DB protection key and refreshes them without storing envelope API tokens. Global Amazon skill credentials remain under existing DB-managed Alexa settings; normal reads omit secrets.
+
+A startup/30-second worker claims per-link leases, reads current task/access state, GETs the captured provider ID and checks versions before PUT/DELETE. Manual edits pause sync; deletion disables future scope. Sent fingerprints reconcile successful timed-out PUTs; unknown create outcomes block blind retry. Past/nonexistent saved wall times are unschedulable. Backoff stops after six failures; authorization failures need relinking. Local task success is distinct from remote status. Profile/voice/APL provide inspect/cancel/disable. Unlink/account deletion attempts cancellation first; remaining reminders require manual cleanup after credentials disappear. Existing request signature/timestamp/skill verification is preserved for lifecycle requests, including sessionless events.
+
+The provider disallows out-of-session creation. Each opted-in next occurrence stays `needs_session` until an explicit new Alexa request creates its reminder; no background POST or repeating-provider-schedule workaround is used. Full design, provider references and undeployed reciprocal/event setup are in [reminder synchronization](docs/alexa-reminder-synchronization.md). Current local build/test/model evidence is in `outputs/alexa-prompts09-10/validation.md`.
 
 #### `task_notes`
 | Column | Type | Notes |
@@ -1581,7 +1599,7 @@ For unauthenticated users, the top of the file renders the public marketing / la
 
 #### Task layout (1.27.2)
 
-Significantly Overdue defaults to `aria-expanded="true"` and a visible list, while the whole section remains hidden if empty. DOM order below it is the main task grid, add-task action, Sporadic Tasks, then Long-term Goals. Sporadic Tasks has 24px top spacing. Closed sporadic-style drawers use 15px symmetric block padding; closed far-future drawers use 5px block padding, reducing each previous total height by 5px while keeping contents centred. The guide control has equal 36px dimensions and a 50% border radius.
+Significantly Overdue defaults to `aria-expanded="true"` and a visible list, while the whole section remains hidden if empty. DOM order below it is the main task grid, add-task action, Sporadic Tasks, then Long-term Goals. Sporadic Tasks has 24px top spacing and defaults to `aria-expanded="true"`, a down arrow and a visible flex list; the existing heading toggle still collapses/reopens it. Closed sporadic-style drawers use 15px symmetric block padding; closed far-future drawers use 5px block padding, reducing each previous total height by 5px while keeping contents centred. The guide control has equal 36px dimensions and a 50% border radius.
 
 Friend-removal coverage is in `scripts/test-friend-removal.js`: friends-only inline links, safe names, Cancel, explicit confirmation, duplicate clicks, in-flight controls, retryable failures, account changes and expired sessions. It is included automatically in `npm test`.
 
@@ -2355,7 +2373,7 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v2.1.7*
+*End of Technical Reference Manual — TaskIt! v2.3.1*
 
 
 

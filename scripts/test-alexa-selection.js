@@ -13,7 +13,7 @@ const reminders = [];
 const skill = createAlexaSkill(appId, async (url, options) => {
   if (url.endsWith('/settings/System.timeZone')) return { ok: true, json: async () => 'Europe/London' };
   reminders.push(JSON.parse(options.body));
-  return { ok: true, status: 201 };
+  return { ok: true, status: 201, json: async () => ({ alertToken: 'mock-alert-' + reminders.length }) };
 });
 const draft = { date: '2099-01-10', timeZone: 'Europe/London', interval: null, unit: null, subtasks: [] };
 const task = (title, user = 'owner', extra = {}) => saveAlexaTask(user, { ...draft, title, ...extra });

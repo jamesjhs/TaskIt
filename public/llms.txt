@@ -1,6 +1,6 @@
 # __BRAND_NAME__
 
-Current release: 2.1.7.
+Current release: 2.3.1.
 
 __BRAND_NAME__ is a free, open-source, self-hosted task manager for individuals, households, and small teams.
 

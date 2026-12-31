@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-31",
+  "scope": "Existing development build 13; 80 intents unchanged; single-turn text recognition only",
+  "invocation": "jahosi taskwhack",
+  "profiles": [
+    {
+      "locale": "en-US",
+      "phrase": "at ten a m",
+      "selected": [
+        "ReminderTimeIntent",
+        "time:10:00",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "called water plants",
+      "selected": [
+        "CaptureTextIntent",
+        "title:water plants",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "due tomorrow",
+      "selected": [
+        "DueDateIntent",
+        "date:2027-01-01",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "repeat every two weeks",
+      "selected": [
+        "RecurrenceIntent",
+        "unit:weeks interval:2",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "at ten a m",
+      "selected": [
+        "ReminderTimeIntent",
+        "time:10:00",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "called water plants",
+      "selected": [
+        "CaptureTextIntent",
+        "title:water plants",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "due tomorrow",
+      "selected": [
+        "DueDateIntent",
+        "date:2027-01-01",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "repeat every two weeks",
+      "selected": [
+        "RecurrenceIntent",
+        "unit:weeks interval:2",
+        "-"
+      ]
+    }
+  ]
+}

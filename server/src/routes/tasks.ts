@@ -1,3 +1,4 @@
+import { readLongTermGoals } from '../services/task-operations';
 import { hasTaskAccess, isGroupTaskAssignee } from '../services/task-access';
 import { TaskOperationError, readSporadicTasks, readTaskNotes, appendTaskNote, readTaskSubtasks, appendTaskSubtask, updateTaskSubtask, completeSporadicTask, deferTask, changeTaskStatus } from '../services/task-operations';
 import { Router, Request, Response } from 'express';
@@ -595,23 +596,7 @@ router.patch('/:id/sporadic-last-done', (req: Request, res: Response): void => {
 router.get('/long-term-goals', (req: Request, res: Response): void => {
   const userId = req.user!.id;
 
-  const goals = db.prepare(`
-    SELECT t.*, tt.name AS type_name,
-      u.username AS created_by_username,
-      g.name AS group_name
-    FROM tasks t
-    JOIN task_types tt ON tt.id = t.type_id
-    JOIN users u ON u.id = t.created_by
-    LEFT JOIN groups g ON g.id = t.group_id
-    WHERE t.is_long_term_goal = 1 AND t.archived = 0
-      AND (
-        t.created_by = ?
-        OR (t.group_id IS NOT NULL AND EXISTS (
-          SELECT 1 FROM task_assignees ta JOIN group_members gm ON gm.user_id = ta.user_id WHERE ta.task_id = t.id AND ta.user_id = ? AND gm.group_id = t.group_id
-        ))
-      )
-    ORDER BY t.created_at ASC
-  `).all(userId, userId) as Array<Record<string, unknown>>;
+  const goals = readLongTermGoals(userId);
 
   // Fetch assignees for all goals in a single query
   const goalIds = goals.map((g) => g.id as string);

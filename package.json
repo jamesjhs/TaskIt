@@ -1,6 +1,6 @@
 {
   "name": "taskit",
-  "version": "2.1.7",
+  "version": "2.3.1",
   "private": true,
   "description": "TaskIt! task management application",
   "workspaces": [

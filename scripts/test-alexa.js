@@ -241,7 +241,8 @@ async function main() {
   await skill.invoke(touchConfirm);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tasks WHERE title = 'Touch <safe> & task'").get().n, 1);
 
-  await invoke('SetReminderIntent', { taskName: 'Pay bills' }); await invoke('ReminderTimeIntent', { time: '09:00' });
+  saveAlexaTask('owner', { ...draft, title: 'Uncertain reminder task' });
+  await invoke('SetReminderIntent', { taskName: 'Uncertain reminder task' }); await invoke('ReminderTimeIntent', { time: '09:00' });
   let uncertainCalls = 0;
   const uncertainSkill = createAlexaSkill(alexaSettings.skillId, async () => {
     uncertainCalls++; throw new Error('Mock timeout after remote acceptance');

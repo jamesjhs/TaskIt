@@ -92,7 +92,7 @@ async function main() {
       result = await invoke('DueDateIntent', { date: targetDay }, { screen: true });
       assert.match(speech(result), /2099-01-10 at 14:25:30/); assert.match(speech(result), /2099-02-15 at 14:25:30/);
       if (mode === 'touch') writePreview('date-confirmation-preview-input', result);
-      assert.match(speech(result), /Europe\/London/); assert.match(speech(result), /reminders will not follow/);
+      assert.match(speech(result), /Europe\/London/); assert.match(speech(result), /reminders are queued separately/);
       assert.equal(row(id).due_date, original); assert.equal(noteCount(id), 0);
       const event = mode === 'touch' ? touch(screen(result), 'confirm') : envelope('AMAZON.YesIntent');
       result = await skill.invoke(event); attrs = storedAttributes(); assert.match(speech(result), /Due date updated/);

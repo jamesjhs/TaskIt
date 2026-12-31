@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 2.1.7** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.3.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -138,7 +138,7 @@ Sporadic tasks are **maintenance tasks with no fixed schedule** — things you d
 The form opens with Sporadic Task already selected. Due date and recurrence controls are hidden for this task type.
 
 **How they work:**
-- Sporadic tasks appear below the main task list, directly above **Long-term Goals**, with 24px of space above the drawer. The drawer is always available and starts collapsed.
+- Sporadic tasks appear below the main task list, directly above **Long-term Goals**, with 24px of space above the drawer. The drawer is always available and starts expanded; click its header to collapse or reopen it.
 - The section shows **(0)** when you have no sporadic tasks, so it's always easy to find.
 - Cards in this section use the same vertical spacing as regular task sections, including tasks due more than two weeks from now.
 - Each card shows how long ago the task was last completed (e.g. *3 months ago (15/04/2026)*) or *Never* if it hasn't been done yet. Cards overdue (90+ days) are highlighted.
@@ -559,7 +559,7 @@ Launch the skill with **“Alexa, open Jahosi taskwhack”**. The invocation nam
 
 For an outstanding ordinary task, open it and say **“change this due date”**, then **“due tomorrow”** or another specific day. Matching named tasks also support **“move pay bills to Friday”**, **“defer water plants by two days”** and **“remove the due date from plan the week”**. Deferrals ask **“from today”** or **“from the due date”**; a current date is required for the latter. Whole intervals of 1–365 days are supported. A bare weekday means its next occurrence including today; date ranges prompt for a specific day. For titles containing “to” or “by”, select the task from a list and give the date separately.
 
-Check the exact old/new date, time and time zone before saying yes or tapping Save due-date change. No cancels. Echo Show also offers Tomorrow and Remove due date. A move preserves stored local time, recurrence and the original recurrence anchor; setting a previously absent date uses local midnight, and removing it removes its time. Nonexistent DST times are rejected; autumn ambiguities use the earlier occurrence with the offset shown in the confirmation. Stale dates, time zones, permissions or records require a fresh request. Details and the filtered Back list refresh after saving. Existing Alexa reminders remain unchanged.
+Check the exact old/new date, time and time zone before saying yes or tapping Save due-date change. No cancels. Echo Show also offers Tomorrow and Remove due date. A move preserves stored local time, recurrence and the original recurrence anchor; setting a previously absent date uses local midnight, and removing it removes its time. Nonexistent DST times are rejected; autumn ambiguities use the earlier occurrence with the offset shown in the confirmation. Stale dates, time zones, permissions or records require a fresh request. Details and the filtered Back list refresh after saving. Opted-in reminder reconciliation is queued separately; use reminder status for the Amazon result.
 
 Say **“list my sporadic tasks”**, then choose one; these are separate from ordinary tasks and use the website's ordering. If a matching sporadic task exists, **“when did I last clean the filter?”** reads its last-done information and **“read the recent history for clean the filter”** reads saved completions. No saved completion means **“not recorded yet”**. History is bounded to thirty recent events in pages of three, with relative calendar dates and local times; use Next, Previous, Repeat and Back for available pages.
 
@@ -568,6 +568,32 @@ Say **“mark clean the filter done”** or, on a selected sporadic task, **“m
 These local backend additions require deployment before end-to-end device acceptance. See [Alexa integration validation](docs/alexa-integration.md) for separate model-build and device delivery evidence.
 
 ---
+
+## Alexa task notes
+
+Say **“read the notes for pay bills”**, or open a task and say **“read the notes”** or tap Notes. These are progress notes, separate from the task description. Notes are read oldest first with author and relative date. Next reads the next part of a long note, then the following note; **“read the next note”** skips to the next note. Previous moves back, Repeat repeats the current part, and Back returns to the task. Echo Show provides scrolling and available navigation controls. Empty notes are stated explicitly.
+
+Say **“add a note to pay bills”**, or **“add a note to this task”** on a selected task. Then say **“note the electricity payment has been made”**. Alexa reads/shows the full draft; say yes or tap Append note to save that exact text, no to discard, or **“note”** followed by replacement text. **“Change the draft note”** clears the draft for fresh dictation. Voice additions allow 300 characters (UTF-16 units; some emoji count twice). Use the website for up to 5,000. Oversize or unclear input saves nothing; text is never silently truncated.
+
+Existing notes, description and task status stay unchanged. Author/time and normal achievements use the website operation. Notes may be explicitly read/appended on an authorised completed, archived, sporadic or goal task without reopening it; goal browsing is read-only; goal completion still requires the website. Changed or inaccessible targets require fresh selection. General-guide Help suspends confirmation: resume before confirming. Use **“help me with notes”**, **“task notes”**, **“adding notes”** or **“reading notes”** through the help-topic command.
+
+Note bodies are not read automatically in launch, lists or ordinary details. Explicit reading and draft previews send content to Amazon and can expose text, author and dates to anyone near a shared device. Do not dictate sensitive information. These backend additions require deployment and device acceptance separately.
+
+## Alexa goals and reminder synchronization
+
+Say **“what are my long term goals”**, then choose a number on that page, such as **“open the second goal”** when there are at least two. **“Tell me about learn Spanish”** opens that accessible goal if it exists. This separate view matches the website: non-archived goals, including completed goals, oldest first. It reads stored descriptions in bounded parts. Next, Previous, Repeat and Back navigate. **“Read this goal checklist”** or **“read the notes”** explicitly opens the corresponding content; ordinary goal lists do not read those bodies. Goal creation/completion/editing still needs the website. Nearby people may hear descriptions, author/date and notes on a shared device.
+
+After explicitly setting a tracked reminder for a task with a due date and a future time on that day, say **“keep this reminder in sync with the task”**. Check its saved local time/time zone and confirm yes; no discards. This is opt-in per reminder and requires separate Amazon background authorization, administrator setup, reminder permission and account relinking. **“Reminder status”** explains setup and pending/failed results. The saved task is independent of Amazon's result. Due-date changes retain the selected reminder wall-clock time/time zone; nonexistent or past times are reported rather than silently moved. Completion/archive/deletion/access loss cancels an opted-in skill reminder. Other skills' and directly created Alexa reminders are untouched.
+
+**“Remind me for future occurrences too”** saves a confirmed preference, but Amazon prohibits creating a reminder in the background. Each new TaskWhack recurrence is therefore shown as **needs session** until you open Alexa and explicitly set its reminder. This is not automatic recurring-reminder creation. **“Cancel the reminder for pay bills”** requests cancellation if that accessible task has a tracked reminder; **“cancel this reminder”** works on a selected task. Confirm before cancellation. Use Profile → Manage Alexa connection to inspect status, cancel individual reminders or disable synchronization. Disabling/disconnecting first attempts cancellation, then removes Amazon credentials; if access was revoked or cancellation was not confirmed, remove remaining reminders in the Alexa app. A manual Alexa edit pauses synchronization, and a deleted reminder is never silently recreated. An uncertain creation is blocked from automatic retries; check the Alexa app before further action.
+
+These features are locally implemented. Backend deployment, reciprocal authorization, lifecycle subscriptions and dedicated-account device testing are separate delivery steps. Ask **“help me with goals”** or **“help me with reminder synchronization”** for guidance.
+
+## Correcting an Alexa review
+
+Before confirming a new task, **“called water plants”** changes its name, **“due tomorrow”** changes its day, and **“repeat every two weeks”** changes its repeat rule. Alexa reads a fresh review each time. A rejected correction discards the old confirmation. If the questions restart, no for no deadline and no for no recurrence clear those older choices.
+
+Before confirming a reminder, **“at ten A M”** replaces the proposed time. Review the new date/time/zone and confirm again; an old screen cannot save the earlier time. Repeat reconstructs the actual confirmation even after Help or a stale-screen error. A different concrete command withdraws the older proposal even if the new request cannot find a task. Stop/Cancel discards pending work. General Help still requires Resume before any held write can be confirmed.
 
 ## ❓ Common Questions
 
@@ -591,7 +617,7 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v2.1.7 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v2.3.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
 
 ### Terms of Use
 

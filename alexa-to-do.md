@@ -1,6 +1,6 @@
 # TaskWhack Alexa implementation prompts
 
-These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. Prompts 00–07 and the cross-cutting improvements below are implemented locally; Prompts 08–10 remain planned work. Prompts 06/07 development-console updates and text profiling were completed on 31 December 2026. The current invocation is “Jahosi taskwhack”. Use the sequence below, combining the shared instructions and friendly-command requirements with the selected prompt. Record implementation, development-console validation and deployed/device acceptance separately.
+These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. Prompts 00–09 and supported Prompt 10 reconciliation are implemented locally. Automatic future-occurrence reminder creation is blocked by Amazon's prohibition on out-of-session creates; new occurrences require a fresh Alexa interaction. Prompts 09/10 development-model updates and text profiling were completed on 31 December 2026. The current invocation is “Jahosi taskwhack”. Use the sequence below, combining the shared instructions and friendly-command requirements with the selected prompt. Record implementation, development-console validation and deployed/device acceptance separately.
 
 ## Current progress — verified 31 December 2026
 
@@ -8,18 +8,26 @@ This summary supersedes older blocked-console notes in the historical records. A
 
 | Area | Verified progress | Remaining delivery evidence |
 | --- | --- | --- |
-| Prompts 00–07 | Shared operations/state, safe task/subtask selection, combined filters, confirmed checklist append, ordinary-task/checklist completion and task start with optional limits, confirmed date changes and dedicated repeatable sporadic completion/history implemented and tested locally | Latest authenticated remote simulator, functional touch and real-device acceptance |
+| Prompts 00–09 and supported 10 | Shared operations/state, safe task/subtask selection, combined filters, confirmed checklist append, ordinary-task/checklist completion and task start with optional limits, confirmed date changes and dedicated repeatable sporadic completion/history and explicit note reading/confirmed append, read-only goal browsing and opt-in tracked reminder reconciliation implemented and tested locally | Latest authenticated remote simulator, functional touch and real-device acceptance |
 | Relative task dates | Launch, task choices/details, Echo Show labels and next-occurrence feedback use relative calendar-day dates; locale/time-zone metadata omitted from ordinary readouts | Verify the latest deployed readouts on Echo and Echo Show |
 | Friendly spoken help | Launch invitation; six short topics; contextual Help; overview/topic/paging/resume commands; saved place and suspended confirmations | Deploy the updated backend and verify real spoken navigation |
-| Development models | Both en-GB/en-US saved with **64 intents**; successful combined **build 11**, **English (UK) + 1**, **12/31/2026 2:18 AM**, invocation **jahosi taskwhack** | Future model changes require their own saves/builds; this does not deploy the backend |
-| Automated validation | Latest full production build/test run: **47/47 scripts passed**, including rescheduling/sporadic suites and production build. See the Prompts 06/07 validation record for coverage | Run meaningful checks for each subsequent change |
-| Recognition validation | All sixteen quoted help action examples, overview/topic/paging/resume phrases and a creation-topic synonym resolved to intended intents/slots in the **US text utterance profiler** | Prompt 05 start/help passed 14/14 GB/US checks; Prompts 06/07 added **36/36 GB/US checks**; distinguish text profiling from microphone/device recognition and backend effects |
+| Development models | Both en-GB/en-US saved with **80 intents**; successful combined **build 13**, **English (UK) + 1**, **12/31/2026 11:00 AM**, invocation **jahosi taskwhack** | Future model changes require their own saves/builds; this does not deploy the backend |
+| Automated validation | Latest full production build/test run: **51/51 scripts passed**, including goals/reminder/notes/rescheduling/sporadic suites and production build. See the oppositional validation record for coverage | Run meaningful checks for each subsequent change |
+| Recognition validation | All sixteen quoted help action examples, overview/topic/paging/resume phrases and a creation-topic synonym resolved to intended intents/slots in the **US text utterance profiler** | Prompt 05 start/help passed 14/14 GB/US checks; Prompts 06/07 added **36/36 GB/US checks**; Prompt 08 added **22/22 GB/US checks**; Prompts 09/10 added **26/26 GB/US checks**; distinguish text profiling from microphone/device recognition and backend effects |
 | Production/distribution | No production deployment, live task/reminder write, publication or certification submission performed in this work; latest backend delivery is not verified | Separately authorised deployment, verified dedicated-account linking, end-to-end acceptance and any separately requested distribution work |
-| Remaining roadmap | Prompts **08–10 are not implemented as Alexa features**; Prompts 06/07 are implemented locally with development models built/profiled | Implement only the next selected prompt; keep unsupported commands out of current help |
+| Remaining roadmap | Prompt 09 and supported Prompt 10 are implemented locally; automatic future reminder creation is provider-blocked. Background authorization/events, deployment and live acceptance remain pending | Implement only the next selected prompt; keep unsupported commands out of current help |
 
-The last verified package version is **2.1.7**, incremented at the user’s explicit request on 31 December 2026. Prior patch increments were separately requested; do not bump the version again without instruction. Current evidence is in `docs/alexa-integration.md`, `outputs/alexa-help/console-validation.md`, the prompt-specific `outputs/alexa-prompt00/` through `outputs/alexa-prompt05/` folders, `outputs/alexa-prompts06-07/` and the Alexa test scripts. Preview inputs alone do not establish that a screen was visually or functionally tested.
+The last verified package version is **2.3.1**, incremented at the user’s explicit request on 31 December 2026. Prior patch increments were separately requested; do not bump the version again without instruction. Current evidence is in `docs/alexa-integration.md`, `outputs/alexa-help/console-validation.md`, the prompt-specific `outputs/alexa-prompt00/` through `outputs/alexa-prompt05/` folders, `outputs/alexa-prompts06-07/`, `outputs/alexa-prompt08/`, `outputs/alexa-prompts09-10/`, `outputs/alexa-oppositional/` and the Alexa test scripts. Preview inputs alone do not establish that a screen was visually or functionally tested.
 
 Known live-test caution: an earlier linked simulator launch returned 26 tasks while the intended test-account web list was empty. Verify or relink the dedicated account before any authorised live write/reminder test. Do not record task contents, account identifiers or credentials. Earlier endpoint/certification blockers were resolved: the development endpoint is `https://www.taskwhack.com/api/alexa/skill`, its certificate declaration is **Wildcard**, and APL is enabled. Do not restore the old reflector Lambda or the rejected Trusted certificate declaration.
+
+## Oppositional user-conversation verification — 31 December 2026
+
+Adversarial testing found and fixed cross-command confirmations that could survive failed new requests, ignored/invalid reminder-time corrections, stale cancellation of replacement reminders, goal-checklist Help errors and incorrect preservation of deadline/recurrence after choosing no. It also found and fixed stale Amazon GET/failure outcomes overwriting newer cancellation/date work and in-flight creates reporting success after disconnection or task changes. Corrections get new reviews; prior buttons cannot save abandoned values. Pending reminder management now binds to provider-link identity/version.
+
+**38/38** isolated UK/US user conversations and **4/4** controlled provider races pass, including a complete task/checklist/note/recurrence journey and genuine repeatable sporadic completions. The production build and **51/51** scripts pass locally. **8/8** new correction recognition checks pass (four per locale) against unchanged development **build 13**, 80 intents; no model change/build was necessary. Local release version **2.3.1** was requested conditionally on verification of supported flows. Exact evidence and the per-prompt matrix are in `outputs/alexa-oppositional/validation.md`.
+
+**Full live/device acceptance is not established.** A read-only `/readyz` check returned **2.1.7** at **2026-12-31T15:54:39.155Z**. This proves the current simulator endpoint is older than these local changes. No live task/reminder writes were attempted. Latest backend deployment, dedicated-account verification/relinking, reciprocal authorization/events, authenticated simulator/touch and Echo/Echo Show acceptance remain open. Automatic out-of-session future-reminder creation remains prohibited by Amazon; this verification does not close that original Prompt 10 criterion. No deployment, persistent-access/subscription change, publication, commit or push occurred.
 
 ## Scope and sequence
 
@@ -33,9 +41,9 @@ Known live-test caution: an earlier linked simulator launch returned 26 tasks wh
 | 05 | Start a task | Existing started status and optional supported time limit | 00, 01 | Implemented locally; development models built/profiled |
 | 06 | Defer or change a due date | Confirmed date changes using existing task rules | 00, 01 | Implemented locally; development models built/profiled |
 | 07 | Use sporadic tasks | Review last-done information and record another completion | 00, 01 | Implemented locally; development models built/profiled |
-| 08 | Read or append task notes | Paged reading and confirmed note creation | 00, 01 | Planned |
-| 09 | Review long-term goals | Read-only goal browsing and detail | 00, 01 | Planned |
-| 10 | Synchronise Alexa reminders | Reminder updates, cancellation and recurrence handling | 00, 04, 06; integrate all mutation paths | Planned |
+| 08 | Read or append task notes | Paged reading and confirmed note creation | 00, 01 | Implemented locally; development models built/profiled |
+| 09 | Review long-term goals | Read-only goal browsing and detail | 00, 01 | Implemented locally; development models built/profiled |
+| 10 | Synchronise Alexa reminders | Reminder updates, cancellation and recurrence handling | 00, 04, 06; integrate all mutation paths | Supported reconciliation implemented locally; background creation provider-blocked, live authorization/events pending |
 
 Prompt 10 is a separate integration milestone. Completing the voice commands does not by itself provide background reminder synchronisation.
 
@@ -364,6 +372,10 @@ Acceptance: first completion, a legitimate second completion, request replay, vo
 
 ## Prompt 08 — Read or append task notes
 
+Implementation record — 31 December 2026: implemented explicit author/date-labelled progress-note reading, separate from descriptions, with chronological tuple cursors and bounded long-note parts. Next/Previous/Repeat/Back and a distinct next-note command are supported. Notes/Add note and scrollable Echo Show screens use the same validated operations. Full voice drafts allow 300 UTF-16 units, are escaped, previewed and confirmed; correction, invalid/ambiguous dictation and cancellation disarm prior confirmations. Website additions retain their 5,000-character limit. Shared append preserves existing notes, author/time and achievements; authorised closed, sporadic and goal parents remain unchanged. Account/session/access and task/note revisions, consumed actions and screen tokens guard stale state and retries. Note bodies never enter diagnostics or ordinary launch/list/detail responses. Help, consent/privacy and both user guides disclose explicit shared-device exposure and temporary draft/read state.
+
+Both cumulative **71-intent** English models were saved and built successfully: combined **build 12**, **English (UK) + 1**, **12/31/2026 10:33 AM**, invocation **jahosi taskwhack**. All **22/22** new command/help profiler checks passed (11 per locale). Final production build and **48/48** test scripts passed at **2.1.8**. Audit found zero vulnerabilities; latest ten remote Actions runs are successful, including current committed HEAD. Local uncommitted changes have not run remotely. Sporadic Tasks also defaults expanded and its existing collapse/reopen toggle was checked. Exact scope/evidence and remaining deployment/device gates are in `outputs/alexa-prompt08/validation.md`. No deployment, live task/reminder write, certification, commit or push occurred.
+
 ```text
 Support explicit note reading and confirmed note appending for authorised tasks.
 
@@ -384,6 +396,8 @@ Acceptance: cancelled/ambiguous dictation writes nothing; retries cannot create 
 
 ## Prompt 09 — Review long-term goals
 
+Implementation record — 31 December 2026: shared `readLongTermGoals` preserves the existing website query, including completed non-archived goals, oldest first and creator/assigned-member visibility. A separate paged Alexa list/detail reads saved descriptions in bounded escaped parts; notes and checklists require explicit requests. No goal mutation or fabricated progress fields are exposed in this flow. Voice/touch, duplicate names, empty/closed/category/access cases, long descriptions and stale Help resume are tested. Both cumulative 80-intent models were saved/built (combined **build 13**, **12/31/2026 11:00 AM**) with invocation **jahosi taskwhack**; all **26/26** new goal/reminder/help checks passed across GB/US. Final production build and **49/49** scripts passed at **2.2.1**. See `outputs/alexa-prompts09-10/validation.md`. No backend deployment or device acceptance is claimed.
+
 ```text
 Add a read-only long-term goals experience to the Alexa skill.
 
@@ -401,6 +415,10 @@ Acceptance: no-goal state, duplicate names, long descriptions, category separati
 ```
 
 ## Prompt 10 — Keep Alexa reminders synchronised with TaskWhack
+
+Implementation record — 31 December 2026: implemented the supported opt-in background update/cancellation path with separate reciprocal Amazon authorization and encrypted user credentials, tracked provider IDs/rules, durable transactional outbox/leases, shared web/voice write hooks, actual successor identity, GET-before-PUT/DELETE reconciliation, stale versions, manual-edit/deletion conflict rules, bounded retries, uncertain-create suppression, lifecycle handling and voice/Echo Show/Profile status/cancel/disable controls. Account unlink/deletion attempts cancellation before clearing credentials; failed/revoked cleanup is reported for manual removal. Task saves remain independent of Amazon availability.
+
+**Provider limitation:** the verified Amazon overview explicitly prohibits creating reminders with out-of-session tokens. Therefore full automatic reminder creation for a future recurrence cannot be implemented under the current API contract. A confirmed future preference creates a `needs_session` record for the actual next task; a fresh explicit Alexa interaction is required to create its reminder. No short-lived request token is stored and no fixed repeating schedule substitutes for TaskWhack recurrence. This is a supported partial completion of Prompt 10, not a claim that all original acceptance criteria or live setup are complete. Sources, targeted reciprocal/event setup and conflict/retention rules are in `docs/alexa-reminder-synchronization.md`; local results/model evidence are in `outputs/alexa-prompts09-10/validation.md`. Reciprocal URL/subscriptions are prepared but await backend deployment and separately authorized Amazon setup/consent. No live reminder, subscription, production configuration, deployment, publication, commit or push was performed.
 
 ```text
 Implement reliable, opt-in synchronisation for reminders created by the TaskWhack skill when a task changes, completes, is deleted/archived or generates its next recurring occurrence. Do not automatically subscribe every linked task.
@@ -448,14 +466,16 @@ These checkboxes track implementation/development progress only. The delivery ga
 - [x] 05 — Confirmed task start with optional 5/10/15/60 minute TaskWhack limits (local; development models built/profiled)
 - [x] 06 — Confirmed due-date moves, explicit removal and relative deferrals with baseline choice
 - [x] 07 — Dedicated sporadic lists, last-done/history and confirmed repeatable completion
-- [ ] 08 — Read/append task notes
-- [ ] 09 — Read-only long-term goal review
-- [ ] 10 — Ongoing reminder synchronisation
-- [x] Both English interaction models saved/built successfully — latest combined development **build 11**, **64 intents**, **31 December 2026**, console time **2:18 AM**
-- [x] Latest full production build/test run passed **47/47** scripts, including Prompts 06/07 checks
+- [x] 08 — Explicit paged note reading and confirmed shared append
+- [x] 09 — Read-only long-term goal review (local; models built/profiled)
+- [ ] 10 — Full ongoing reminder synchronisation: supported update/cancel implementation is local; automatic future creates are provider-blocked and live authorization/event setup remains pending
+- [x] Both English interaction models saved/built successfully — latest combined development **build 13**, **80 intents**, **31 December 2026**, console time **11:00 AM**
+- [x] Latest full production build/test run passed **51/51** scripts, including adversarial conversations and reminder races
 - [x] Previous sixteen help action examples and main help/topic/navigation phrases profiled in US English
 - [x] Prompt 05 cumulative 48-intent models saved/built in en-GB/en-US; all 14 new start/help text-profiler checks passed
 - [x] Prompts 06/07 models saved/built in en-GB/en-US; all 36 new date/sporadic/help text-profiler checks passed
+- [x] Prompt 08 models saved/built in en-GB/en-US; all 22 new note/help text-profiler checks passed
+- [x] Prompts 09/10 models built in both English locales; 26/26 action/help text-profiler checks passed
 - [x] Local consent, privacy, integration and user-guide text updated for implemented capabilities
 
 ### Delivery and acceptance gates — not established by the checks above

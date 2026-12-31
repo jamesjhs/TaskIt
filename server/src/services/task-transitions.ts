@@ -1,3 +1,4 @@
+import { reminderSuccessor } from './alexa-reminders';
 import { randomUUID } from 'crypto';
 import db from '../db';
 import {
@@ -54,6 +55,7 @@ export function spawnNextOccurrence(taskId: string, now: number, streak?: { newS
   const insert = db.prepare('INSERT INTO task_subtasks (id, task_id, title, completed, sort_order, created_at) VALUES (?, ?, ?, 0, ?, ?)');
   for (const subtask of subtasks) insert.run(randomUUID(), id, subtask.title, subtask.sort_order, now);
   db.prepare('UPDATE tasks SET recurrence_spawned = 1 WHERE id = ?').run(taskId);
+  reminderSuccessor(taskId, id);
   return id;
 }
 

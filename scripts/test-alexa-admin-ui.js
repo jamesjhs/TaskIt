@@ -6,7 +6,7 @@ const html = fs.readFileSync(require('node:path').join(__dirname, '../public/ind
 const source = html.slice(html.indexOf('// ========== Alexa Admin Settings =========='), html.indexOf('// ========== End Alexa Admin Settings =========='));
 
 async function main() {
-  const nodes = Object.fromEntries(['Controls', 'Reload', 'SkillId', 'ClientId', 'ClientSecret', 'RedirectUris', 'Enabled', 'SecretStatus', 'Status', 'Diagnostics', 'SecretToggle', 'SecretShowIcon', 'SecretHideIcon']
+  const nodes = Object.fromEntries(['AmazonClientId', 'AmazonClientSecret', 'Controls', 'Reload', 'SkillId', 'ClientId', 'ClientSecret', 'RedirectUris', 'Enabled', 'SecretStatus', 'Status', 'Diagnostics', 'SecretToggle', 'SecretShowIcon', 'SecretHideIcon']
     .map(name => ['adminAlexa' + name, { value: '', checked: false, disabled: false, type: 'password', textContent: '', setAttribute(name, value) { this[name] = value; } }]));
   let saved = { enabled: true, skillId: 'amzn1.ask.skill.ui-test', clientId: 'taskwhack-alexa',
     redirectUris: ['https://layla.amazon.com/api/skill/link/ui-test'], clientSecretConfigured: true, configured: true };

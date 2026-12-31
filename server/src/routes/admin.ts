@@ -1,3 +1,4 @@
+import { disconnectAmazonReminders } from '../services/alexa-reminders';
 import { getBaseUrl, getBrand } from '../branding';
 import { verifyTurnstileToken } from '../services/turnstile';
 import { TURNSTILE_PROFILES, expectedTurnstileHostname } from '../turnstile-profiles';
@@ -500,7 +501,7 @@ router.put('/users/:id/role', (req: Request, res: Response): void => {
   res.json({ message: 'Role updated' });
 });
 
-router.delete('/users/:id', (req: Request, res: Response): void => {
+router.delete('/users/:id', async (req: Request, res: Response): Promise<void> => {
   const targetId = routeParam(req.params.id);
   const requesterId = req.user!.id;
 
@@ -520,6 +521,7 @@ router.delete('/users/:id', (req: Request, res: Response): void => {
     return;
   }
 
+  await disconnectAmazonReminders(targetId);
   deleteUserAccount(targetId);
   res.json({ message: 'User deleted', username: target.username });
 });

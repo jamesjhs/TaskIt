@@ -1,0 +1,19 @@
+{
+  "scope": "Targeted development additions after backend deployment; merge with existing configuration, never replace account linking wholesale.",
+  "accountLinking": {
+    "reciprocalAccessTokenUrl": "https://www.taskwhack.com/alexa/reciprocal"
+  },
+  "events": {
+    "endpoint": {
+      "uri": "https://www.taskwhack.com/api/alexa/skill",
+      "sslCertificateType": "Wildcard"
+    },
+    "subscriptions": [
+      { "eventName": "Reminders.ReminderDeleted" },
+      { "eventName": "Reminders.ReminderUpdated" },
+      { "eventName": "Reminders.ReminderStarted" },
+      { "eventName": "AlexaSkillEvent.SkillDisabled" },
+      { "eventName": "AlexaSkillEvent.SkillPermissionChanged" }
+    ]
+  }
+}

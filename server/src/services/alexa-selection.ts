@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { AlexaSubtask, AlexaTask } from './alexa-tasks';
 import type { TaskFilters } from './alexa-filters';
 import { lastDoneLabel } from './alexa-rescheduling';
@@ -5,7 +6,7 @@ import { relativeDueDate, dateInZone } from './alexa-dates';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
-export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask' | 'changeDate' | 'sporadic' | 'sporadicDone' | 'sporadicHistory';
+export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask' | 'changeDate' | 'sporadic' | 'sporadicDone' | 'sporadicHistory' | 'notes' | 'addNote' | 'goal' | 'cancelReminder';
 export interface Choice {
   id: string; revision: string; title: string; context: string[]; label: string; speechLabel: string;
 }
@@ -42,7 +43,7 @@ export function nameMatches<T extends { title: string }>(items: T[], name: strin
 }
 
 export function taskRevision(task: AlexaTask): string {
-  return JSON.stringify([task.title, task.due_date, task.recur_interval, task.recur_unit, task.status, task.archived, task.updated_at,
+  return JSON.stringify([task.title, task.due_date, task.recur_interval, task.recur_unit, task.status, task.archived, task.updated_at, createHash('sha256').update(task.details || '').digest('hex'),
     task.created_by, task.group_id, task.group_name, task.type_id, task.type_name,
     task.is_sporadic, task.is_long_term_goal, task.assignment_key, task.started_at, task.time_limit_expires_at, task.original_due_date, task.last_completed_at, task.sporadic_history_count]);
 }

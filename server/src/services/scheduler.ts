@@ -1,3 +1,4 @@
+import { reconcileReminders } from './alexa-reminders';
 import { brandForOrigin } from '../branding';
 import cron from 'node-cron';
 import webpush from 'web-push';
@@ -329,6 +330,9 @@ async function sendReminders(): Promise<void> {
 }
 
 export function startScheduler(): void {
+  const reminders = setInterval(() => { void reconcileReminders().catch(() => console.error('[alexa] Reminder reconciliation unavailable')); }, 30000);
+  reminders.unref();
+  void reconcileReminders().catch(() => console.error('[alexa] Reminder reconciliation unavailable'));
   cron.schedule('0 * * * *', () => {
     sendReminders().catch(err => console.error('[scheduler] Error in reminder job:', err));
     try {

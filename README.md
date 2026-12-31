@@ -1,6 +1,6 @@
 # TaskIt! – Task Management App
 
-**Version 2.1.4** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.1.5** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 A task management web application with a Node.js/TypeScript server, web frontend, and installable PWA.
 
@@ -8,7 +8,7 @@ Alexa Echo / Echo Show integration is implemented as an optional HTTPS custom sk
 Configure it in **Admin → Superuser → Alexa**; settings are stored in the database
 and take effect immediately without Alexa environment variables or server restarts.
 See [Alexa setup and limitations](docs/alexa-integration.md) for account linking,
-skill models, due reminders and the remaining Amazon registration/deployment steps.
+skill models, confirmed task starts with optional TaskWhack limits, due reminders and the remaining deployment/device acceptance steps.
 
 ## Domain branding
 
@@ -217,6 +217,12 @@ When a frozen task is missed, the freeze absorbs the miss and the streak is pres
 Run `npm run security:xss-sinks` before changing frontend rendering code. The scan compares current HTML-rendering sinks, inline event handlers, and dynamic script loaders against `scripts/xss-sink-baseline.json`; new entries fail the check until they are reviewed. Prefer `textContent`, attributes set through DOM APIs, and explicit event listeners for new UI code. Use `npm run security:xss-sinks:update` only after deliberately reviewing an unavoidable sink.
 
 ## Changelog
+
+### v2.1.5
+
+- Added confirmed Alexa/Echo Show task starts with optional 5, 10, 15 or 60 minute TaskWhack limits; repeated starts preserve the existing start time and limit. This does not create an audible Alexa timer.
+- Saved both 48-intent English development models and verified successful combined Amazon build 10; all fourteen new start/help text-profiler checks passed across GB and US English. Backend deployment and real-device acceptance remain separate.
+- Production build and 45/45 test scripts passed; dependency audit found zero vulnerabilities. Updated active package, application, asset and documentation versions.
 
 ### v2.1.4
 

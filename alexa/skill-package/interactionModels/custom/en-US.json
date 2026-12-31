@@ -448,6 +448,42 @@
             "help with {topic}",
             "how do i use {topic}"
           ]
+        },
+        {
+          "name": "StartTaskIntent",
+          "slots": [
+            {
+              "name": "taskName",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "start {taskName}",
+            "begin {taskName}",
+            "start task {taskName}"
+          ]
+        },
+        {
+          "name": "StartOrdinalTaskIntent",
+          "slots": [
+            {
+              "name": "ordinal",
+              "type": "AMAZON.Ordinal"
+            }
+          ],
+          "samples": [
+            "start the {ordinal} task",
+            "start task number {ordinal}",
+            "begin the {ordinal} task"
+          ]
+        },
+        {
+          "name": "StartSelectedTaskIntent",
+          "samples": [
+            "start this task",
+            "start the selected task",
+            "begin this task"
+          ]
         }
       ],
       "types": [
@@ -523,7 +559,10 @@
                 "value": "completion",
                 "synonyms": [
                   "completing tasks",
-                  "finishing tasks"
+                  "finishing tasks",
+                  "starting tasks",
+                  "starting",
+                  "time limits"
                 ]
               }
             },

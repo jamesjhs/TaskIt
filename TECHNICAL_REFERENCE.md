@@ -1,6 +1,6 @@
 # TaskIt! — Technical Reference Manual
 
-**Version 2.1.1**
+**Version 2.1.5**
 **Author:** J Rowson  
 **Generated:** 2026-05-23
 
@@ -611,6 +611,8 @@ Singleton row `id=1`, created automatically with Alexa disabled. No `ALEXA_*` en
 Managed through **Admin → Superuser → Alexa**. `services/alexa-settings.ts` validates and saves settings transactionally. Blank secrets retain the current value. Skill/client identity changes revoke existing Alexa grants and cached responses; redirect changes clear pending requests and codes. The skill router is mounted before body parsers and selects the current saved skill ID on each request; signature and timestamp checks stay enabled. Configuration changes and database restores require no restart.
 
 The existing `alexa_link_requests`, `alexa_oauth_codes`, `alexa_oauth_grants` and `alexa_requests` tables continue to store linking state, hashed OAuth credentials and delivery-deduplication data. See [Alexa integration details](docs/alexa-integration.md).
+
+Alexa ordinary-task start uses the shared `changeTaskStatus` / `transitionTaskStatus` operations. Named, stable current-page ordinal and selected-task flows create an account/session-bound `startTask` pending action and require confirmation. Exact optional limits are 5, 10, 15 or 60 minutes. Immediate account/access/revision checks and retry claims guard each write. Already started targets retain their clock/limit, including concurrent web starts; Alexa does not reopen closed tasks or start dedicated task categories. Task reads and revision snapshots include `started_at` and `time_limit_expires_at`; Echo Show details render their persisted status, duration and expiry state. No Amazon timer or new permission is involved. See [Prompt 05 validation](outputs/alexa-prompt05/validation.md) for local tests, successful combined development build 10 and GB/US text profiling; backend deployment/device acceptance remain outstanding.
 
 `alexa_link_diagnostics` stores only an auto-incrementing `id`, `created_at` timestamp and fixed `reason` code. Up to forty events from the last twenty-four hours are shown in Admin → Superuser → Alexa. `services/alexa-link-diagnostics.ts` maps codes to safe troubleshooting text; request data, user identifiers, credentials and token/code values are never recorded. Diagnostic failures do not interrupt OAuth. `GET /api/admin/alexa` and successful settings saves include these admin-only diagnostics; token endpoints continue to return standard OAuth error codes.
 
@@ -2349,7 +2351,7 @@ node-cron: '0 * * * *'
 
 ---
 
-*End of Technical Reference Manual — TaskIt! v2.1.1*
+*End of Technical Reference Manual — TaskIt! v2.1.5*
 
 
 

@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-31",
+  "build": 10,
+  "consoleBuildTime": "12/31/2026 1:41 AM",
+  "method": "Amazon development text utterance profiler; selected intent and slots only; no backend effect or microphone/device test",
+  "results": [
+    {
+      "locale": "en-GB",
+      "phrase": "start pay bills",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "start the first task",
+      "selected": [
+        "StartOrdinalTaskIntent",
+        "ordinal:1",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "start this task",
+      "selected": [
+        "StartSelectedTaskIntent",
+        "",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "start pay bills for fifteen minutes",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills for 15 minutes",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with starting tasks",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:starting tasks",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with starting",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:starting",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-GB",
+      "phrase": "help me with time limits",
+      "selected": [
+        "HelpTopicIntent",
+        "topic:time limits",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "start pay bills",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "start the first task",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "start this task",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "start pay bills for fifteen minutes",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with starting tasks",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with starting",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    },
+    {
+      "locale": "en-US",
+      "phrase": "help me with time limits",
+      "selected": [
+        "StartTaskIntent",
+        "taskName:pay bills",
+        "-"
+      ]
+    }
+  ]
+}

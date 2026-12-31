@@ -4,7 +4,7 @@ import { relativeDueDate, dateInZone } from './alexa-dates';
 
 export const SELECTION_PAGE_SIZE = 3;
 export const MAX_SELECTION_RESULTS = 30;
-export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent';
+export type TaskSelectionPurpose = 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask';
 export interface Choice {
   id: string; revision: string; title: string; context: string[]; label: string; speechLabel: string;
 }
@@ -43,7 +43,7 @@ export function nameMatches<T extends { title: string }>(items: T[], name: strin
 export function taskRevision(task: AlexaTask): string {
   return JSON.stringify([task.title, task.due_date, task.recur_interval, task.recur_unit, task.status, task.archived, task.updated_at,
     task.created_by, task.group_id, task.group_name, task.type_id, task.type_name,
-    task.is_sporadic, task.is_long_term_goal, task.assignment_key]);
+    task.is_sporadic, task.is_long_term_goal, task.assignment_key, task.started_at, task.time_limit_expires_at]);
 }
 export const subtaskRevision = (item: AlexaSubtask): string => JSON.stringify([
   item.title, item.completed, item.sort_order, item.created_at,

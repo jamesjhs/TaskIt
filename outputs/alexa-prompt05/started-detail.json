@@ -1,0 +1,95 @@
+{
+  "type": "Alexa.Presentation.APL.RenderDocument",
+  "token": "15d0bda3-760c-41f9-872a-d20aad535312",
+  "document": {
+    "type": "APL",
+    "version": "1.8",
+    "theme": "dark",
+    "mainTemplate": {
+      "parameters": [
+        "taskwhack"
+      ],
+      "items": [
+        {
+          "type": "Container",
+          "width": "100vw",
+          "height": "100vh",
+          "padding": "4vw",
+          "items": [
+            {
+              "type": "ScrollView",
+              "width": "100%",
+              "grow": 1,
+              "shrink": 1,
+              "item": {
+                "type": "Text",
+                "width": "100%",
+                "text": "${taskwhack.text}",
+                "fontSize": "24dp"
+              }
+            },
+            {
+              "type": "Sequence",
+              "width": "100%",
+              "height": "45vh",
+              "data": "${taskwhack.actions}",
+              "numbered": false,
+              "items": [
+                {
+                  "type": "TouchWrapper",
+                  "width": "100%",
+                  "minHeight": "64dp",
+                  "onPress": [
+                    {
+                      "type": "SendEvent",
+                      "arguments": [
+                        "${taskwhack.token}",
+                        "${data.action}",
+                        "${data.taskId}"
+                      ]
+                    }
+                  ],
+                  "item": {
+                    "type": "Text",
+                    "width": "100%",
+                    "text": "${data.label}",
+                    "padding": "12dp",
+                    "fontSize": "24dp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "datasources": {
+    "taskwhack": {
+      "token": "15d0bda3-760c-41f9-872a-d20aad535312",
+      "text": "Started the task. Selected Touch start, personal, Routine, task, due in 3758 weeks and 3 days. Status: started, with no TaskWhack time limit. It has 0 outstanding subtasks. 50 checklist spaces remain. Say add another subtask to extend the checklist.  There are no outstanding checklist items. Say back or cancel.",
+      "actions": [
+        {
+          "label": "Add subtask",
+          "action": "addSubtask",
+          "taskId": ""
+        },
+        {
+          "label": "Complete parent task",
+          "action": "completeTask",
+          "taskId": ""
+        },
+        {
+          "label": "Back",
+          "action": "back",
+          "taskId": ""
+        },
+        {
+          "label": "Cancel",
+          "action": "cancel",
+          "taskId": ""
+        }
+      ]
+    }
+  }
+}

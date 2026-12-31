@@ -1,23 +1,23 @@
 # TaskWhack Alexa implementation prompts
 
-These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. Prompts 00–04 and the cross-cutting improvements below are implemented locally; Prompts 05–10 remain planned work. Use the sequence below, combining the shared instructions and friendly-command requirements with the selected prompt. Record implementation, development-console validation and deployed/device acceptance separately.
+These prompts extend the existing TaskWhack skill for voice-only Echo devices and Echo Show. Prompts 00–05 and the cross-cutting improvements below are implemented locally; Prompts 06–10 remain planned work. Prompt 05 development-console updates and text profiling were completed on 31 December 2026. Use the sequence below, combining the shared instructions and friendly-command requirements with the selected prompt. Record implementation, development-console validation and deployed/device acceptance separately.
 
-## Current progress — verified 30 December 2026
+## Current progress — verified 31 December 2026
 
 This summary supersedes older blocked-console notes in the historical records. A checked local implementation is not a claim that the latest backend is deployed, distributed or certified.
 
 | Area | Verified progress | Remaining delivery evidence |
 | --- | --- | --- |
-| Prompts 00–04 | Shared operations/state, safe task/subtask selection, combined filters, confirmed checklist append and ordinary-task/checklist completion implemented and tested locally | Latest authenticated remote simulator, functional touch and real-device acceptance |
+| Prompts 00–05 | Shared operations/state, safe task/subtask selection, combined filters, confirmed checklist append, ordinary-task/checklist completion and task start with optional limits implemented and tested locally | Latest authenticated remote simulator, functional touch and real-device acceptance |
 | Relative task dates | Launch, task choices/details, Echo Show labels and next-occurrence feedback use relative calendar-day dates; locale/time-zone metadata omitted from ordinary readouts | Verify the latest deployed readouts on Echo and Echo Show |
 | Friendly spoken help | Launch invitation; six short topics; contextual Help; overview/topic/paging/resume commands; saved place and suspended confirmations | Deploy the updated backend and verify real spoken navigation |
-| Development models | Both en-GB/en-US saved with 45 intents; console lists seven slot types, including two custom types. Successful combined **build 9**, **English (UK) + 1**, **12/30/2026 8:52 PM** | Rebuild affected locales for future model changes; do not repeat already completed saves merely because an old record says blocked |
-| Automated validation | Latest full production build/test run: **44/44 scripts passed**. Final help/setup refinements passed build and focused help/core checks again | Run meaningful checks for each subsequent change |
-| Recognition validation | All sixteen quoted help action examples, overview/topic/paging/resume phrases and a creation-topic synonym resolved to intended intents/slots in the **US text utterance profiler** | Profile newly added/changed examples; distinguish text profiling from microphone/device recognition and backend effects |
+| Development models | Both en-GB/en-US saved with **48 intents**; successful combined **build 10**, **English (UK) + 1**, **12/31/2026 1:41 AM** | Future model changes require their own saves/builds; this does not deploy the backend |
+| Automated validation | Latest full production build/test run: **45/45 scripts passed**, including the new start suite and production build. See the Prompt 05 validation record for coverage | Run meaningful checks for each subsequent change |
+| Recognition validation | All sixteen quoted help action examples, overview/topic/paging/resume phrases and a creation-topic synonym resolved to intended intents/slots in the **US text utterance profiler** | Prompt 05 four start phrases and three help aliases also passed **14/14 checks across GB and US**; distinguish text profiling from microphone/device recognition and backend effects |
 | Production/distribution | No production deployment, live task/reminder write, publication or certification submission performed in this work; latest backend delivery is not verified | Separately authorised deployment, verified dedicated-account linking, end-to-end acceptance and any separately requested distribution work |
-| Remaining roadmap | Prompts **05–10 are not implemented as Alexa features** | Implement only the next selected prompt; keep unsupported commands out of current help |
+| Remaining roadmap | Prompts **06–10 are not implemented as Alexa features**; Prompt 05 is implemented locally with development models built/profiled | Implement only the next selected prompt; keep unsupported commands out of current help |
 
-The last verified package version is **2.1.4**. Prior patch increments were separately requested; do not bump the version again without instruction. Current evidence is in `docs/alexa-integration.md`, `outputs/alexa-help/console-validation.md`, the prompt-specific `outputs/alexa-prompt00/` through `outputs/alexa-prompt04/` folders and the Alexa test scripts. Preview inputs alone do not establish that a screen was visually or functionally tested.
+The last verified package version is **2.1.5**, incremented at the user’s explicit request on 31 December 2026. Prior patch increments were separately requested; do not bump the version again without instruction. Current evidence is in `docs/alexa-integration.md`, `outputs/alexa-help/console-validation.md`, the prompt-specific `outputs/alexa-prompt00/` through `outputs/alexa-prompt05/` folders and the Alexa test scripts. Preview inputs alone do not establish that a screen was visually or functionally tested.
 
 Known live-test caution: an earlier linked simulator launch returned 26 tasks while the intended test-account web list was empty. Verify or relink the dedicated account before any authorised live write/reminder test. Do not record task contents, account identifiers or credentials. Earlier endpoint/certification blockers were resolved: the development endpoint is `https://www.taskwhack.com/api/alexa/skill`, its certificate declaration is **Wildcard**, and APL is enabled. Do not restore the old reflector Lambda or the rejected Trusted certificate declaration.
 
@@ -30,7 +30,7 @@ Known live-test caution: an earlier linked simulator launch returned 26 tasks wh
 | 02 | Filter outstanding tasks | Today, overdue, group and task-type views | 00, 01 | Implemented |
 | 03 | Add subtasks to existing tasks | Extend an existing checklist by voice or touch-assisted dialogue | 00, 01 | Implemented |
 | 04 | Complete tasks and subtasks | Completion with existing recurrence, history and reward behaviour | 00, 01 | Implemented |
-| 05 | Start a task | Existing started status and optional supported time limit | 00, 01 | Planned; next roadmap prompt |
+| 05 | Start a task | Existing started status and optional supported time limit | 00, 01 | Implemented locally; development models built/profiled |
 | 06 | Defer or change a due date | Confirmed date changes using existing task rules | 00, 01 | Planned |
 | 07 | Use sporadic tasks | Review last-done information and record another completion | 00, 01 | Planned |
 | 08 | Read or append task notes | Paged reading and confirmed note creation | 00, 01 | Planned |
@@ -249,7 +249,7 @@ Acceptance: boundary cases around midnight, DST, no due date, complete/archive s
 
 Implementation record — 30 December 2026: implemented locally using shared transactional append, confirmed parent/title binding, corrections/cancellation, another item on the same parent, authenticated Echo Show Add/Change title/Cancel controls, refreshed counts/capacity, 255-character/50-item limits, and stale/retry/isolation safeguards. Appending after deletions now uses maximum sort order plus one for both web and Alexa. Completed/archived parents follow web permissions and remain closed. Production build and all 41/41 scripts passed; fictitious preview inputs are in `outputs/alexa-prompt03/`.
 
-Console follow-up — resolved: the original 34-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved the cumulative **45-intent** models in both locales and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's append/title phrases; see `outputs/alexa-help/console-validation.md` for exact coverage. The initial 41-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 03's new visual scenes and latest authenticated remote/device behavior are not established by that model build or SDK tests. Verify the dedicated account and separately authorised backend deployment before live writes. Version 2.1.2 was the original implementation snapshot; the current verified package version is 2.1.4.
+Console follow-up — resolved: the original 34-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved the cumulative **45-intent** models in both locales and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's append/title phrases; see `outputs/alexa-help/console-validation.md` for exact coverage. The initial 41-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 03's new visual scenes and latest authenticated remote/device behavior are not established by that model build or SDK tests. Verify the dedicated account and separately authorised backend deployment before live writes. Version 2.1.2 was the original implementation snapshot; the current verified package version is 2.1.5.
 
 ```text
 Let users append checklist items to an existing authorised task, independently of the new-task creation dialogue.
@@ -273,7 +273,7 @@ Acceptance: appending preserves existing checklist items, due date and recurrenc
 
 Implementation record — 30 December 2026: implemented locally with confirmed named/ordinal/selected task and parent-bound subtask completion, duplicate-name selection, matching Echo Show controls, shared status/checklist operations, reward/recurrence reporting, idempotent already-complete handling, stale/isolation/retry safeguards and refreshed lists/counts. The final subtask does not auto-complete its parent; sporadic and goal completion remain outside this ordinary-task flow. Existing Alexa reminders are not automatically synchronised. Production build and 42/42 scripts passed; the completion suite also checks real web endpoint parity. Additional competing-confirmation, timed reward, rollback, markup, expiry/revocation and changed-recurrence checks passed.
 
-Console follow-up — resolved: the original cumulative 41-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved both cumulative **45-intent** models and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's ordinary-task ordinal and selected-subtask completion phrases; exact coverage is in `outputs/alexa-help/console-validation.md`. The initial 42-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 04's new visual scenes and latest authenticated remote/device behavior remain separate acceptance work. No live task/reminder write, deployment or distribution action was performed. Version 2.1.3 was the original implementation snapshot; the current verified package version is 2.1.4.
+Console follow-up — resolved: the original cumulative 41-intent save/build attempt was blocked by window-activation/browser-host errors. The later spoken-help follow-up saved both cumulative **45-intent** models and observed successful combined **build 9** at **12/30/2026 8:52 PM**. US profiling verified the guide's ordinary-task ordinal and selected-subtask completion phrases; exact coverage is in `outputs/alexa-help/console-validation.md`. The initial 42-test result above is historical; the latest full suite passed 44/44 scripts. Prompt 04's new visual scenes and latest authenticated remote/device behavior remain separate acceptance work. No live task/reminder write, deployment or distribution action was performed. Version 2.1.3 was the original implementation snapshot; the current verified package version is 2.1.5.
 
 ```text
 Implement task and checklist completion on both voice-only Echo devices and Echo Show.
@@ -293,6 +293,10 @@ Acceptance: the same action in the website, voice and touch produces equivalent 
 ```
 
 ## Prompt 05 — Start a task
+
+Implementation record — 30 December 2026: implemented locally with confirmed named, current-page ordinal and selected-task start, optional exact 5/10/15/60 minute TaskWhack limits, shared status operations, matching authenticated Echo Show Start/Cancel controls and refreshed persisted status/limit details. Already started tasks preserve their start time and limit, including concurrent web starts. Closed/sporadic/goal targets direct users to TaskWhack rather than reopening them. No Alexa audible timer or background announcement is created. Both repository models have 48 intents; the existing six-topic help, user guide, consent and privacy text include start behavior. Production build and all 45/45 scripts passed, with isolated real web/voice/touch checks, help-to-action paths, cancellation, retries, stale/revoked/expired state, access isolation and rollback coverage.
+
+Development-console follow-up — resolved 31 December 2026: the original attempt stopped during remote-desktop screen-access loss with `GetCursorPos failed: Access is denied. (0x80070005)`. On the user's retry, both cumulative 48-intent en-GB/en-US models saved successfully, and Amazon recorded successful combined **build 10**, **English (UK) + 1**, **12/31/2026 1:41 AM**. Four start phrases and three help aliases selected the intended intents/slots in both locales (**14/14 text-profiler checks**). Exact observations are in `outputs/alexa-prompt05/utterance-profile.json`; summary and limits are in `outputs/alexa-prompt05/validation.md`. These are model recognition checks, not backend/device acceptance. The user then explicitly requested patch **2.1.5**, build/audit checks and fixes; the build passed and audit reported zero vulnerabilities. Fictitious APL documents remain preview inputs only. Backend deployment, dedicated-account verification and real-device acceptance remain separate gates. No live task/reminder write, deployment, distribution, commit or push occurred.
 
 ```text
 Expose TaskWhack's existing started status through Alexa and Echo Show.
@@ -433,15 +437,16 @@ These checkboxes track implementation/development progress only. The delivery ga
 - [x] 04 — Confirmed ordinary-task/subtask completion, shared rewards and recurrence behavior
 - [x] Relative task readouts without locale/time-zone metadata; exact scheduling confirmations retained
 - [x] Friendly guide/contextual help, setup introduction, pause/resume and actionable-example/counterexample tests
-- [ ] 05 — Start a task
+- [x] 05 — Confirmed task start with optional 5/10/15/60 minute TaskWhack limits (local; development models built/profiled)
 - [ ] 06 — Defer/change/remove a due date
 - [ ] 07 — Sporadic task review and completion
 - [ ] 08 — Read/append task notes
 - [ ] 09 — Read-only long-term goal review
 - [ ] 10 — Ongoing reminder synchronisation
-- [x] Both English interaction models saved/built successfully — latest combined development **build 9**, **45 intents**, **30 December 2026**, console time **8:52 PM**
-- [x] Latest full production build/test run passed **44/44** scripts; subsequent help/setup refinements passed focused checks
-- [x] All sixteen quoted help action examples and main help/topic/navigation phrases profiled in US English
+- [x] Both English interaction models saved/built successfully — latest combined development **build 10**, **48 intents**, **31 December 2026**, console time **1:41 AM**
+- [x] Latest full production build/test run passed **45/45** scripts, including Prompt 05 start checks
+- [x] Previous sixteen help action examples and main help/topic/navigation phrases profiled in US English
+- [x] Prompt 05 cumulative 48-intent models saved/built in en-GB/en-US; all 14 new start/help text-profiler checks passed
 - [x] Local consent, privacy, integration and user-guide text updated for implemented capabilities
 
 ### Delivery and acceptance gates — not established by the checks above

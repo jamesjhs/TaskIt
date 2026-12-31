@@ -1,6 +1,6 @@
 # 👋 TaskIt! – User Guide
 
-**Version 2.1.1** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
+**Version 2.1.5** | Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)
 
 TaskIt! is a friendly, no-fuss task manager built for individuals and small teams. Whether you're keeping track of your own to-dos or collaborating with others, this guide will have you up and running in minutes.
 
@@ -543,6 +543,16 @@ Essential sign-in cookies and browser storage are used; security providers may a
 
 ---
 
+## Alexa task starts
+
+In the TaskWhack skill, say “start pay bills”, “start the first task” on a current task page, or open a task and say “start this task”. The named example requires an accessible matching task. Alexa asks you to confirm before saving; say yes or tap Start task, or no to cancel.
+
+Say “start pay bills for fifteen minutes” for a TaskWhack time limit. Supported limits are exactly 5, 10, 15 or 60 minutes. This uses the website's timed-completion rules and does not ring an Alexa timer or make a background announcement. An already started task keeps its start time and limit; change a running limit on the website. Alexa does not reopen completed/archived tasks or start sporadic tasks or goals. If a title contains “for”, select it from your list and use “start this task”.
+
+Say “help me with starting tasks” for guidance. General-guide yes/no cannot confirm a paused start; Resume restores and rechecks the confirmation. Cancel discards pending work. See the [HTML user guide](public/user-guide.html) for the complete implemented Alexa command guide. These local backend additions still require deployment before device use.
+
+---
+
 ## ❓ Common Questions
 
 **I can't log in**  
@@ -565,7 +575,7 @@ Tap the **⭐ Progress** tab in the bottom navigation. You can also enable or di
 
 ---
 
-*TaskIt! v2.1.1 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
+*TaskIt! v2.1.5 – Copyright J Rowson 2026 | [jahosi.co.uk](https://jahosi.co.uk)*
 
 ### Terms of Use
 

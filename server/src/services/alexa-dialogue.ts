@@ -3,10 +3,11 @@ import { TaskDraft } from './alexa-tasks';
 import { ChoiceList } from './alexa-selection';
 import type { TaskFilters, FilterPicker } from './alexa-filters';
 
-export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm' | 'existingSubtaskTitle' | 'existingSubtaskConfirm' | 'completeConfirm';
+export type Stage = 'title' | 'date' | 'repeat' | 'interval' | 'subtasks' | 'subtask' | 'confirm' | 'reminderTime' | 'reminderConfirm' | 'existingSubtaskTitle' | 'existingSubtaskConfirm' | 'completeConfirm' | 'startConfirm';
 export type CompletionAction = { kind: 'completeTask' | 'completeSubtask'; id: string; taskId: string; revision: string; subtaskId?: string; subtaskRevision?: string };
 export type PendingAction = { kind: 'create'; id: string } | { kind: 'reminder'; id: string; taskId: string; dueDate: number }
-  | { kind: 'appendSubtask'; id: string; taskId: string; revision: string; title: string } | CompletionAction;
+  | { kind: 'appendSubtask'; id: string; taskId: string; revision: string; title: string } | CompletionAction
+  | { kind: 'startTask'; id: string; taskId: string; revision: string; minutes?: number };
 export interface AlexaDialogue {
   userId: string;
   interactionId: string;
@@ -20,6 +21,7 @@ export interface AlexaDialogue {
   filterPicker?: FilterPicker;
   subtaskDraft?: { taskId: string; revision: string; title?: string };
   completionSubtaskName?: string;
+  startMinutes?: number;
   // Collection context is scoped to the selected parent and current dialogue.
   collection?: { kind: 'note' | 'subtask'; taskId: string };
   results?: { taskIds: string[]; offset: number; filters: { kind: 'outstanding' } };
@@ -47,6 +49,7 @@ export function clearDialogue(state: AlexaDialogue): void {
 
 export function dialoguePrompt(state: AlexaDialogue): string {
   if (state.help) return 'Say more help for the next topic, previous for the last topic, or resume to return to what you were doing. Stop ends the conversation.';
+  if (state.stage === 'startConfirm') return 'Nothing has been changed yet. Say yes to start the task I named, no to cancel, or repeat to hear the confirmation. A TaskWhack time limit does not ring an Alexa timer.';
   if (state.stage === 'completeConfirm') return 'Nothing has been changed yet. Say yes to complete the item I named, no to cancel, or repeat to hear the confirmation again. Existing Alexa reminders will stay unchanged.';
   if (state.selectedSubtask) return 'You have opened a checklist item. Say back to return to its checklist, or what can I do for more examples.';
   if (state.stage === 'existingSubtaskTitle') return 'Say subtask followed by its title, or cancel to discard the addition.';

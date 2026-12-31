@@ -39,7 +39,7 @@ function staleSelection(input: HandlerInput, state: State): Response {
 function choiceAvailable(user: AlexaUser, list: ChoiceList, choice: Choice): boolean {
   if (list.kind === 'tasks') {
     if (list.zone && (list.zone !== (user.push_time_zone || 'UTC') || list.day !== dateInZone(Date.now(), list.zone))) return false;
-    const task = ['addSubtask', 'completeTask', 'completeSubtaskParent'].includes(list.purpose) ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
+    const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(list.purpose) ? accessibleTask(user.id, choice.id) : accessibleOutstandingTask(user.id, choice.id);
     return !!task && taskRevision(task) === choice.revision && (!list.filters ||
       (list.zone === (user.push_time_zone || 'UTC') &&
       (filtersAvailable(user.id, list.filters) && (list.filters.view === 'all' || list.day === dateInZone(Date.now(), list.zone || 'UTC')) &&
@@ -70,7 +70,7 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
     const task = accessibleTask(user.id, list.parent.id);
     if (!task || taskRevision(task) !== list.parent.revision) return staleSelection(input, state);
     const total = readTaskSubtasks(user.id, task.id).length;
-    heading = `Selected ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. It has ${pendingSubtasks(user.id, task.id).length} outstanding subtasks. ${Math.max(0, 50 - total)} checklist spaces remain. ${task.archived || task.status === 'complete' ? 'Adding a subtask will not reopen this parent. ' : ''}Say add another subtask to extend the checklist.`;
+    heading = `Selected ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel}. ${startStatus(task)} It has ${pendingSubtasks(user.id, task.id).length} outstanding subtasks. ${Math.max(0, 50 - total)} checklist spaces remain. ${task.archived || task.status === 'complete' ? 'Adding a subtask will not reopen this parent. ' : ''}Say add another subtask to extend the checklist.`;
     state.subtaskOffset = list.offset;
   } else {
     state.listOffset = list.offset;
@@ -90,6 +90,7 @@ function renderChoices(input: HandlerInput, user: AlexaUser, state: State, feedb
     ...(more ? [{ label: 'Next', action: 'next' }] : []),
     ...(list.kind === 'tasks' && list.filters ? filterControls() : []),
     ...(list.kind === 'subtasks' ? [{ label: 'Add subtask', action: 'addSubtask' }] : []),
+    ...(list.kind === 'subtasks' && canStart(accessibleTask(user.id, list.parent.id)) ? [{ label: 'Start task', action: 'startTask' }] : []),
     ...(list.kind === 'subtasks' ? [{ label: 'Complete parent task', action: 'completeTask' }] : []),
     { label: 'Back', action: 'back' }, { label: 'Cancel', action: 'cancel' }]);
   return say(input, text);
@@ -207,7 +208,8 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
   if (!list || !choice) return say(input, 'Choose a number or context from the current page.');
   if (!choiceAvailable(user, list, choice)) return staleSelection(input, state);
   if (list.kind === 'subtasks') return list.purpose === 'completeSubtask' ? prepareCompletion(input, user, state, list.parent.id, list.parent.revision, choice.id, choice.revision) : subtaskDetail(input, user, state, choice);
-  const task = ['addSubtask', 'completeTask', 'completeSubtaskParent'].includes(list.purpose) ? accessibleTask(user.id, choice.id)! : accessibleOutstandingTask(user.id, choice.id)!;
+  const task = ['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(list.purpose) ? accessibleTask(user.id, choice.id)! : accessibleOutstandingTask(user.id, choice.id)!;
+  if (list.purpose === 'startTask') return prepareStart(input, user, state, task.id, choice.revision, state.startMinutes);
   if (list.purpose === 'completeTask') return prepareCompletion(input, user, state, task.id, choice.revision);
   if (list.purpose === 'completeSubtaskParent') {
     const childName = state.completionSubtaskName || '';
@@ -224,10 +226,11 @@ async function chooseItem(input: HandlerInput, user: AlexaUser, state: State, id
 }
 
 async function searchTasks(input: HandlerInput, user: AlexaUser, state: State, name: string,
-    purpose: 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent', apiFetch: typeof fetch, childName?: string): Promise<Response> {
-  const found = nameMatches(['addSubtask', 'completeTask', 'completeSubtaskParent'].includes(purpose) ? accessibleTasks(user.id, true) : outstandingTasks(user.id, true), name);
+    purpose: 'open' | 'subtasks' | 'reminder' | 'addSubtask' | 'completeTask' | 'completeSubtaskParent' | 'startTask', apiFetch: typeof fetch, childName?: string, startMinutes?: number): Promise<Response> {
+  const found = nameMatches(['addSubtask', 'completeTask', 'completeSubtaskParent', 'startTask'].includes(purpose) ? accessibleTasks(user.id, true) : outstandingTasks(user.id, true), name);
   clearDialogue(state);
   if (childName) state.completionSubtaskName = childName;
+  state.startMinutes = startMinutes;
   if (!found.matches.length) return say(input, purpose === 'addSubtask' ? 'I could not find an accessible parent task with that name. Ask for your tasks and try again.' : 'I could not find an outstanding task with that name. Ask for your tasks and try again.');
   state.choices = taskChoices(found.matches, purpose, user.push_time_zone || 'UTC', 'search');
   if (found.exact && found.matches.length === 1) return chooseItem(input, user, state, found.matches[0].id, apiFetch);
@@ -253,6 +256,7 @@ async function searchSubtasks(input: HandlerInput, user: AlexaUser, state: State
 }
 
 function back(input: HandlerInput, user: AlexaUser, state: State): Response {
+  if (state.pendingAction?.kind === 'startTask') return listSubtasks(input, user, state, state.pendingAction.taskId, 'Start cancelled.');
   if (state.pendingAction?.kind === 'completeTask') return listTasks(input, user, state, false);
   if (state.pendingAction?.kind === 'completeSubtask') return listSubtasks(input, user, state, state.pendingAction.taskId, 'Completion cancelled.');
   if (state.subtaskDraft) return listSubtasks(input, user, state, state.subtaskDraft.taskId, 'Subtask addition discarded.');
@@ -287,6 +291,7 @@ function openGuide(input: HandlerInput, state: State, page = 0): Response {
 function resumeGuide(input: HandlerInput, user: AlexaUser, state: State): Response {
   const savedSpeech = state.help?.returnSpeech;
   delete state.help;
+  if (state.stage === 'startConfirm') return renderStart(input, user, state);
   if (state.stage === 'completeConfirm') return renderCompletion(input, user, state);
   if (state.subtaskDraft) return renderSubtaskDraft(input, user, state);
   if (state.stage === 'confirm' && state.draft) return confirmDraft(input, state);
@@ -325,13 +330,83 @@ function contextualHelp(input: HandlerInput, user: AlexaUser, state: State): Res
       text = completionLimitation(task) ? 'You can read this item and say back for its checklist. Completing sporadic tasks or goals still needs the website.' :
         'You have opened a checklist item. Say complete this subtask to request completion. I will name it and ask you to confirm before changing anything. Say back for the checklist.';
     } else if (!state.stage && state.choices?.kind === 'subtasks' && !state.choices.items.length && readTaskSubtasks(user.id, task.id).length < 50) {
-      text = 'There are no unfinished checklist items here. Say add another subtask, then say subtask followed by the new item. I will ask you to confirm before saving. Say back for your tasks.';
+      text = `${canStart(task) ? 'Say start this task to request a confirmed start. ' : ''}There are no unfinished checklist items here. Say add another subtask, then say subtask followed by the new item. I will ask you to confirm before saving. Say back for your tasks.`;
     }
   }
   const previousSpeech = state.lastSpeech;
   const response = say(input, text);
   state.lastSpeech = previousSpeech;
   return response;
+}
+
+// A single phrase slot captures the title and optional trailing "for ... minutes".
+// Never round, partially parse a number, or silently ignore a requested duration.
+function canStart(task: AlexaTask | undefined): boolean {
+  return !!task && task.status === 'not_started' && !task.archived && !task.is_sporadic && !task.is_long_term_goal;
+}
+
+function parseStartRequest(value: string): { title: string; minutes?: number } | undefined {
+  const parts = value.trim().match(/^(.*?)\s+for\s+(.+?)\s+(minutes?|hours?|seconds?)$/i);
+  if (!parts) return /\s+for\s+/i.test(value) ? undefined : { title: value.trim() };
+  const words: Record<string, number> = { five: 5, ten: 10, fifteen: 15, sixty: 60, one: 1, an: 1, a: 1 };
+  const amount = words[parts[2].toLowerCase()] ?? (/^\d+$/.test(parts[2]) ? Number(parts[2]) : NaN);
+  const minutes = /^hour/i.test(parts[3]) ? amount * 60 : /^minute/i.test(parts[3]) ? amount : NaN;
+  return parts[1].trim() && [5, 10, 15, 60].includes(minutes) ? { title: parts[1].trim(), minutes } : undefined;
+}
+
+function startStatus(task: AlexaTask): string {
+  if (task.status !== 'started') return `Status: ${task.status === 'complete' ? 'complete' : 'not started'}.`;
+  if (task.started_at == null || task.time_limit_expires_at == null) return 'Status: started, with no TaskWhack time limit.';
+  const minutes = (task.time_limit_expires_at - task.started_at) / 60000;
+  return `Status: started, with a ${minutes} minute TaskWhack time limit${task.time_limit_expires_at <= Date.now() ? ' that has expired' : ''}. This is not an audible Alexa timer.`;
+}
+
+function prepareStart(input: HandlerInput, user: AlexaUser, state: State, taskId: string, revision?: string, minutes?: number): Response {
+  const task = accessibleTask(user.id, taskId);
+  clearDialogue(state);
+  if (!task || !revision || taskRevision(task) !== revision) return staleSelection(input, state);
+  if (task.is_sporadic || task.is_long_term_goal || task.archived || task.status === 'complete') {
+    return say(input, 'Starting closed tasks, sporadic tasks or goals by Alexa is not available. Manage this item in TaskWhack. No task was changed.');
+  }
+  if (task.status === 'started') return listSubtasks(input, user, state, task.id, 'That task is already started. Its start time and limit were left unchanged.');
+  state.selectedTask = { id: task.id, dueDate: task.due_date, revision };
+  state.pendingAction = { kind: 'startTask', id: randomUUID(), taskId, revision, minutes };
+  state.confirmation = { actionId: state.pendingAction.id }; state.stage = 'startConfirm';
+  return renderStart(input, user, state);
+}
+
+function renderStart(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const action = state.pendingAction;
+  if (action?.kind !== 'startTask' || state.confirmation?.actionId !== action.id ||
+      state.selectedTask?.id !== action.taskId || state.selectedTask.revision !== action.revision) return staleSelection(input, state);
+  const task = accessibleTask(user.id, action.taskId);
+  if (!task || taskRevision(task) !== action.revision) return staleSelection(input, state);
+  const text = `Start ${taskChoice(task, user.push_time_zone || 'UTC').speechLabel} ${action.minutes ? 'with a ' + action.minutes + ' minute TaskWhack time limit' : 'without a time limit'}? Say yes to start or no to cancel. This does not set an audible Alexa timer.`;
+  show(input, text, [{ label: 'Start task', action: 'confirm' }, { label: 'Cancel start', action: 'reject' }]);
+  return say(input, text);
+}
+
+function confirmStart(input: HandlerInput, user: AlexaUser, state: State): Response {
+  const action = state.pendingAction;
+  if (action?.kind !== 'startTask' || state.confirmation?.actionId !== action.id ||
+      state.selectedTask?.id !== action.taskId || state.selectedTask.revision !== action.revision) return staleSelection(input, state);
+  delete state.pendingAction; delete state.confirmation;
+  let already = false;
+  try {
+    db.transaction(() => {
+      const linked = resolveAlexaUser(input.requestEnvelope.context.System.user.accessToken);
+      const task = linked?.id === user.id ? accessibleTask(user.id, action.taskId) : undefined;
+      if (!task || task.archived || task.status === 'complete' || task.is_sporadic || task.is_long_term_goal) throw new TaskOperationError(409, 'Unavailable target');
+      // A concurrent start must not restart the clock or replace a persisted limit.
+      if (task.status === 'started') { already = true; return; }
+      if (taskRevision(task) !== action.revision) throw new TaskOperationError(409, 'Changed target');
+      changeTaskStatus(user.id, task.id, { status: 'started', ...(action.minutes === undefined ? {} : { timeLimitMinutes: action.minutes }) });
+    })();
+  } catch (error) {
+    if (!(error instanceof TaskOperationError)) throw error;
+    return staleSelection(input, state);
+  }
+  return listSubtasks(input, user, state, action.taskId, already ? 'That task was already started. Its start time and limit were left unchanged.' : 'Started the task.');
 }
 
 function completionLimitation(task: AlexaTask): string | undefined {
@@ -565,7 +640,7 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
       filterToday: 'TodayTasksIntent', filterOverdue: 'OverdueTasksIntent', filterAll: 'AllTasksIntent',
       filterGroups: 'ChooseGroupsIntent', filterTypes: 'ChooseTypesIntent', filterPersonal: 'PersonalTasksIntent', filterClear: 'ClearFiltersIntent',
       addSubtask: 'AddSelectedSubtaskIntent', changeSubtaskTitle: 'ChangeSubtaskTitleIntent',
-      completeTask: 'CompleteSelectedTaskIntent', completeSubtask: 'CompleteSelectedSubtaskIntent',
+      startTask: 'StartSelectedTaskIntent', completeTask: 'CompleteSelectedTaskIntent', completeSubtask: 'CompleteSelectedSubtaskIntent',
       helpMore: 'MoreHelpIntent', helpPrevious: 'AMAZON.PreviousIntent', helpResume: 'ResumeHelpIntent' };
     if (!intents[action] || taskId) return say(input, 'That screen action is not supported.');
     req = { ...req, type: 'IntentRequest', intent: { name: intents[action] }, dialogState: 'COMPLETED' } as IntentRequest;
@@ -594,6 +669,9 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     // Trying a concrete command leaves the guide; it must not leave an older write armed.
     delete state.pendingAction; delete state.confirmation;
   }
+  if (state.pendingAction?.kind === 'startTask' && HELP_ACTION_INTENTS.has(name)) {
+    delete state.pendingAction; delete state.confirmation; delete state.stage; delete state.presentation;
+  }
   const activeFilters = state.filters || (state.backChoices?.kind === 'tasks' ? state.backChoices.filters : undefined) || defaultFilters();
   if (['TodayTasksIntent', 'OverdueTasksIntent', 'AllTasksIntent', 'PersonalTasksIntent', 'ClearFiltersIntent'].includes(name)) {
     const filters: TaskFilters = name === 'ClearFiltersIntent' ? defaultFilters() : { ...activeFilters };
@@ -619,6 +697,30 @@ async function handle(input: HandlerInput, user: AlexaUser, state: State, apiFet
     clearDialogue(state);
     show(input, 'Goodbye.');
     return say(input, 'Goodbye.', true);
+  }
+  if (['StartTaskIntent', 'StartOrdinalTaskIntent', 'StartSelectedTaskIntent'].includes(name)) {
+    const list = state.choices, selected = state.selectedTask;
+    const index = ordinalIndex(slot('ordinal'));
+    const item = name === 'StartOrdinalTaskIntent' && list?.kind === 'tasks' && index !== undefined ?
+      list.items.slice(list.offset, list.offset + SELECTION_PAGE_SIZE)[index] : undefined;
+    const validItem = item && list && choiceAvailable(user, list, item);
+    clearDialogue(state);
+    if (name === 'StartTaskIntent') {
+      const parsed = parseStartRequest(slot('taskName'));
+      if (!parsed) return say(input, 'Choose a TaskWhack limit of 5, 10, 15 or 60 minutes, or ask to start the task without a limit. No task was changed. This is not an audible Alexa timer. If the task name contains for, open it from your list, then say start this task.');
+      return searchTasks(input, user, state, parsed.title, 'startTask', apiFetch, undefined, parsed.minutes);
+    }
+    if (name === 'StartOrdinalTaskIntent') {
+      if (!item) return say(input, 'Ask for your tasks first, then say start the first task using a number on that page.');
+      return validItem ? prepareStart(input, user, state, item.id, item.revision) : staleSelection(input, state);
+    }
+    return selected ? prepareStart(input, user, state, selected.id, selected.revision) :
+      say(input, 'Open a task first, then say start this task.');
+  }
+  if (state.stage === 'startConfirm') {
+    if (name === 'AMAZON.YesIntent') return confirmStart(input, user, state);
+    if (name === 'AMAZON.NoIntent') return back(input, user, state);
+    if (name === 'AMAZON.RepeatIntent') return renderStart(input, user, state);
   }
   if (name === 'CompleteTaskIntent') return searchTasks(input, user, state, slot('taskName'), 'completeTask', apiFetch);
   if (name === 'CompleteSubtaskInTaskIntent') {
